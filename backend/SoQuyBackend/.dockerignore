@@ -1,0 +1,28 @@
+# Build context của Dockerfile Auth / Business (Presentation/*/Dockerfile) là thư mục này.
+# Không đưa vào image: file build, mật khẩu, dữ liệu người dùng, tài liệu, test.
+
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/*.user
+**/Properties/launchSettings.json
+
+# Cấu hình máy dev (.env của docker-compose MySQL, Config/ trỏ localhost) → không vào image; image dùng Config-prod/
+.env
+Config/
+
+# Ảnh người dùng tải lên — nằm trong volume trên máy chủ
+Storage/
+
+.claude/
+.specify/
+doc/
+Tests/
+Tools/
+docker-compose*.yml
+**/Dockerfile
+.dockerignore
+.git/
+.gitignore
+*.md

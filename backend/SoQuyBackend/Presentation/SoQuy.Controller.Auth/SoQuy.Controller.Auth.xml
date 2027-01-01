@@ -1,0 +1,217 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>SoQuy.Controller.Auth</name>
+    </assembly>
+    <members>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.Register(Project.SoQuy.Application.Contract.DTOs.Auths.RegisterDto,System.Threading.CancellationToken)">
+            <summary>
+            Đăng ký tài khoản mới
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1006 | AccountAlreadyExists | Email đã được đăng ký |
+            | 1007 | RegistrationFailed | Tạo tài khoản thất bại |
+            | 1008 | CreateTokenFailer | Tạo mã xác thực email thất bại |
+            </remarks>
+            <param name="registerDto">Thông tin đăng ký (Email, Password, FullName)</param>
+            <param name="cancellationToken"></param>
+            <returns>JWT token và thông tin user</returns>
+            <response code="200">Đăng ký thành công, trả về token</response>
+            <response code="422">Dữ liệu không hợp lệ hoặc email đã tồn tại</response>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.Login(Project.SoQuy.Application.Contract.DTOs.Auths.LoginDto)">
+            <summary>
+            Đăng nhập
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1000 | InvalidCredentials | Sai email hoặc mật khẩu |
+            | 1001 | EmailNotConfirmed | Email chưa được xác thực |
+            | 1008 | CreateTokenFailer | Tạo mã 2FA thất bại (khi tài khoản bật 2FA) |
+            </remarks>
+            <param name="loginDto">Thông tin đăng nhập (Email, Password)</param>
+            <returns>JWT token và thông tin user</returns>
+            <response code="200">Đăng nhập thành công, trả về token</response>
+            <response code="401">Email hoặc mật khẩu không đúng</response>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.LoginGoogle(Project.SoQuy.Application.Contract.DTOs.Auths.LoginGoogleDto,System.Threading.CancellationToken)">
+            <summary>
+            Đăng nhập với google
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1002 | InvalidToken | Google token rỗng hoặc không hợp lệ |
+            | 1007 | RegistrationFailed | Tạo tài khoản Google mới thất bại |
+            </remarks>
+            <param name="loginGoogle">Thông tin đăng nhập (Email, Password)</param>
+            <param name="cancellationToken"></param>
+            <returns>JWT token và thông tin user</returns>
+            <response code="200">Đăng nhập thành công, trả về token</response>
+            <response code="401">Email hoặc mật khẩu không đúng</response>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.LoginApple(Project.SoQuy.Application.Contract.DTOs.Auths.LoginAppleDto,System.Threading.CancellationToken)">
+             <summary>
+             Đăng nhập với Apple (Sign in with Apple)
+             </summary>
+             <remarks>
+             App gửi identity token Apple trả về, nonce gốc (Apple nhận bản băm SHA-256 hex) và họ tên (chỉ có ở lần
+             đầu). Chưa có tài khoản với email trong token → tạo mới, như đăng nhập Google.
+            
+             **Error codes:**
+             | Code | Tên | Mô tả |
+             |------|-----|-------|
+             | 1002 | InvalidToken | Token Apple rỗng, sai chữ ký / aud / hạn / nonce, hoặc không có email |
+             | 1007 | RegistrationFailed | Tạo tài khoản Apple mới thất bại |
+             </remarks>
+             <param name="loginApple">Identity token, nonce, họ tên, phiên bản điều khoản</param>
+             <param name="cancellationToken"></param>
+             <returns>JWT token và thông tin user</returns>
+             <response code="200">Đăng nhập thành công, trả về token</response>
+             <response code="401">Token Apple không hợp lệ</response>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.VerifyEmail(Project.SoQuy.Application.Contract.DTOs.Auths.VerifyEmailDto,System.Threading.CancellationToken)">
+            <summary>
+            Xác thực email sau khi đăng ký và đăng nhập luôn (trả cặp token như <c>/auth/login</c>)
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1003 | AccountNotFound | Tài khoản không tồn tại |
+            | 1002 | InvalidToken | Mã xác thực không hợp lệ hoặc đã hết hạn |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.ResendVerificationEmail(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gửi lại mã xác thực email
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1003 | AccountNotFound | Tài khoản không tồn tại |
+            | 1002 | InvalidToken | Email đã được xác thực trước đó |
+            | 1008 | CreateTokenFailer | Tạo mã xác thực mới thất bại |
+            | 108 | FieldTooLong | Email quá 256 ký tự (400) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.Verify2FALogin(Project.SoQuy.Application.Contract.DTOs.Auths.Verify2FALoginDto,System.Threading.CancellationToken)">
+            <summary>
+            Xác thực đăng nhập 2FA
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1003 | AccountNotFound | Tài khoản không tồn tại |
+            | 1002 | InvalidToken | Mã OTP không hợp lệ hoặc đã hết hạn |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.Enable2FA">
+            <summary>
+            Gửi mã kích hoạt 2FA (yêu cầu đăng nhập)
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1003 | AccountNotFound | Tài khoản không tồn tại |
+            | 1008 | CreateTokenFailer | Tạo mã 2FA thất bại |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.ConfirmEnable2FA(Project.SoQuy.Application.Contract.DTOs.Auths.ConfirmEnable2FADto)">
+            <summary>
+            Xác nhận mã và bật 2FA (yêu cầu đăng nhập)
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1003 | AccountNotFound | Tài khoản không tồn tại |
+            | 1002 | InvalidToken | Mã OTP không hợp lệ hoặc đã hết hạn |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.RefreshToken(Project.SoQuy.Application.Contract.DTOs.Auths.RefreshTokenRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Làm mới cặp AccessToken + RefreshToken (Token Rotation).
+            Token cũ bị thu hồi, cặp token mới được cấp.
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1011 | RefreshTokenExpired | Refresh token đã hết hạn |
+            | 1012 | RefreshTokenRevoked | Refresh token không hợp lệ hoặc đã bị thu hồi |
+            | 1013 | RefreshTokenReuseDetected | Phát hiện tái sử dụng token, toàn bộ session bị thu hồi |
+            | 1015 | RefreshTokenAccessTokenMismatch | AccessToken không khớp với RefreshToken |
+            </remarks>
+            <param name="dto">RefreshToken, AccessToken và DeviceName</param>
+            <param name="cancellationToken"></param>
+            <returns>Cặp AccessToken + RefreshToken mới cùng thông tin user</returns>
+            <response code="200">Làm mới token thành công</response>
+            <response code="401">Token không hợp lệ, hết hạn, userId không khớp hoặc reuse attack</response>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.ChangePassword(Project.SoQuy.Application.Contract.DTOs.Auths.ChangePasswordDto,System.Threading.CancellationToken)">
+            <summary>
+            Đổi mật khẩu (yêu cầu đăng nhập). Tài khoản Google chưa có mật khẩu → đặt lần đầu (bỏ trống CurrentPassword).
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1003 | AccountNotFound | Tài khoản không tồn tại |
+            | 1010 | InvalidPassword | Mật khẩu mới không hợp lệ / trùng mật khẩu cũ (422) |
+            | 1018 | CurrentPasswordIncorrect | Mật khẩu hiện tại không đúng (422) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.ForgotPassword(Project.SoQuy.Application.Contract.DTOs.Auths.ForgotPasswordDto,System.Threading.CancellationToken)">
+            <summary>
+            Quên mật khẩu — bước 1: gửi mã OTP 6 số tới email. Luôn trả 200 kể cả khi email chưa đăng ký
+            (không lộ email nào có tài khoản). Mỗi lần gửi đặt lại bộ đếm nhập sai.
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 101 | ContentIsEmpty | Email trống (422) |
+            | 1021 | EmailSendFailed | Không gửi được email (422) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.ResetPasswordWithCode(Project.SoQuy.Application.Contract.DTOs.Auths.ResetPasswordWithCodeDto,System.Threading.CancellationToken)">
+            <summary>
+            Quên mật khẩu — bước 2: xác nhận mã; đúng → máy chủ đặt mật khẩu ngẫu nhiên, đăng xuất mọi thiết bị và gửi
+            mật khẩu mới qua email (khuyên vào Hồ sơ → Đổi mật khẩu để đổi lại).
+            </summary>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1022 | PasswordResetCodeInvalid | Mã sai / hết hạn / email không có tài khoản (422) |
+            | 1023 | PasswordResetTooManyAttempts | Sai quá 5 lần — mã bị huỷ, phải gửi mã mới (422) |
+            | 1009 | PasswordFailer | Không đặt được mật khẩu mới (422) |
+            | 1021 | EmailSendFailed | Không gửi được email — mật khẩu ĐÃ đổi, làm lại luồng (422) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Auth.Controllers.AuthController.Logout(Project.SoQuy.Application.Contract.DTOs.Auths.RefreshTokenRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Đăng xuất — thu hồi RefreshToken của thiết bị hiện tại.
+            </summary>
+            <param name="dto">RefreshToken cần thu hồi</param>
+            <param name="cancellationToken"></param>
+            <response code="200">Đăng xuất thành công</response>
+            <response code="401">Chưa đăng nhập hoặc token không hợp lệ</response>
+        </member>
+        <member name="T:Program">
+            <summary>
+            Auto-generated public partial Program class for top-level statement apps.
+            </summary>
+        </member>
+    </members>
+</doc>

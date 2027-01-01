@@ -1,0 +1,13 @@
+{
+  // Hộp thư gửi mã xác thực. SmtpPass trống ở Development → mã in ra log "[DEV EMAIL]".
+  "EmailConfig": {
+    "SmtpHost": "smtp.gmail.com",
+    "SmtpPort": 587,
+    "SmtpUser": "",
+    // Mật khẩu hộp thư (Gmail: mật khẩu ứng dụng, không phải mật khẩu đăng nhập)
+    "SmtpPass": "",
+    "FromEmail": "", // trống → dùng SmtpUser
+    "FromName": "Sổ Quỹ",
+    "TimeoutSeconds": 10
+  }
+}

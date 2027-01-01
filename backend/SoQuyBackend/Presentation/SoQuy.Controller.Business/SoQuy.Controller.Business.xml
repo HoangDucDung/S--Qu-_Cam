@@ -1,0 +1,111 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>SoQuy.Controller.Business</name>
+    </assembly>
+    <members>
+        <member name="T:SoQuy.Controller.Business.Controllers.LegalController">
+            <summary>
+            Văn bản pháp lý công khai: Điều khoản dịch vụ, Chính sách quyền riêng tư — trang HTML mở thẳng trên trình
+            duyệt, dùng làm đường dẫn điền vào Google Play, App Store, màn hình đồng ý OAuth
+            </summary>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.LegalController.#ctor(Project.SoQuy.Libs.DependencyInjection.ILazyloadProvider)">
+            <summary>
+            Văn bản pháp lý công khai: Điều khoản dịch vụ, Chính sách quyền riêng tư — trang HTML mở thẳng trên trình
+            duyệt, dùng làm đường dẫn điền vào Google Play, App Store, màn hình đồng ý OAuth
+            </summary>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.LegalController.GetAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Trang HTML của văn bản pháp lý — không cần đăng nhập (token sai / hết hạn đi kèm bị bỏ qua), trình duyệt được lưu
+            đệm 1 giờ. Trả <c>text/html</c> chứ không phải DTO để mở trực tiếp được.
+            </summary>
+            <param name="key"><c>terms</c> (Điều khoản dịch vụ) | <c>privacy</c> (Chính sách quyền riêng tư), không phân biệt hoa thường</param>
+            <param name="lang"><c>vi</c> (mặc định) | <c>en</c>; giá trị khác → <c>vi</c></param>
+            <param name="cancellationToken">Huỷ yêu cầu</param>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 3130 | LegalDocumentNotFound | Key không được hỗ trợ (HTTP 404) |
+            | 108 | ValidationTooLong | `key` / `lang` quá dài (HTTP 400) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.UserController.GetUserInfo(System.Threading.CancellationToken)">
+            <summary>
+            Lấy thông tin người dùng
+            </summary>
+            <param name="cancellationToken"></param>
+            <returns></returns>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.UserController.UpdateUserInfo(Project.SoQuy.Application.Contract.DTOs.Business.UpdateUserInfoDto,System.Threading.CancellationToken)">
+            <summary>
+            Cập nhật thông tin chung: họ tên và số điện thoại (rỗng = xoá số)
+            </summary>
+            <param name="input">Họ tên + số điện thoại</param>
+            <param name="cancellationToken"></param>
+            <returns>Thông tin người dùng sau khi lưu</returns>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.UserController.AcceptLegal(Project.SoQuy.Application.Contract.DTOs.Business.LegalAcceptanceDto,System.Threading.CancellationToken)">
+            <summary>
+            Đồng ý Điều khoản dịch vụ + Chính sách bảo vệ dữ liệu cá nhân phiên bản hiện hành. Lưu phiên bản và thời
+            điểm theo giờ máy chủ; gọi lại khi đã đồng ý chỉ cập nhật thời điểm. App gọi từ màn "Điều khoản đã cập nhật" khi
+            <c>legalAcceptedVersion</c> khác <c>legalVersion</c> trong hồ sơ.
+            </summary>
+            <param name="input">Phiên bản người dùng đang xem (= <c>legalVersion</c> của hồ sơ)</param>
+            <param name="cancellationToken"></param>
+            <returns>Thông tin người dùng sau khi lưu</returns>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 107–108 | Validation | Thiếu / quá dài `version` (HTTP 400) |
+            | 1003 | AccountNotFound | Tài khoản không còn (đã bị xoá) |
+            | 3131 | LegalVersionOutdated | Phiên bản khác phiên bản hiện hành — tải lại hồ sơ và hỏi lại (HTTP 409) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.UserController.UpdateAvatar(Project.SoQuy.Application.Contract.DTOs.Business.UpdateAvatarDto,System.Threading.CancellationToken)">
+            <summary>
+            Đổi ảnh đại diện của người đang đăng nhập. Ảnh lưu vào thư mục <c>avatars/&lt;userId&gt;/</c> của
+            chính người đó (userId lấy từ token, không từ form), ảnh tự tải trước đó bị xoá; đăng nhập Google sau này
+            không ghi đè ảnh này. Có lỗi → ảnh đang dùng giữ nguyên.
+            </summary>
+            <param name="form">Multipart, field <c>avatar</c>: JPEG / PNG / WebP theo nội dung thật, tối đa 5 MB</param>
+            <param name="cancellationToken"></param>
+            <returns>Thông tin người dùng sau khi đổi — <c>avatarUrl</c> dạng tương đối <c>/media/avatars/…</c></returns>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 1003 | AccountNotFound | Tài khoản không còn (đã bị xoá) |
+            | 3006 | ImageInvalidFormat | Tệp không phải JPEG / PNG / WebP |
+            | 3007 | ImageTooLarge | Tệp vượt quá 5 MB |
+            | 3011 | ImageEmpty | Không gửi tệp |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.UserController.GetAppleStatus">
+            <summary>Cho biết tài khoản đang đăng nhập có liên kết với Apple hay không.</summary>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.UserController.DeleteAccount(System.Threading.CancellationToken,System.String)">
+            <summary>
+            Xoá HẲN tài khoản đang đăng nhập và toàn bộ lịch sử: ảnh đại diện, dữ liệu nghiệp vụ, phiên đăng nhập. Không khôi phục được —
+            app hỏi xác nhận trước, xong thì xoá phiên trên máy.
+            </summary>
+            <param name="cancellationToken"></param>
+            <param name="appleAuthorizationCode">Mã ủy quyền để thu hồi quyền đăng nhập Apple nếu có liên kết.</param>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 108 | ValidationTooLong | Mã ủy quyền Apple vượt độ dài cho phép (HTTP 400) |
+            | 1003 | AccountNotFound | Tài khoản không còn (đã bị xoá) |
+            </remarks>
+        </member>
+        <member name="T:Program">
+            <summary>
+            Auto-generated public partial Program class for top-level statement apps.
+            </summary>
+        </member>
+    </members>
+</doc>

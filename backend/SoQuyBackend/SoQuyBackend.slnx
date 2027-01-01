@@ -1,0 +1,47 @@
+<Solution>
+  <Folder Name="/Config/">
+    <File Path="Config/auth.json" />
+    <File Path="Config/cache.json" />
+    <File Path="Config/connection.json" />
+    <File Path="Config/elastic.json" />
+    <File Path="Config/Apple.json" />
+    <File Path="Config/Email.json" />
+    <File Path="Config/Google.json" />
+    <File Path="Config/storage.json" />
+  </Folder>
+  <Folder Name="/Core/">
+    <Project Path="Core/Project.SoQuy.Application.Contract/Project.SoQuy.Application.Contract.csproj" Id="cecdff78-4302-48f0-8cb7-377885a91a6f" />
+    <Project Path="Core/Project.SoQuy.Application/Project.SoQuy.Application.csproj" Id="00cc0ba9-846f-447b-b602-2fe20bc01c10" />
+    <Project Path="Core/Project.SoQuy.Domain.Share/Project.SoQuy.Domain.Share.csproj" Id="3536b2ce-c3e6-46fc-a191-200f4f4c705e" />
+    <Project Path="Core/Project.SoQuy.Domain/Project.SoQuy.Domain.csproj" Id="89b2f86d-b73d-43ba-8ed4-32ce722e58ab" />
+  </Folder>
+  <Folder Name="/Extension/">
+    <Project Path="Extension/Project.SoQuy.Extension/Project.SoQuy.Extension.csproj" Id="d330ca11-e2c2-4124-8559-a18339742776" />
+  </Folder>
+  <Folder Name="/Infrastructure/">
+    <Project Path="Infrastructure/Project.SoQuy.Infrastructure.MySql/Project.SoQuy.Infrastructure.MySql.csproj" Id="fdd8cbbd-b800-465a-8ac6-aa2ab48f0d72" />
+    <Project Path="Infrastructure/Project.SoQuy.Integration/Project.SoQuy.Integration.csproj" Id="8d8817cd-a7aa-4736-81a8-0611de85ff41" />
+    <Project Path="Infrastructure/Project.SoQuy.Storage/Project.SoQuy.Storage.csproj" />
+  </Folder>
+  <Folder Name="/Infrastructure/Integrations/">
+    <Project Path="Infrastructure/Integrations/Project.SoQuy.Integration.Apple/Project.SoQuy.Integration.Apple.csproj" />
+    <Project Path="Infrastructure/Integrations/Project.SoQuy.Integration.Email/Project.SoQuy.Integration.Email.csproj" />
+    <Project Path="Infrastructure/Integrations/Project.SoQuy.Integration.Google/Project.SoQuy.Integration.Google.csproj" />
+  </Folder>
+  <Folder Name="/Lib/">
+    <Project Path="Lib/Project.SoQuy.Cache/Project.SoQuy.Cache.csproj" Id="fad53abe-955d-4436-88c7-7a2d8460dd68" />
+    <Project Path="Lib/Project.SoQuy.Host.Base/Project.SoQuy.Host.Base.csproj" Id="5058ac0c-5540-4fe8-8e5e-7fe179da8491" />
+    <Project Path="Lib/Project.SoQuy.Libs/Project.SoQuy.Libs.csproj" Id="75ca7571-afd9-4f38-9c68-a3ae95e494c5" />
+  </Folder>
+  <Folder Name="/Presentation/">
+    <Project Path="Presentation/SoQuy.Controller.Auth/SoQuy.Controller.Auth.csproj" Id="4287da22-516a-48df-8e4c-dcca9a4d136d" />
+    <Project Path="Presentation/SoQuy.Controller.Business/SoQuy.Controller.Business.csproj" Id="57e8b51a-6304-4ef4-9727-6456aff4466a" />
+  </Folder>
+  <Folder Name="/Presentation/Base/">
+    <Project Path="Presentation/SoQuy.Controller.Base/SoQuy.Controller.Base.csproj" Id="a4d4274d-b87f-4b63-b91e-d0a8a43cd919" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/Project.SoQuy.Application.Tests/Project.SoQuy.Application.Tests.csproj" />
+    <Project Path="Tests/Project.SoQuy.Cache.Tests/Project.SoQuy.Cache.Tests.csproj" />
+  </Folder>
+</Solution>

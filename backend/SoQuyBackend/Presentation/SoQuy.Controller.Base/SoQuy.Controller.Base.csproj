@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="NLog" Version="6.1.2" />
+		<PackageReference Include="Elastic.NLog.Targets" Version="9.0.0" />
+		<PackageReference Include="Elastic.CommonSchema.NLog" Version="9.0.0" />
+		<PackageReference Include="NLog.Web.AspNetCore" Version="6.1.2" />
+		<PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\..\Core\Project.SoQuy.Application\Project.SoQuy.Application.csproj" />
+	  <ProjectReference Include="..\..\Lib\Project.SoQuy.Host.Base\Project.SoQuy.Host.Base.csproj" />
+	  <ProjectReference Include="..\..\Lib\Project.SoQuy.Cache\Project.SoQuy.Cache.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Nlog.config">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+</Project>

@@ -1,0 +1,32 @@
+# MySQL 8.4 cho máy phát triển SoQuy.
+#   Bật:  docker compose up -d        (chạy từ thư mục chứa file này)
+#   Tắt:  docker compose stop
+#   Xoá sạch dữ liệu: docker compose down -v
+# Mật khẩu đọc từ file .env cạnh file này (khớp user-secrets ConnectionString:MySql).
+# Collation mặc định utf8mb4_0900_as_ci = không phân biệt hoa thường, CÓ phân biệt dấu (giống SQL Server CI_AS trước đây);
+# cột cần tìm không dấu tiếng Việt khai báo riêng utf8mb4_vi_0900_ai_ci trong cấu hình EF.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: soquy-mysql
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: SoQuyApp
+      MYSQL_USER: soquy
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_as_ci
+    volumes:
+      - soquy-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  soquy-mysql-data:

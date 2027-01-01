@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    // TypeScript 6 không tự nạp mọi @types/* nữa → khai báo các gói kiểu dùng chung
+    "types": ["jest", "node"],
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    }
+  },
+  "extends": "expo/tsconfig.base",
+  "include": ["**/*.ts", "**/*.tsx", "types/env.d.ts"]
+}

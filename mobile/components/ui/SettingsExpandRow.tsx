@@ -1,0 +1,79 @@
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Spacing, Typography } from '@/design/tokens';
+import { makeStyles } from '@/theme/makeStyles';
+import { useTheme } from '@/theme/useTheme';
+
+interface SettingsExpandRowProps {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  /** Các dòng con (thường là `SettingsRow grouped`) hiện khi mở */
+  children: React.ReactNode;
+  testID?: string;
+  /** Mở sẵn lúc đầu (mặc định thu) */
+  defaultExpanded?: boolean;
+}
+
+/**
+ * Dòng cài đặt mở / thu (dạng "combobox" trong nhóm `SettingsGroup`): cùng giao diện `SettingsRow grouped`, mũi tên ⌄ xoay
+ * khi mở; bấm lại để thu. mục "Điều khoản & quyền riêng tư" ở Hồ sơ.
+ */
+export function SettingsExpandRow({ icon, label, children, testID, defaultExpanded = false }: SettingsExpandRowProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const [expanded, setExpanded] = useState(defaultExpanded);
+
+  return (
+    <View>
+      <Pressable
+        testID={testID}
+        onPress={() => setExpanded((open) => !open)}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ expanded }}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        <Ionicons name={icon} size={Spacing.profileIconSize} color={colors.brand.primary} />
+        <Text style={styles.label} numberOfLines={1}>
+          {label}
+        </Text>
+        <Ionicons
+          name="chevron-down"
+          size={18}
+          color={colors.brand.textOnDarkMuted}
+          style={expanded ? styles.chevronOpen : undefined}
+        />
+      </Pressable>
+      {expanded ? <View style={styles.children}>{children}</View> : null}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  // Cùng kích thước dòng `SettingsRow grouped` (cao 52 ≥ vùng chạm 44)
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing[3],
+    minHeight: 52,
+    paddingHorizontal: Spacing[3] + 2,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  label: {
+    flex: 1,
+    color: c.brand.textOnDark,
+    fontFamily: 'Inter_700Bold',
+    fontSize: Typography.size.profileBody,
+    lineHeight: Typography.lineHeight.profileBody,
+  },
+  chevronOpen: {
+    transform: [{ rotate: '180deg' }],
+  },
+  // Dòng con thụt vào để thấy rõ thuộc mục cha
+  children: {
+    paddingLeft: Spacing[5],
+  },
+}));

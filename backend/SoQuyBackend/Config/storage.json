@@ -1,0 +1,8 @@
+{
+  "StorageConfig": {
+    "RootPath": "../../Storage",
+    "PublicBaseUrl": "/media",
+    "MaxFileSizeBytes": 5242880,
+    "AllowedContentTypes": [ "image/jpeg", "image/png", "image/webp" ]
+  }
+}

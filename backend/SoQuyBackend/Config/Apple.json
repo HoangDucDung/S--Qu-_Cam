@@ -1,0 +1,15 @@
+{
+  "AppleConfig": {
+    "Url": "https://appleid.apple.com",
+    "KeysUrl": "https://appleid.apple.com/auth/keys",
+    "TokenUrl": "https://appleid.apple.com/auth/token",
+    "RevokeUrl": "https://appleid.apple.com/auth/revoke",
+    "KeysLifetime": "12:00:00",
+    "ClientSecretLifetime": "00:05:00",
+    "ClockSkew": "00:02:00",
+    "ClientIds": [ "vn.com.soquy" ],
+    "TeamId": "",
+    "KeyId": "",
+    "PrivateKey": ""
+  }
+}

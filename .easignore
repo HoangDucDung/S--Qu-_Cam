@@ -1,0 +1,41 @@
+# Tệp EAS Build tải lên (thay cho MỌI .gitignore khi tồn tại).
+# Lý do có file này: eas-cli trên Windows chỉ áp dụng .gitignore ở gốc repo — .gitignore lồng (mobile/android/.gitignore)
+# bị bỏ qua vì so đường dẫn "mobile/android/" với "mobile\android\..." → rác build của máy (android/build có cache
+# autolinking chứa đường dẫn E:\..., local.properties trỏ SDK Windows, app/build 1 GB) bị tải lên và làm hỏng Gradle.
+# Thêm luật ignore mới cho app → thêm VÀO ĐÂY (và .gitignore tương ứng).
+
+# --- Chỉ build app mobile: không tải backend / tài liệu / quy trình agent ---
+/backend/
+/docs/
+/design/
+/.agent/
+/.github/
+/.claude/
+/AGENTS*.md
+
+# --- Luật chung (giống .gitignore gốc) ---
+node_modules/
+.vs/
+.idea/
+*.user
+*.log
+.DS_Store
+
+# --- mobile ---
+/mobile/.expo/
+/mobile/dist/
+/mobile/coverage/
+/mobile/.env*.local
+/mobile/.idea/
+
+# --- mobile/android (giống mobile/android/.gitignore) ---
+/mobile/android/build/
+/mobile/android/app/build/
+/mobile/android/.gradle/
+/mobile/android/app/.cxx/
+/mobile/android/local.properties
+/mobile/android/gradle/gradle-daemon-jvm.properties
+/mobile/android/app/src/main/java/inline/
+/mobile/android/**/*.iml
+/mobile/android/**/*.hprof
+/mobile/android/**/*.jsbundle

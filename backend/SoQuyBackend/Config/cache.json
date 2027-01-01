@@ -1,0 +1,22 @@
+{
+  "CacheOptions": {
+    "KeyPrefix": "soquy",
+
+    // Cấu hình kết nối redis
+    "RedisCacheOption": {
+      "Url": "localhost:6379",
+      "UserName": "",
+      "Password": "",
+      "UseSsl": false
+    },
+
+    // các cấu hình key của dự án
+    "CacheKeys": {
+      "ConnectionString": {
+        "KeyName": "Connection_string_{0}",
+        "ExpiryTime": 3000,
+        "CacheType": 1
+      }
+    }
+  }
+}

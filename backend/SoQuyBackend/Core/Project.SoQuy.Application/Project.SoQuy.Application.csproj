@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Project.SoQuy.Application.Contract\Project.SoQuy.Application.Contract.csproj" />
+    <ProjectReference Include="..\Project.SoQuy.Domain\Project.SoQuy.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoMapper" Version="16.1.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Http" Version="2.2.2" />
+  </ItemGroup>
+
+	<ItemGroup>
+		<!-- Văn bản pháp lý công khai — GET /api/Legal/{key} ở Business -->
+		<!-- WithCulture=false: tên .vi.html / .en.html KHÔNG phải satellite resource theo văn hoá -->
+		<EmbeddedResource Include="Legal\Documents\*.html" WithCulture="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Project.SoQuy.Application.Tests" />
+		<InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+	</ItemGroup>
+
+</Project>

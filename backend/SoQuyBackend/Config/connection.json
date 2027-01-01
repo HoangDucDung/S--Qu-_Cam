@@ -1,0 +1,8 @@
+{
+  "ConnectionString": {
+    // MySQL 8.4 chạy bằng Docker (docker-compose.yml cạnh file .slnx); mật khẩu khớp MYSQL_PASSWORD trong .env.
+    // Chuỗi kết nối để thẳng ở đây (repo private — người dùng quyết định). User-secrets / biến môi trường
+    // ConnectionString__MySql nếu có vẫn GHI ĐÈ giá trị này (nạp sau JSON).
+    "MySql": "Server=localhost;Port=3307;Database=SoQuyApp;User=soquy;Password=128MtJuVEpZeJtxOJz2z5fza_nwGNIog;"
+  }
+}

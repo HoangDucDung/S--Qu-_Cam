@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<DocumentationFile>$(OutputPath)$(AssemblyName).xml</DocumentationFile>
+		<!-- Dùng chung cho Auth + Business: set khoá bí mật một lần cho cả 2 service -->
+		<UserSecretsId>soquy-backend-dev</UserSecretsId>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Infrastructure\Project.SoQuy.Infrastructure.MySql\Project.SoQuy.Infrastructure.MySql.csproj" />
+		<ProjectReference Include="..\..\Infrastructure\Project.SoQuy.Storage\Project.SoQuy.Storage.csproj" />
+		<ProjectReference Include="..\..\Infrastructure\Integrations\Project.SoQuy.Integration.Google\Project.SoQuy.Integration.Google.csproj" />
+		<ProjectReference Include="..\..\Infrastructure\Integrations\Project.SoQuy.Integration.Apple\Project.SoQuy.Integration.Apple.csproj" />
+		<ProjectReference Include="..\..\Infrastructure\Integrations\Project.SoQuy.Integration.Email\Project.SoQuy.Integration.Email.csproj" />
+		<ProjectReference Include="..\SoQuy.Controller.Base\SoQuy.Controller.Base.csproj" />
+	</ItemGroup>
+
+</Project>

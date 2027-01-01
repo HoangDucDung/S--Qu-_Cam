@@ -1,0 +1,25 @@
+.vs/
+bin/
+obj/
+*.user
+.idea/
+node_modules/
+
+# Ảnh người dùng tải lên (LocalFileStorage)
+backend/SoQuyBackend/Storage/
+
+# Mobile (Expo) — build/test artifacts
+mobile/.expo/
+mobile/dist/
+mobile/coverage/
+*.log
+
+# Cấu hình cục bộ — không commit
+mobile/.env
+mobile/.env*.local
+
+# Mật khẩu MySQL cho docker-compose (máy phát triển) — không commit
+backend/.env
+
+# Cấu hình production của backend (mật khẩu, khoá JWT) — đóng vào image, KHÔNG commit
+backend/SoQuyBackend/Config-prod/
