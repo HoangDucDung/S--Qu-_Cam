@@ -8,7 +8,7 @@ import '@/testing/flow/flowMocks';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '@/testing/flow/renderApp';
 import { setupFlowEnv, signedInAs, teardownFlowEnv, waitForPath, type FlowEnv } from '@/testing/flow/flowHelpers';
-import { LEGAL_VERSION } from '@/constants/legalDocuments';
+import { LEGAL_VERSION } from '@/testing/flow/fakeBackend';
 
 const EMAIL = 'consent@soquy.example';
 

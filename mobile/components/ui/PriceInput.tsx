@@ -110,7 +110,7 @@ const useStyles = makeStyles((c) => ({
     flex: 1,
     paddingVertical: Spacing[1],
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.base,
   },
   inputBoxed: {
@@ -136,11 +136,11 @@ const useStyles = makeStyles((c) => ({
   currencySelected: { ...selectedPill(c), borderRadius: Radius.full },
   currencyText: {
     color: c.brand.textOnDarkMuted,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.xs,
   },
   currencyTextSelected: {
-    color: c.brand.primary,
+    color: c.brand.link,
   },
   pressed: {
     opacity: 0.7,

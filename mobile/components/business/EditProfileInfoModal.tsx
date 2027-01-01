@@ -125,7 +125,7 @@ const useStyles = makeStyles((c) => ({
   },
   label: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.sm,
   },
 }));

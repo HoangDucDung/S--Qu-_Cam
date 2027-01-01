@@ -28,7 +28,7 @@ export function LoadMoreFooter({
   if (isLoading) {
     return (
       <View style={[styles.container, horizontal && styles.horizontal]} testID="load-more-loading">
-        <ActivityIndicator size="small" color={colors.brand.primary} />
+        <ActivityIndicator size="small" color={colors.brand.link} />
       </View>
     );
   }
@@ -70,7 +70,7 @@ const useStyles = makeStyles((c) => ({
   },
   errorText: {
     color: c.brand.textOnDarkMuted,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'BeVietnamPro_400Regular',
     fontSize: Typography.size.sm,
     textAlign: 'center',
   },
@@ -81,11 +81,11 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: Spacing[5],
     borderRadius: Radius.pill,
     borderWidth: 1,
-    borderColor: c.brand.primary,
+    borderColor: c.brand.link,
   },
   retryText: {
-    color: c.brand.primary,
-    fontFamily: 'Inter_600SemiBold',
+    color: c.brand.link,
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.sm,
   },
 }));

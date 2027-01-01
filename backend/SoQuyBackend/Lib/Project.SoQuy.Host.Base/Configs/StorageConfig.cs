@@ -10,6 +10,8 @@ namespace Project.SoQuy.Host.Base.Configs
 
         public long MaxFileSizeBytes { get; set; }
 
+        public long MaxFundImageSizeBytes { get; set; }
+
         public List<string> AllowedContentTypes { get; set; } = [];
     }
 }

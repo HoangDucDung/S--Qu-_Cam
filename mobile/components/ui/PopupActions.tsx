@@ -146,7 +146,7 @@ const useStyles = makeStyles((c) => ({
   },
   primaryText: {
     color: c.brand.onPrimary,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.base,
   },
   destructiveText: {
@@ -154,7 +154,7 @@ const useStyles = makeStyles((c) => ({
   },
   secondaryText: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.base,
   },
 }));

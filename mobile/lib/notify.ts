@@ -12,7 +12,7 @@ export function showToast(message: string, title: string = t('Thông báo')): vo
 }
 
 /**
- * Thông báo kiểu app (thẻ sticker B+ nổi trên cùng, tự ẩn — `AppToastHost`), KHÔNG dùng popup hệ thống.
+ * Thông báo kiểu app (thẻ nổi trên cùng, tự ẩn — `AppToastHost`), KHÔNG dùng popup hệ thống.
  * Dùng cho xác nhận nhẹ sau thao tác (VD "Đã chuyển … sang Đã đến").
  */
 export function showAppToast(message: string, icon?: string): void {

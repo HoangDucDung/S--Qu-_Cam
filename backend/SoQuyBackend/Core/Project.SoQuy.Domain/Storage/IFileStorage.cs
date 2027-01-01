@@ -4,8 +4,8 @@ namespace Project.SoQuy.Domain.Storage
 {
     /// <summary>
     /// Trừu tượng lưu trữ tệp. Không biết gì về HTTP — chỉ làm việc với stream và content type.
-    /// Tệp được xếp theo khu (tính năng) rồi theo người dùng sở hữu:
-    /// khoá tệp có dạng <c>&lt;khu&gt;/&lt;userId&gt;/&lt;guid&gt;.&lt;ext&gt;</c>.
+    /// Tệp được xếp theo khu (tính năng) rồi theo chủ sở hữu, là người dùng (ảnh đại diện) hoặc quỹ (ảnh quỹ):
+    /// khoá tệp có dạng <c>&lt;khu&gt;/&lt;ownerId&gt;/&lt;guid&gt;.&lt;ext&gt;</c>.
     /// </summary>
     public interface IFileStorage
     {
@@ -14,7 +14,9 @@ namespace Project.SoQuy.Domain.Storage
         /// (phần mở rộng suy từ <paramref name="contentType"/>). Ghi lỗi giữa chừng → không để lại tệp dở.
         /// </summary>
         /// <param name="area">Khu lưu theo tính năng</param>
-        /// <param name="ownerId">Người dùng sở hữu tệp — lấy từ phiên đăng nhập / chủ dữ liệu, không từ client</param>
+        /// <param name="ownerId">
+        /// Chủ sở hữu tệp: mã người dùng lấy từ phiên đăng nhập, hoặc mã quỹ SAU khi máy chủ xác nhận người gọi là chủ quỹ
+        /// </param>
         /// <param name="content">Nội dung tệp</param>
         /// <param name="contentType">Định dạng thật đã được kiểm tra (image/jpeg, image/png, image/webp)</param>
         /// <param name="cancellationToken">Token hủy bỏ</param>
@@ -22,7 +24,7 @@ namespace Project.SoQuy.Domain.Storage
         Task<string> SaveAsync(StorageArea area, Guid ownerId, Stream content, string contentType, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Xoá tệp đã lưu (giữ thư mục người dùng — dọn ở <see cref="DeleteOwnerAsync"/>). Không ném lỗi nếu tệp không tồn tại;
+        /// Xoá tệp đã lưu (giữ thư mục của chủ sở hữu — dọn ở <see cref="DeleteOwnerAsync"/>). Không ném lỗi nếu tệp không tồn tại;
         /// khoá sai dạng / trỏ ra ngoài thư mục lưu trữ → <see cref="ArgumentException"/>.
         /// </summary>
         /// <param name="storedFileName">Khoá trả về từ <see cref="SaveAsync"/></param>
@@ -31,9 +33,9 @@ namespace Project.SoQuy.Domain.Storage
 
         /// <summary>
         /// Xoá toàn bộ thư mục <c>&lt;khu&gt;/&lt;ownerId&gt;/</c> ở MỌI khu (dùng khi xoá tài khoản).
-        /// Không ném lỗi nếu thư mục chưa có; không đụng tệp của người dùng khác.
+        /// Không ném lỗi nếu thư mục chưa có; không đụng tệp của chủ khác. Ảnh quỹ nằm theo mã quỹ nên phải gọi riêng cho từng quỹ bị xóa.
         /// </summary>
-        /// <param name="ownerId">Người dùng bị xoá</param>
+        /// <param name="ownerId">Người dùng hoặc quỹ bị xoá</param>
         /// <param name="cancellationToken">Token hủy bỏ</param>
         Task DeleteOwnerAsync(Guid ownerId, CancellationToken cancellationToken = default);
 

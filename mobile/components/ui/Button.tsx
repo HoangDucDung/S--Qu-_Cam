@@ -10,36 +10,47 @@ export interface ButtonProps extends Omit<GuardedPressableProps, 'style' | 'busy
   /** Text to display */
   title: string;
   /** Variants for different styles */
-  variant?: 'primary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'dark' | 'outline' | 'ghost';
   /** Show loading spinner */
   isLoading?: boolean;
+  /** Chữ cạnh vòng xoay khi `isLoading` (VD "Đang tạo tài khoản"). Bỏ trống → chỉ vòng xoay */
+  loadingTitle?: string;
   /** Custom container style */
   style?: ViewStyle | ViewStyle[];
   /** Custom text style */
   textStyle?: TextStyle | TextStyle[];
   /** Optional icon to show before text */
   icon?: React.ReactNode;
+  /** Icon sau chữ (VD mũi tên đi tiếp) */
+  iconRight?: React.ReactNode;
 }
 
 export function Button({
   title,
   variant = 'primary',
   isLoading = false,
+  loadingTitle,
   style,
   textStyle,
   icon,
+  iconRight,
   disabled,
   ...rest
 }: ButtonProps) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const isPrimary = variant === 'primary';
-  const isOutline = variant === 'outline';
-  const isGhost = variant === 'ghost';
   const isDisabled = disabled || isLoading;
+  const spinnerColor = {
+    primary: colors.brand.onPrimary,
+    dark: colors.brand.onInk,
+    outline: colors.brand.link,
+    ghost: colors.brand.link,
+  }[variant];
 
   const getContainerStyle = () => {
     switch (variant) {
+      case 'dark':
+        return styles.darkContainer;
       case 'outline':
         return styles.outlineContainer;
       case 'ghost':
@@ -52,6 +63,8 @@ export function Button({
 
   const getTextStyle = () => {
     switch (variant) {
+      case 'dark':
+        return styles.darkText;
       case 'outline':
         return styles.outlineText;
       case 'ghost':
@@ -77,16 +90,17 @@ export function Button({
       {...rest}
     >
       {isLoading ? (
-        <ActivityIndicator
-          color={isPrimary ? colors.textOnGold : colors.gold500}
-          size="small"
-        />
+        <>
+          <ActivityIndicator color={spinnerColor} size="small" />
+          {loadingTitle ? <Text style={[styles.baseText, getTextStyle(), textStyle]}>{loadingTitle}</Text> : null}
+        </>
       ) : (
         <>
           {icon}
           <Text style={[styles.baseText, getTextStyle(), textStyle]}>
             {title}
           </Text>
+          {iconRight}
         </>
       )}
     </GuardedPressable>
@@ -105,13 +119,14 @@ const useStyles = makeStyles((c) => ({
     gap: Spacing.iconGap,
   },
   baseText: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.md,
     lineHeight: Typography.lineHeight.md,
+    flexShrink: 1,
+    textAlign: 'center',
   },
-  
-  // Primary
-  // Phẳng, vàng đặc — không phát sáng (thiết kế "đen than + vàng nhấn")
+
+  // Primary: cam, chữ mực
   primaryContainer: {
     backgroundColor: c.brand.primary,
   },
@@ -119,27 +134,34 @@ const useStyles = makeStyles((c) => ({
     color: c.brand.onPrimary,
   },
 
-  // Outline: mặt tối đặc + viền mảnh
+  // Dark: nền mực, chữ trắng
+  darkContainer: {
+    backgroundColor: c.brand.ink,
+  },
+  darkText: {
+    color: c.brand.onInk,
+  },
+
+  // Outline: nền trắng, viền mảnh
   outlineContainer: {
     backgroundColor: c.brand.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: c.brand.border,
   },
   outlineText: {
-    color: c.textPrimary,
-    fontFamily: 'Inter_500Medium',
+    color: c.brand.textOnDark,
   },
 
   // Ghost
   ghostContainer: {
     backgroundColor: 'transparent',
-    minHeight: undefined,
+    minHeight: Spacing.minTouchTarget,
     paddingVertical: Spacing[2],
     paddingHorizontal: Spacing[2],
   },
   ghostText: {
-    color: c.gold500,
-    fontFamily: 'Inter_600SemiBold',
+    color: c.brand.link,
+    fontFamily: 'BeVietnamPro_600SemiBold',
   },
 
   // Disabled

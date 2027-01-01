@@ -142,15 +142,15 @@ const useStyles = makeStyles((c) => ({
   itemSelected: {
     backgroundColor: c.brand.tabBar.selected,
     borderWidth: 2,
-    borderColor: c.brand.ink,
+    borderColor: c.brand.line,
   },
   itemText: {
     color: c.brand.textOnDarkMuted,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'BeVietnamPro_500Medium',
     fontSize: Typography.size.lg,
   },
   itemTextSelected: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
   },
 }));

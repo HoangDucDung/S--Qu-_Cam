@@ -57,20 +57,6 @@ function makeApiError(httpStatus: number, errorCode: number, message = ''): ApiE
 describe('resolveErrorMessage()', () => {
   // ── Auth ErrorCode 1000–1013 ──────────────────────────────────────────────
   describe('Auth ErrorCode constants (1000–1013)', () => {
-    it('errorCode 1000 (invalidCredentials) → ErrorMessage.auth.invalidCredentials', () => {
-      // Arrange
-      const error = makeApiError(422, ErrorCode.auth.invalidCredentials);
-      // Act
-      const result = resolveErrorMessage(error);
-      // Assert
-      expect(result).toBe(ErrorMessage.auth.invalidCredentials);
-    });
-
-    it('errorCode 1001 (emailNotConfirmed) → ErrorMessage.auth.emailNotConfirmed', () => {
-      const error = makeApiError(422, ErrorCode.auth.emailNotConfirmed);
-      expect(resolveErrorMessage(error)).toBe(ErrorMessage.auth.emailNotConfirmed);
-    });
-
     it('errorCode 1002 (invalidToken) → ErrorMessage.auth.invalidToken', () => {
       const error = makeApiError(422, ErrorCode.auth.invalidToken);
       expect(resolveErrorMessage(error)).toBe(ErrorMessage.auth.invalidToken);
@@ -91,19 +77,9 @@ describe('resolveErrorMessage()', () => {
       expect(resolveErrorMessage(error)).toBe(ErrorMessage.auth.forbidden);
     });
 
-    it('errorCode 1006 (accountAlreadyExists) → ErrorMessage.auth.accountAlreadyExists', () => {
-      const error = makeApiError(422, ErrorCode.auth.accountAlreadyExists);
-      expect(resolveErrorMessage(error)).toBe(ErrorMessage.auth.accountAlreadyExists);
-    });
-
     it('errorCode 1007 (registrationFailed) → ErrorMessage.auth.registrationFailed', () => {
       const error = makeApiError(422, ErrorCode.auth.registrationFailed);
       expect(resolveErrorMessage(error)).toBe(ErrorMessage.auth.registrationFailed);
-    });
-
-    it('errorCode 1008 (createTokenFailer) → ErrorMessage.auth.createTokenFailer', () => {
-      const error = makeApiError(422, ErrorCode.auth.createTokenFailer);
-      expect(resolveErrorMessage(error)).toBe(ErrorMessage.auth.createTokenFailer);
     });
 
     it('errorCode 1011 (refreshTokenExpired) → ErrorMessage.auth.refreshTokenExpired', () => {

@@ -194,8 +194,8 @@ const useStyles = makeStyles((c) => ({
   },
   sheet: {
     backgroundColor: c.brand.surface,
-    borderTopLeftRadius: Radius.authCard,
-    borderTopRightRadius: Radius.authCard,
+    borderTopLeftRadius: Radius.sheet,
+    borderTopRightRadius: Radius.sheet,
     paddingHorizontal: Spacing.homeGutter,
     gap: Spacing[1],
   },

@@ -29,12 +29,13 @@ const MESSAGE_BY_CODE: ReadonlyMap<number, () => string> = new Map<number, () =>
 
 /**
  * Chuyển lỗi bất kỳ thành thông báo tiếng Việt hiển thị cho người dùng.
- * Thứ tự ưu tiên: lỗi mạng → lỗi 5xx → mã nghiệp vụ đã biết → message máy chủ → thông báo chung.
+ * Thứ tự ưu tiên: lỗi mạng → nhà cung cấp đăng nhập lỗi (503 / 1025) → lỗi 5xx → mã nghiệp vụ đã biết → message máy chủ → thông báo chung.
  */
 export function resolveErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return ErrorMessage.system.unknown;
 
   if (error.httpStatus === 0) return ErrorMessage.system.network;
+  if (error.errorCode === ErrorCode.auth.externalProviderUnavailable) return ErrorMessage.auth.externalProviderUnavailable;
   if (error.httpStatus >= 500) return ErrorMessage.system.server;
 
   const known = MESSAGE_BY_CODE.get(error.errorCode);

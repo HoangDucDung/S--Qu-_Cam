@@ -11,6 +11,8 @@
     "AppReturnUrl": "soquy://auth/apple",
     "TeamId": "",
     "KeyId": "",
-    "PrivateKey": ""
+    "PrivateKey": "",
+    "AndroidReauthRedirectUri": "",
+    "WebRedirectUri": ""
   }
 }

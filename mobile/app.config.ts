@@ -40,7 +40,8 @@ const config: ExpoConfig = {
   // B+ chỉ có nền kem → khoá giao diện Sáng (lịch / bảng chọn hệ thống cũng sáng)
   userInterfaceStyle: 'light',
   // Nền gốc của cửa sổ app — lộ ra khi chuyển màn; để trùng nền màn thay vì trắng
-  backgroundColor: '#262425',
+  // (Android: `activityBackground` ở res/values/colors.xml)
+  backgroundColor: '#FFFFFF',
   scheme: 'soquy',
   ios: {
     // Bản 1.0 chỉ cho iPhone (iPad chạy chế độ tương thích) — bật lại khi có giao diện + ảnh chụp màn iPad 13".
@@ -70,6 +71,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'vn.com.soquy',
+    // Khớp AndroidManifest.xml. Sao lưu sẽ chép token sang máy khác → hai máy chung một phiên rồi cùng bị thu hồi
+    allowBackup: false,
     // Khớp android/app/src/main/res/mipmap-anydpi-v26 (không prebuild Android — chỉ để cấu hình đồng bộ)
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
@@ -113,7 +116,7 @@ const config: ExpoConfig = {
         microphonePermission: false,
       },
     ],
-    // Đăng nhập Apple (chỉ iOS — Android không có SDK Apple, nút tự ẩn)
+    // Đăng nhập Apple trên iOS (Android đăng nhập Apple qua trình duyệt — lib/auth/appleWebSignIn.ts)
     'expo-apple-authentication',
   ],
 };

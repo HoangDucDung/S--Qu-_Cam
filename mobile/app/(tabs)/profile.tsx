@@ -1,52 +1,46 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { openLegalDocument } from '@/hooks/business/useLegalDocument';
 
-import { useProfile } from '@/hooks/business/useProfile';
-import { useLogout } from '@/hooks/auths/useLogout';
-import { useDeleteAccount } from '@/hooks/auths/useDeleteAccount';
-import { confirmDestructive } from '@/lib/feedback';
-import { useAvatarPicker } from '@/hooks/business/useAvatarPicker';
 import { ProfileAvatar } from '@/components/business/ProfileAvatar';
-import { Awning } from '@/components/ui/Awning';
-import { surfaceCard, glassPill, primaryPill } from '@/theme/controls';
+import { Button } from '@/components/ui/Button';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
-import { SettingsRow } from '@/components/ui/SettingsRow';
-import { SettingsGroup } from '@/components/ui/SettingsGroup';
 import { SettingsExpandRow } from '@/components/ui/SettingsExpandRow';
+import { SettingsGroup } from '@/components/ui/SettingsGroup';
+import { SettingsRow } from '@/components/ui/SettingsRow';
 import { WheelPickerSheet } from '@/components/ui/WheelPickerSheet';
-import { ChangePasswordModal } from '@/components/business/ChangePasswordModal';
-import { profileNameParts } from '@/lib/format/fullName';
 import { ErrorMessage } from '@/constants/errorMessage';
 import { tabBarTotalHeight } from '@/constants/layout';
-import { Spacing, Typography, FontFamily, displayLineHeight } from '@/design/tokens';
-import { makeStyles } from '@/theme/makeStyles';
-import { useTheme } from '@/theme/useTheme';
-import { Ionicons } from '@expo/vector-icons';
+import { legalDocumentTitle } from '@/constants/legalDocuments';
+import { FontFamily, Radius, Spacing, Typography, displayLineHeight } from '@/design/tokens';
+import { useDeleteAccount } from '@/hooks/auths/useDeleteAccount';
+import { useLogout } from '@/hooks/auths/useLogout';
+import { useAvatarPicker } from '@/hooks/business/useAvatarPicker';
+import { openLegalDocument } from '@/hooks/business/useLegalDocument';
+import { useProfile } from '@/hooks/business/useProfile';
+import { PROVIDER_NAMES } from '@/lib/errors/resolveSignInError';
+import { confirmDestructive } from '@/lib/feedback';
+import { accountEmailLabel } from '@/lib/format/accountEmail';
+import { nameInitial } from '@/lib/format/fullName';
 import { t } from '@/lib/i18n';
 import { LANGUAGES, LANGUAGE_NAMES, useLanguageStore } from '@/store/languageStore';
-import { GuardedPressable } from '@/components/ui/GuardedPressable';
+import { makeStyles } from '@/theme/makeStyles';
+import { useTheme } from '@/theme/useTheme';
 
-/** Avatar trong thẻ mái sọc (artifact: 64, bo 18) */
-const AVATAR_SIZE = 64;
-/** Lề trên màn dưới tai thỏ */
-const TOP_GAP = Spacing[3];
+const AVATAR_SIZE = 68;
+/** Thân trắng đè lên phần cam */
+const SHEET_OVERLAP = 30;
 
-/**
- * Màn Hồ sơ: thẻ mái sọc (avatar + tên + email) → "Cài đặt" (Thông tin chung, Ngôn ngữ, Đổi mật khẩu, Điều khoản)
- * → Xoá tài khoản → Đăng xuất. Mỗi nhóm là MỘT thẻ sticker (`SettingsGroup`). Không có nút quay lại (là một tab).
- */
+/** Màn "Cá nhân": đầu cam (ảnh, tên, email, cách đăng nhập) → cài đặt → Xoá tài khoản, Đăng xuất */
 export default function ProfileScreen() {
   const { colors } = useTheme();
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
-  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const language = useLanguageStore((s) => s.language);
   const preference = useLanguageStore((s) => s.preference);
   const setLanguage = useLanguageStore((s) => s.setLanguage);
-  const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const profile = useProfile();
   const data = profile.data;
   const avatarPicker = useAvatarPicker();
@@ -55,9 +49,12 @@ export default function ProfileScreen() {
 
   const handleLogout = () => {
     confirmDestructive({
-      title: t('Đăng xuất'),
+      title: ErrorMessage.profile.logoutTitle,
       message: ErrorMessage.profile.logoutConfirm,
       confirmLabel: t('Đăng xuất'),
+      cancelLabel: t('Ở lại'),
+      tone: 'neutral',
+      icon: 'log-out-outline',
       onConfirm: () => void logout(),
     });
   };
@@ -68,154 +65,129 @@ export default function ProfileScreen() {
       title: t('Xoá tài khoản'),
       message: ErrorMessage.profile.deleteAccountConfirm,
       confirmLabel: t('Xoá tài khoản'),
+      icon: 'trash-outline',
       onConfirm: () => void deleteAccount(),
     });
   };
 
-  // Chưa có họ tên → lấy username làm Tên (giống fallback tên ở màn Home)
-  const nameParts = profileNameParts(data);
-  const initial = (nameParts.firstName ?? '?').charAt(0).toUpperCase();
+  // Thiếu tên → email → "Khách". Không hiện username: là mã do máy chủ sinh
+  const name = data?.displayName.trim() ?? '';
+  const email = data ? accountEmailLabel(data.email, data.loginProviders) : null;
+  const providers = data?.loginProviders?.map((provider) => PROVIDER_NAMES[provider]) ?? [];
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <View style={styles.screen}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.body, { paddingBottom: tabBarTotalHeight(insets.bottom) + Spacing[4] }]}
+        contentContainerStyle={styles.content}
+        bounces={false}
         showsVerticalScrollIndicator={false}
       >
-        {profile.isError ? <ErrorBanner message={ErrorMessage.profile.loadFailed} /> : null}
-
-        {profile.isLoading ? (
-          <View style={styles.stateBox}>
-            <ActivityIndicator testID="profile-loading" size="large" color={colors.brand.primary} />
-          </View>
-        ) : !data ? (
-          <View style={styles.stateBox}>
-            <GuardedPressable
-              onPress={() => profile.refetch()}
-              accessibilityRole="button"
-              accessibilityLabel={t('Thử lại')}
-              style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.retryText}>{t('Thử lại')}</Text>
-            </GuardedPressable>
-          </View>
-        ) : (
-          <>
-            {/* Thẻ "quầy" có mái sọc: avatar vuông + tên + email */}
-            <View style={styles.identityCard} testID="profile-identity-card">
-              <Awning />
-              <View style={styles.identityRow}>
-                <ProfileAvatar
-                  size={AVATAR_SIZE}
-                  avatarUrl={data.avatarUrl}
-                  fallbackInitial={initial}
-                  isUploading={avatarPicker.isUploading}
-                  onPickPress={avatarPicker.pickAvatar}
-                />
-                <View style={styles.identity}>
-                  <Text style={styles.displayName} numberOfLines={1} accessibilityRole="header" testID="profile-display-name">
-                    {data.displayName?.trim() || data.email || data.username}
+        <View style={[styles.header, { paddingTop: insets.top + Spacing[4] }]}>
+          <Text style={styles.title} accessibilityRole="header">
+            {t('Cá nhân')}
+          </Text>
+          {data ? (
+            <View style={styles.identityRow} testID="profile-identity-card">
+              <ProfileAvatar
+                size={AVATAR_SIZE}
+                avatarUrl={data.avatarUrl}
+                fallbackInitial={nameInitial(name || data.email)}
+                isUploading={avatarPicker.isUploading}
+                onPickPress={avatarPicker.pickAvatar}
+              />
+              <View style={styles.identity}>
+                <Text style={styles.displayName} numberOfLines={2} testID="profile-display-name">
+                  {name || email || t('Khách')}
+                </Text>
+                {name && email ? (
+                  <Text style={styles.email} numberOfLines={1}>
+                    {email}
                   </Text>
-                  {data.displayName?.trim() && data.email ? (
-                    <Text style={styles.email} numberOfLines={1}>
-                      {data.email}
-                    </Text>
-                  ) : null}
-                </View>
+                ) : null}
+                {providers.length > 0 ? (
+                  <View style={styles.tag}>
+                    <Text style={styles.tagText}>{t('Đăng nhập bằng {provider}', { provider: providers.join(', ') })}</Text>
+                  </View>
+                ) : null}
               </View>
             </View>
-            {avatarPicker.errorMessage ? <ErrorBanner message={avatarPicker.errorMessage} /> : null}
+          ) : null}
+        </View>
 
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              {t('Cài đặt')}
-            </Text>
-            <SettingsGroup>
-              {/* Họ, tên, địa chỉ, giới tính, ngày sinh — màn riêng */}
-              <SettingsRow
-                grouped
-                icon="person-outline"
-                label={t('Thông tin chung')}
-                onPress={() => router.push('/profile-info')}
-                testID="profile-info-row"
-              />
-              {/* Tiếng Việt / English — lưu trên máy, đổi là áp dụng ngay */}
-              <SettingsRow
-                grouped
-                icon="globe-outline"
-                label={t('Ngôn ngữ')}
-                value={LANGUAGE_NAMES[language]}
-                onPress={() => setLanguageSheetOpen(true)}
-                testID="profile-language"
-              />
-              {/* Tài khoản Google chưa có mật khẩu → "Đặt mật khẩu" */}
-              <SettingsRow
-                grouped
-                icon="lock-closed-outline"
-                label={data.hasPassword === false ? t('Đặt mật khẩu') : t('Đổi mật khẩu')}
-                onPress={() => setPasswordModalOpen(true)}
-                testID="profile-change-password"
-              />
-              {/* đọc lại Chính sách / Điều khoản (mở / thu ra 2 lựa chọn) */}
-              <SettingsExpandRow icon="document-text-outline" label={t('Điều khoản & quyền riêng tư')} testID="profile-legal-row">
+        <View style={[styles.sheet, { paddingBottom: tabBarTotalHeight(insets.bottom) + Spacing[4] }]}>
+          {profile.isError ? <ErrorBanner message={ErrorMessage.profile.loadFailed} /> : null}
+          {avatarPicker.errorMessage ? <ErrorBanner message={avatarPicker.errorMessage} /> : null}
+
+          {profile.isLoading ? (
+            <ActivityIndicator testID="profile-loading" size="large" color={colors.brand.link} style={styles.loading} />
+          ) : !data ? (
+            <Button title={t('Thử lại')} accessibilityLabel={t('Thử lại')} onPress={() => profile.refetch()} />
+          ) : (
+            <>
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                {t('Cài đặt')}
+              </Text>
+              <SettingsGroup>
                 <SettingsRow
                   grouped
-                  icon="shield-checkmark-outline"
-                  label={t('Chính sách bảo vệ dữ liệu cá nhân')}
-                  onPress={() => openLegalDocument('privacy')}
-                  testID="profile-legal-privacy"
+                  icon="person-outline"
+                  label={t('Thông tin chung')}
+                  onPress={() => router.push('/profile-info')}
+                  testID="profile-info-row"
+                />
+                {/* Lưu trên máy, đổi là áp dụng ngay */}
+                <SettingsRow
+                  grouped
+                  icon="globe-outline"
+                  label={t('Ngôn ngữ')}
+                  value={LANGUAGE_NAMES[language]}
+                  onPress={() => setLanguageSheetOpen(true)}
+                  testID="profile-language"
+                />
+                <SettingsExpandRow icon="document-text-outline" label={t('Điều khoản & quyền riêng tư')} testID="profile-legal-row">
+                  <SettingsRow
+                    grouped
+                    icon="shield-checkmark-outline"
+                    label={legalDocumentTitle('privacy')}
+                    onPress={() => openLegalDocument('privacy')}
+                    testID="profile-legal-privacy"
+                  />
+                  <SettingsRow
+                    grouped
+                    icon="reader-outline"
+                    label={legalDocumentTitle('terms')}
+                    onPress={() => openLegalDocument('terms')}
+                    testID="profile-legal-terms"
+                  />
+                </SettingsExpandRow>
+              </SettingsGroup>
+
+              <SettingsGroup>
+                <SettingsRow
+                  grouped
+                  danger
+                  icon="trash-outline"
+                  label={t('Xoá tài khoản')}
+                  onPress={handleDeleteAccount}
+                  busy={isDeleting}
+                  disabled={isLoggingOut}
+                  testID="profile-delete-account"
                 />
                 <SettingsRow
                   grouped
-                  icon="reader-outline"
-                  label={t('Điều khoản dịch vụ')}
-                  onPress={() => openLegalDocument('terms')}
-                  testID="profile-legal-terms"
+                  icon="log-out-outline"
+                  label={t('Đăng xuất')}
+                  description={t('Chỉ trên máy này')}
+                  onPress={handleLogout}
+                  busy={isLoggingOut}
+                  disabled={isDeleting}
+                  testID="profile-logout"
                 />
-              </SettingsExpandRow>
-            </SettingsGroup>
-
-            {/* Xoá tài khoản — ngay trên Đăng xuất, hỏi lại; xoá hẳn dữ liệu ở máy chủ */}
-            <GuardedPressable
-              onPress={handleDeleteAccount}
-              busy={isDeleting}
-              disabled={isLoggingOut}
-              style={({ pressed }) => [styles.deleteAccountButton, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={t('Xoá tài khoản')}
-              testID="profile-delete-account"
-            >
-              {isDeleting ? (
-                <ActivityIndicator color={colors.error} />
-              ) : (
-                <>
-                  <Ionicons name="trash-outline" size={Spacing.profileIconSize} color={colors.error} />
-                  <Text style={styles.logoutText}>{t('Xoá tài khoản')}</Text>
-                </>
-              )}
-            </GuardedPressable>
-
-            {/* Đăng xuất — cuối trang, hỏi lại trước khi thoát */}
-            <GuardedPressable
-              onPress={handleLogout}
-              busy={isLoggingOut}
-              disabled={isDeleting}
-              style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={t('Đăng xuất')}
-              testID="profile-logout"
-            >
-              {isLoggingOut ? (
-                <ActivityIndicator color={colors.error} />
-              ) : (
-                <>
-                  <Ionicons name="log-out-outline" size={Spacing.profileIconSize} color={colors.error} />
-                  <Text style={styles.logoutText}>{t('Đăng xuất')}</Text>
-                </>
-              )}
-            </GuardedPressable>
-          </>
-        )}
+              </SettingsGroup>
+            </>
+          )}
+        </View>
       </ScrollView>
 
       {/* Tên ngôn ngữ luôn viết bằng chính ngôn ngữ đó */}
@@ -231,104 +203,85 @@ export default function ProfileScreen() {
         onClose={() => setLanguageSheetOpen(false)}
         testID="language-sheet"
       />
-
-      {/* Đổi / đặt mật khẩu: popup form giữa màn ngay trên Hồ sơ, đổi xong báo thành công trong popup */}
-      <ChangePasswordModal
-        visible={passwordModalOpen}
-        onClose={() => setPasswordModalOpen(false)}
-        hasPassword={profile.data?.hasPassword !== false}
-      />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  safeArea: {
+  screen: {
     flex: 1,
     backgroundColor: c.brand.background,
   },
   scroll: {
     flex: 1,
+    backgroundColor: c.brand.primary,
   },
-  body: {
-    paddingHorizontal: Spacing.homeGutter,
-    paddingTop: TOP_GAP,
+  content: {
+    flexGrow: 1,
   },
-  stateBox: {
-    paddingVertical: Spacing[10],
-    alignItems: 'center',
+  header: {
+    paddingHorizontal: Spacing[5],
+    paddingBottom: SHEET_OVERLAP + Spacing[6],
   },
-  retryButton: {
-    ...primaryPill(c),
-    paddingHorizontal: Spacing[6],
-    paddingVertical: Spacing[3],
-  },
-  retryText: {
+  title: {
     color: c.brand.onPrimary,
-    fontFamily: 'Inter_700Bold',
-    fontSize: Typography.size.base,
+    fontFamily: FontFamily.display,
+    fontSize: Typography.size['2xl'],
+    lineHeight: displayLineHeight(Typography.size['2xl']),
   },
-  pressed: {
-    opacity: 0.8,
-  },
-  identityCard: {
-    ...surfaceCard(c),
-    overflow: 'hidden',
-    padding: 0,
-  },
-  // artifact: padding 20/16/14, avatar ↔ chữ 14
   identityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing[3] + 2,
-    paddingTop: Spacing[5],
-    paddingHorizontal: Spacing[4],
-    paddingBottom: Spacing[3] + 2,
+    gap: Spacing[4],
+    marginTop: Spacing[5],
   },
   identity: {
     flex: 1,
     minWidth: 0,
   },
   displayName: {
-    color: c.brand.textOnDark,
-    fontFamily: FontFamily.display,
-    fontSize: 24,
-    lineHeight: displayLineHeight(24),
+    color: c.brand.onPrimary,
+    fontFamily: 'BeVietnamPro_700Bold',
+    fontSize: Typography.size.lg,
+    lineHeight: Typography.lineHeight.lg,
   },
   email: {
-    color: c.brand.textOnDarkMuted,
-    fontFamily: 'Inter_500Medium',
+    color: c.brand.onPrimary,
+    fontFamily: 'BeVietnamPro_400Regular',
+    fontSize: Typography.size.base,
+    lineHeight: Typography.lineHeight.base,
+  },
+  tag: {
+    alignSelf: 'flex-start',
+    marginTop: Spacing[2],
+    paddingHorizontal: Spacing[3],
+    paddingVertical: Spacing[1],
+    borderRadius: Radius.full,
+    backgroundColor: c.brand.accentSoft,
+  },
+  tagText: {
+    color: c.brand.onPrimary,
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.sm,
+    lineHeight: Typography.lineHeight.sm,
+  },
+  sheet: {
+    flexGrow: 1,
+    marginTop: -SHEET_OVERLAP,
+    paddingTop: Spacing[6],
+    paddingHorizontal: Spacing[5],
+    gap: Spacing[4],
+    backgroundColor: c.brand.background,
+    borderTopLeftRadius: Radius.sheet,
+    borderTopRightRadius: Radius.sheet,
+  },
+  loading: {
+    paddingVertical: Spacing[10],
   },
   sectionTitle: {
     color: c.brand.textOnDark,
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    marginTop: Spacing[4],
-    marginBottom: Spacing[1] + 2,
-  },
-  // Xoá tài khoản: cùng kiểu nút Đăng xuất, đứng trên nó
-  deleteAccountButton: {
-    ...glassPill(c),
-    marginTop: Spacing[5],
-    minHeight: Spacing.minTouchTarget + 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing[2],
-  },
-  logoutButton: {
-    ...glassPill(c),
-    marginTop: Spacing[3],
-    minHeight: Spacing.minTouchTarget + 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing[2],
-  },
-  logoutText: {
-    color: c.error,
-    fontFamily: 'Inter_700Bold',
-    fontSize: Typography.size.base,
+    fontSize: Typography.size.md,
+    lineHeight: displayLineHeight(Typography.size.md),
   },
 }));

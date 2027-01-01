@@ -17,8 +17,8 @@
     "test:coverage": "jest --forceExit --coverage --collectCoverageFrom=\"{app,components,hooks,lib,store}/**/*.{ts,tsx}\""
   },
   "dependencies": {
-    "@expo-google-fonts/baloo-2": "^0.4.2",
-    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
+    "@expo-google-fonts/unbounded": "^0.4.1",
     "@expo/metro-runtime": "~58.0.17",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",

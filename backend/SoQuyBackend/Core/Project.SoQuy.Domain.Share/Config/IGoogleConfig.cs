@@ -1,7 +1,7 @@
 namespace Project.SoQuy.Domain.Share.Config
 {
     /// <summary>
-    /// Cấu hình đăng nhập Google — kiểm ID token tại máy chủ.
+    /// Cấu hình đăng nhập Google: kiểm ID token, đổi mã ủy quyền và thu hồi quyền tại máy chủ.
     /// </summary>
     public interface IGoogleConfig
     {
@@ -22,5 +22,20 @@ namespace Project.SoQuy.Domain.Share.Config
 
         /// <summary>Sai lệch đồng hồ cho phép khi kiểm tra thời hạn token.</summary>
         public TimeSpan ClockSkew { get; set; }
+
+        /// <summary>URL đổi mã ủy quyền lấy token.</summary>
+        public string TokenUrl { get; set; }
+
+        /// <summary>URL thu hồi token.</summary>
+        public string RevokeUrl { get; set; }
+
+        /// <summary>
+        /// Khóa bí mật của web client (<see cref="ClientIds"/> đầu tiên), nạp từ User Secrets hoặc biến môi trường. Trống → không xác nhận
+        /// được danh tính để xóa tài khoản.
+        /// </summary>
+        public string ClientSecret { get; set; }
+
+        /// <summary>Origin của trang web xóa tài khoản (VD https://soquy.vn, không có dấu / cuối), là <c>redirect_uri</c> của mã cấp dạng popup.</summary>
+        public string WebOrigin { get; set; }
     }
 }

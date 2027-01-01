@@ -17,5 +17,7 @@ namespace Project.SoQuy.Host.Base.Configs
         public string TeamId { get; set; } = string.Empty;
         public string KeyId { get; set; } = string.Empty;
         public string PrivateKey { get; set; } = string.Empty;
+        public string AndroidReauthRedirectUri { get; set; } = string.Empty;
+        public string WebRedirectUri { get; set; } = string.Empty;
     }
 }

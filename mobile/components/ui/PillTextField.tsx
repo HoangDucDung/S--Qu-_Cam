@@ -155,13 +155,13 @@ const useStyles = makeStyles((c) => ({
     flex: 1,
     paddingVertical: Spacing[2],
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.base,
   },
   inputMultiline: {
     height: '100%',
     paddingVertical: 0,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'BeVietnamPro_400Regular',
     textAlignVertical: 'top',
   },
   icon: {
@@ -173,7 +173,7 @@ const useStyles = makeStyles((c) => ({
   errorText: {
     paddingHorizontal: Spacing[4],
     color: c.error,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'BeVietnamPro_500Medium',
     fontSize: Typography.size.xs,
     lineHeight: Typography.lineHeight.xs,
   },

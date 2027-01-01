@@ -71,14 +71,14 @@ const useStyles = makeStyles((c) => ({
   },
   active: {
     backgroundColor: c.brand.chipActive,
-    borderColor: c.brand.ink,
+    borderColor: c.brand.line,
   },
   dashed: {
     borderStyle: 'dashed',
   },
   text: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.sm,
   },
   textActive: {

@@ -1,8 +1,11 @@
 using AutoMapper;
 using Project.SoQuy.Application.Contract.DTOs.Auths;
 using Project.SoQuy.Application.Contract.DTOs.Business;
+using Project.SoQuy.Application.Contract.DTOs.Funds;
 using Project.SoQuy.Domain.Entities;
+using Project.SoQuy.Domain.Entities.Funds;
 using Project.SoQuy.Domain.Models.Auths;
+using Project.SoQuy.Domain.Models.Funds;
 using Project.SoQuy.Domain.Share.Constants.Base;
 using Project.SoQuy.Domain.Models.Business;
 
@@ -20,6 +23,7 @@ namespace Project.SoQuy.Application
         {
             AuthMapping();
             UserMapping();
+            FundMapping();
         }
 
         /// <summary>
@@ -56,6 +60,37 @@ namespace Project.SoQuy.Application
 
             // Ảnh đại diện tải lên → kiểm tra chung ở IImageUploadManager
             CreateMap<AvatarUploadDto, ImageUploadFile>();
+        }
+
+        /// <summary>
+        /// Quỹ. <c>IsOwner</c>, <c>ImageUrl</c>, <c>DeleteBlockReason</c> phụ thuộc người gọi, kho tệp và thành viên nên service gán sau khi map
+        /// </summary>
+        private void FundMapping()
+        {
+            CreateMap<CreateFundDto, FundInfo>();
+            CreateMap<UpdateFundDto, FundInfo>();
+
+            // Ảnh quỹ tải lên → kiểm tra chung ở IImageUploadManager
+            CreateMap<FundImageUploadDto, ImageUploadFile>();
+
+            CreateMap<FundOverview, FundDetailDto>()
+                .ForMember(d => d.Id, o => o.MapFrom(s => s.Fund.Id))
+                .ForMember(d => d.Name, o => o.MapFrom(s => s.Fund.Name))
+                .ForMember(d => d.Type, o => o.MapFrom(s => s.Fund.Type))
+                .ForMember(d => d.CustomTypeName, o => o.MapFrom(s => s.Fund.CustomTypeName))
+                .ForMember(d => d.RequiresApproval, o => o.MapFrom(s => s.Fund.RequiresApproval))
+                .ForMember(d => d.Description, o => o.MapFrom(s => s.Fund.Description))
+                .ForMember(d => d.Balance, o => o.MapFrom(s => s.Fund.Balance))
+                .ForMember(d => d.IsTypeLocked, o => o.MapFrom(s => s.Fund.FirstTransactionAt != null))
+                // DB không giữ múi giờ: gắn UTC để JSON có "Z"
+                .ForMember(d => d.CreatedAt, o => o.MapFrom(s => DateTime.SpecifyKind(s.Fund.CreatedAt, DateTimeKind.Utc)))
+                .ForMember(d => d.DeleteBlockReason, o => o.Ignore())
+                .ForMember(d => d.ImageUrl, o => o.Ignore())
+                .ForMember(d => d.IsOwner, o => o.Ignore());
+
+            CreateMap<FundEntity, FundSummaryDto>()
+                .ForMember(d => d.ImageUrl, o => o.Ignore())
+                .ForMember(d => d.IsOwner, o => o.Ignore());
         }
 
     }

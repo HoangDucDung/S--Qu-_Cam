@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Spacing, Typography, Radius, FontFamily, displayLineHeight } from '@/design/tokens';
+import { Spacing, Typography, FontFamily, displayLineHeight } from '@/design/tokens';
 import { makeStyles } from '@/theme/makeStyles';
 import { useTheme } from '@/theme/useTheme';
 import { stickerSquare } from '@/theme/controls';
@@ -15,11 +15,11 @@ interface ProfileHeaderProps {
   right?: React.ReactNode;
 }
 
-/** Nút quay lại B+: ô vuông sticker 44 (đủ vùng chạm, không cần hitSlop) */
+/** Nút tròn 44 (đủ vùng chạm, không cần hitSlop) */
 const BACK_SIZE = Spacing.minTouchTarget;
 
 /**
- * Thanh tiêu đề màn — B+: ô vuông quay lại · tiêu đề Baloo 24 CĂN TRÁI
+ * Thanh tiêu đề màn: nút tròn quay lại · tiêu đề 20 CĂN TRÁI
  * ngay cạnh nút · phần phụ bên phải (VD viên "3/10 bạn", nút bộ lọc).
  */
 export function ProfileHeader({ title, onBack, right }: ProfileHeaderProps) {
@@ -56,8 +56,8 @@ const useStyles = makeStyles((c) => ({
     flex: 1,
     color: c.brand.textOnDark,
     fontFamily: FontFamily.display,
-    fontSize: 24,
-    lineHeight: displayLineHeight(24),
+    fontSize: Typography.size.xl,
+    lineHeight: displayLineHeight(Typography.size.xl),
   },
   backButton: {
     ...stickerSquare(c, BACK_SIZE),

@@ -2,7 +2,7 @@ import React from 'react';
 import { Platform, Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Radius, Spacing, Typography } from '@/design/tokens';
-import { STICKER_BORDER, stickerShadow } from '@/theme/controls';
+import { STICKER_BORDER } from '@/theme/controls';
 import { makeStyles } from '@/theme/makeStyles';
 import { useTheme } from '@/theme/useTheme';
 
@@ -26,7 +26,7 @@ export function SettingsSwitchRow({ icon, label, value, onValueChange, testID, g
   const styles = useStyles();
   return (
     <View style={grouped ? styles.groupedRow : styles.row}>
-      <Ionicons name={icon} size={Spacing.profileIconSize} color={colors.brand.primary} />
+      <Ionicons name={icon} size={Spacing.profileIconSize} color={colors.brand.link} />
       <Text style={[styles.label, grouped && styles.labelGrouped]} numberOfLines={1}>
         {label}
       </Text>
@@ -55,12 +55,11 @@ const useStyles = makeStyles((c) => ({
     gap: Spacing[3],
     minHeight: Spacing.profileSettingsRowHeight, // Cùng chiều cao SettingsRow
     paddingHorizontal: Spacing[4],
-    // B+: mỗi dòng là một thẻ sticker (mặt kem, viền mực, bóng cứng nhỏ)
+    // Mỗi dòng là một thẻ trắng viền mảnh
     backgroundColor: c.brand.surface,
     borderRadius: Radius.lg,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
-    ...stickerShadow(c, 2),
+    borderColor: c.brand.line,
   },
   groupedRow: {
     flexDirection: 'row',
@@ -72,12 +71,12 @@ const useStyles = makeStyles((c) => ({
   label: {
     flex: 1,
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'BeVietnamPro_400Regular',
     fontSize: Typography.size.profileBody,
     lineHeight: Typography.lineHeight.profileBody,
   },
   labelGrouped: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
   },
   // Khung giãn hết chiều cao dòng → công tắc luôn nằm đúng giữa (Android Switch có lề dọc riêng)
   switchBox: {

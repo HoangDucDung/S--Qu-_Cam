@@ -4,6 +4,10 @@
     "Issuers": [ "https://accounts.google.com", "accounts.google.com" ],
     "ClientIds": [],
     "KeysLifetime": "12:00:00",
-    "ClockSkew": "00:02:00"
+    "ClockSkew": "00:02:00",
+    "TokenUrl": "https://oauth2.googleapis.com/token",
+    "RevokeUrl": "https://oauth2.googleapis.com/revoke",
+    "ClientSecret": "",
+    "WebOrigin": ""
   }
 }

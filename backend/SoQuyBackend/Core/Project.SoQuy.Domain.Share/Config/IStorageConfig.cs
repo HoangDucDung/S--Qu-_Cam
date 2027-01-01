@@ -6,8 +6,8 @@ namespace Project.SoQuy.Domain.Share.Config
     public interface IStorageConfig
     {
         /// <summary>
-        /// Thư mục gốc lưu tệp trên đĩa, chứa các khu (VD <c>avatars/</c>) — mỗi khu chia
-        /// tiếp theo <c>&lt;userId&gt;/</c>. Đường dẫn tương đối được quy đổi theo ContentRoot khi khởi động.
+        /// Thư mục gốc lưu tệp trên đĩa, chứa các khu (VD <c>avatars/</c>, <c>funds/</c>) — mỗi khu chia
+        /// tiếp theo <c>&lt;ownerId&gt;/</c>. Đường dẫn tương đối được quy đổi theo ContentRoot khi khởi động.
         /// </summary>
         public string RootPath { get; set; }
 
@@ -20,6 +20,11 @@ namespace Project.SoQuy.Domain.Share.Config
         /// Dung lượng tối đa của một tệp (byte)
         /// </summary>
         public long MaxFileSizeBytes { get; set; }
+
+        /// <summary>
+        /// Dung lượng tối đa của ảnh quỹ (byte). Thiếu trong cấu hình → 0, mọi ảnh quỹ bị từ chối
+        /// </summary>
+        public long MaxFundImageSizeBytes { get; set; }
 
         /// <summary>
         /// Danh sách content type được chấp nhận

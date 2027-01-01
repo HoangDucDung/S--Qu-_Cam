@@ -35,7 +35,7 @@ interface ActionSheetProps {
 const ICON_BOX = 36;
 
 /**
- * Bảng tuỳ chọn trượt lên từ đáy (thay Alert nhiều nút — Android chỉ hiện tối đa 3 nút) — B+: tiêu đề Baloo,
+ * Bảng tuỳ chọn trượt lên từ đáy (thay Alert nhiều nút — Android chỉ hiện tối đa 3 nút): tiêu đề,
  * các dòng trong MỘT khung sticker ngăn nét đứt (ô icon vuông viền mực + chữ đậm; phá huỷ = đỏ). KHÔNG có nút "Huỷ":
  * bấm ra ngoài hoặc kéo bảng xuống để đóng.
  * Bấm một mục → đóng bảng rồi chạy hành động (GuardedPressable: chặn bấm hai lần khi bảng đang đóng). Primitive thuần, không gọi hook nghiệp vụ.
@@ -120,7 +120,7 @@ export function ActionSheet({ visible, title, actions, onClose, testID }: Action
 const useStyles = makeStyles((c) => ({
   confirmMessage: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'BeVietnamPro_500Medium',
     fontSize: Typography.size.base,
     lineHeight: Typography.lineHeight.base,
     textAlign: 'center',
@@ -148,7 +148,7 @@ const useStyles = makeStyles((c) => ({
     height: ICON_BOX,
     borderRadius: Radius.md + 2,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
+    borderColor: c.brand.line,
     backgroundColor: c.brand.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -159,7 +159,7 @@ const useStyles = makeStyles((c) => ({
   optionText: {
     flex: 1,
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.base,
   },
   destructive: {

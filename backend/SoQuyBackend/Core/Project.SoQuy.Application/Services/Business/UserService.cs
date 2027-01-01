@@ -30,6 +30,9 @@ namespace Project.SoQuy.Application.Services.Business
         private IImageUploadManager ImageManager => _lazyloadProvider.LazyGetRequiredService<IImageUploadManager>();
         private IAppleService AppleService => _lazyloadProvider.LazyGetRequiredService<IAppleService>();
 
+        /// <summary>Giờ UTC, test thay được</summary>
+        internal Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
+
         public async Task<UserInfoDto> GetUserInfoAsync(Guid userId, CancellationToken cancellationToken = default)
         {
             var user = await UserManager.FindByIdAsync(userId);
@@ -121,12 +124,20 @@ namespace Project.SoQuy.Application.Services.Business
             var subject = await GetAppleSubjectAsync(userId);
 
             IReadOnlyList<string> files;
+            IReadOnlyList<Guid> ownedFundIds;
             await UnitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
+                // Câu đọc đầu tiên trong transaction: khóa quỹ rồi mới kiểm, để người vừa tham gia không bị bỏ sót
+                ownedFundIds = await AccountDeletionRepository.LockOwnedFundsAsync(userId, cancellationToken);
+                if (await AccountDeletionRepository.HasOwnedFundWithOtherAccountsAsync(userId, cancellationToken))
+                    throw new BusinessException(ErrorCode.FundOwnershipTransferRequired, ErrorMessage.FundOwnershipTransferRequired, HttpStatusCode.Conflict);
+
                 files = await AccountDeletionRepository.GetStoredFileNamesAsync(userId, cancellationToken);
-                var deleted = await AccountDeletionRepository.DeleteUserAndDataAsync(userId, cancellationToken);
-                if (!deleted)
+                if (!await AccountDeletionRepository.DetachMembersAsync(userId, Clock(), cancellationToken))
+                    throw new AuthException(ErrorCode.AccountNotFound, ErrorMessage.AccountNotFound);
+                await AccountDeletionRepository.DeleteOwnedFundsAsync(userId, cancellationToken);
+                if (!await AccountDeletionRepository.DeleteUserAsync(userId, cancellationToken))
                     throw new AuthException(ErrorCode.AccountNotFound, ErrorMessage.AccountNotFound);
                 await UnitOfWork.CommitTransactionAsync(cancellationToken);
             }
@@ -159,6 +170,19 @@ namespace Project.SoQuy.Application.Services.Business
             catch (Exception ex)
             {
                 Logger.LogWarning(ex, "Xoá tài khoản {UserId}: không xoá được thư mục tệp", userId);
+            }
+
+            // Ảnh của các quỹ mất theo tài khoản nằm ở funds/<fundId>/
+            foreach (var fundId in ownedFundIds)
+            {
+                try
+                {
+                    await FileStorage.DeleteOwnerAsync(fundId, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarning(ex, "Xoá tài khoản {UserId}: không xoá được thư mục ảnh của quỹ {FundId}", userId, fundId);
+                }
             }
             return manualRevocation;
         }

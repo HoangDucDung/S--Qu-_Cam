@@ -40,6 +40,7 @@ namespace Project.SoQuy.Application.Tests.Infrastructure.Storage
         [InlineData(StorageArea.Avatars, "avatars", "image/jpeg", ".jpg")]
         [InlineData(StorageArea.Avatars, "avatars", "image/png", ".png")]
         [InlineData(StorageArea.Avatars, "avatars", "image/webp", ".webp")]
+        [InlineData(StorageArea.Funds, "funds", "image/jpeg", ".jpg")]
         public async Task Luu_TaoThuMucNguoiDung_RoiGhiTep(StorageArea area, string folder, string contentType, string extension)
         {
             Assert.False(Directory.Exists(Path.Combine(_root, folder, _userA.ToString())));
@@ -89,6 +90,20 @@ namespace Project.SoQuy.Application.Tests.Infrastructure.Storage
             foreach (var folder in new[] { "avatars" })
                 Assert.False(Directory.Exists(Path.Combine(_root, folder, _userA.ToString())));
             Assert.True(File.Exists(FullPath(keyB)));
+        }
+
+        [Fact]
+        public async Task XoaNguoiDung_KhongDungAnhQuy_XoaTheoMaQuyMoiMat()
+        {
+            var fundId = Guid.NewGuid();
+            await _storage.SaveAsync(StorageArea.Avatars, _userA, Content(), "image/jpeg");
+            var fundKey = await _storage.SaveAsync(StorageArea.Funds, fundId, Content(), "image/jpeg");
+
+            await _storage.DeleteOwnerAsync(_userA);
+            Assert.True(File.Exists(FullPath(fundKey)));
+
+            await _storage.DeleteOwnerAsync(fundId);
+            Assert.False(Directory.Exists(Path.Combine(_root, "funds", fundId.ToString())));
         }
 
         [Theory]

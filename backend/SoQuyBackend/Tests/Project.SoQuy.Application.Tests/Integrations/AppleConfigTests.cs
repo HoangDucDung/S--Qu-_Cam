@@ -29,6 +29,8 @@ namespace Project.SoQuy.Application.Tests.Integrations
             Assert.Equal("https://appleid.apple.com", config.Url);
             Assert.Contains("vn.com.soquy", config.ClientIds);
             Assert.Empty(config.PrivateKey);
+            Assert.Equal("https://appleid.apple.com/auth/token", config.TokenUrl);
+            Assert.Equal("https://appleid.apple.com/auth/revoke", config.RevokeUrl);
         }
 
         [Fact]

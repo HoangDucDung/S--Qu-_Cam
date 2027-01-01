@@ -28,6 +28,7 @@ builder.Configuration.AddBaseConfiguration(
                 ConfigJsonName.Google,
                 ConfigJsonName.Apple,
                 ConfigJsonName.Storage,
+                ConfigJsonName.AccountDeletion,
             ]);
 
 var docName = RedocName.Business;
@@ -78,6 +79,7 @@ builder.Services.GetRedisOptions(builder.Configuration);
 builder.Services.GetGoogleConfig(builder.Configuration);
 builder.Services.GetAppleConfig(builder.Configuration);
 builder.Services.GetStorageConfig(builder.Configuration, builder.Environment.ContentRootPath);
+builder.Services.GetAccountDeletionConfig(builder.Configuration);
 
 // Cấu hình cache
 builder.Services.AddCacheFactory(builder.Configuration);

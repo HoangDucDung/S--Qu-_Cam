@@ -19,7 +19,7 @@ export default function Index() {
   if (status === 'loading') {
     return (
       <View style={styles.container}>
-        <ActivityIndicator size="large" color={colors.brand.primary} />
+        <ActivityIndicator size="large" color={colors.brand.link} />
       </View>
     );
   }

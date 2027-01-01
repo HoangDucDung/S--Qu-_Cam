@@ -1,5 +1,5 @@
 <resources>
   <color name="splashscreen_background">#FDE6D2</color>
   <color name="colorPrimary">#023c69</color>
-  <color name="activityBackground">#262425</color>
+  <color name="activityBackground">#FFFFFF</color>
 </resources>

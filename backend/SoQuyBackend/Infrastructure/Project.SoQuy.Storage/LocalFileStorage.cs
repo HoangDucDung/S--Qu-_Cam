@@ -9,7 +9,7 @@ namespace Project.SoQuy.Storage
 {
     /// <summary>
     /// Lưu tệp trên hệ thống tệp của máy chủ, dưới <see cref="IStorageConfig.RootPath"/>, theo
-    /// <c>&lt;khu&gt;/&lt;userId&gt;/&lt;guid&gt;.&lt;ext&gt;</c>.
+    /// <c>&lt;khu&gt;/&lt;ownerId&gt;/&lt;guid&gt;.&lt;ext&gt;</c> (chủ là người dùng hoặc quỹ).
     /// Tên tệp là GUID mới sinh + phần mở rộng suy từ định dạng thật.
     /// </summary>
     internal sealed partial class LocalFileStorage(ILazyloadProvider lazyloadProvider) : IFileStorage
@@ -124,7 +124,7 @@ namespace Project.SoQuy.Storage
         }
 
         // Thêm StorageArea mới → thêm tên thư mục vào nhóm đầu của mẫu này
-        [GeneratedRegex("^(avatars)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)$")]
+        [GeneratedRegex("^(avatars|funds)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)$")]
         private static partial Regex KeyPattern();
     }
 }

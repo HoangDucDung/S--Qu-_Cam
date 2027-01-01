@@ -85,12 +85,12 @@ const useStyles = makeStyles((c) => ({
   done: primaryPill(c),
   cancelText: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.base,
   },
   doneText: {
     color: c.brand.onPrimary,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.base,
   },
   pressed: {

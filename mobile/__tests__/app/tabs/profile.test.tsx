@@ -1,7 +1,7 @@
-/** Màn Hồ sơ (app/(tabs)/profile.tsx) */
+/** Màn Cá nhân (app/(tabs)/profile.tsx) */
 import { useLegalDocumentStore } from '@/store/business/legalDocumentStore';
 import React from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react-native';
+import { render, screen, fireEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import ProfileScreen from '@/app/(tabs)/profile';
 import { useProfile } from '@/hooks/business/useProfile';
@@ -16,9 +16,6 @@ jest.mock('@/hooks/business/useProfile');
 jest.mock('@/hooks/business/useAvatarPicker');
 const mockLogout = jest.fn();
 const mockDeleteAccount = jest.fn();
-jest.mock('@/hooks/auths/useChangePassword', () => ({
-  useChangePassword: () => ({ mutate: jest.fn(), reset: jest.fn(), isPending: false, error: null }),
-}));
 jest.mock('@/hooks/auths/useDeleteAccount', () => ({
   useDeleteAccount: () => ({ deleteAccount: mockDeleteAccount, isDeleting: false }),
 }));
@@ -83,16 +80,19 @@ beforeEach(() => {
   mockAvatarPicker();
 });
 
-describe('US1 — bố cục B+ (artifact "B+ · Hồ sơ")', () => {
-  it('là một tab: không có header "Hồ sơ" / nút quay lại; mở đầu bằng thẻ mái sọc', () => {
+describe('US1 — bố cục', () => {
+  it('là một tab: tiêu đề "Cá nhân", không có nút quay lại', () => {
     render(<ProfileScreen />);
+    expect(screen.getByRole('header', { name: 'Cá nhân' })).toBeTruthy();
     expect(screen.queryByLabelText('Quay lại')).toBeNull();
     expect(screen.getByTestId('profile-identity-card')).toBeTruthy();
   });
 
-  it('không còn hiển thị @username của màn cũ', () => {
+  it('không hiện username (mã do máy chủ sinh), kể cả khi thiếu tên và email', () => {
+    mockProfile({ data: { ...baseProfile, displayName: '', email: '' } });
     render(<ProfileScreen />);
-    expect(screen.queryByText('@lucifer')).toBeNull();
+    expect(screen.queryByText(/lucifer/)).toBeNull();
+    expect(screen.getByTestId('profile-display-name').props.children).toBe('Khách');
   });
 });
 
@@ -113,8 +113,9 @@ describe('US2 — hiển thị thông tin hồ sơ', () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it('dưới avatar: họ tên → mã của bạn → Cài đặt', () => {
+  it('cạnh avatar: họ tên, email', () => {
     render(<ProfileScreen />);
+    expect(screen.getByText('a@b.c')).toBeTruthy();
     expect(screen.getByTestId('profile-display-name').props.children).toBe('Tran Lucifer');
     // Họ và tên / Số điện thoại nằm ở "Thông tin chung"
     expect(screen.queryByText('Số điện thoại')).toBeNull();
@@ -125,6 +126,27 @@ describe('US2 — hiển thị thông tin hồ sơ', () => {
     mockProfile({ data: { ...baseProfile, displayName: '' } });
     render(<ProfileScreen />);
     expect(screen.getByTestId('profile-display-name').props.children).toBe('a@b.c');
+  });
+
+  it.each([
+    ['có loginProviders', ['google'], 'Đăng nhập bằng Google'],
+    ['nối cả hai cách', ['google', 'apple'], 'Đăng nhập bằng Google, Apple'],
+  ])('%s → nhãn cách đăng nhập', (_name, loginProviders, label) => {
+    mockProfile({ data: { ...baseProfile, loginProviders } });
+    render(<ProfileScreen />);
+    expect(screen.getByText(label)).toBeTruthy();
+  });
+
+  it('máy chủ chưa trả loginProviders → không hiện nhãn', () => {
+    render(<ProfileScreen />);
+    expect(screen.queryByText(/Đăng nhập bằng/)).toBeNull();
+  });
+
+  it('email Apple ẩn → câu dễ hiểu thay địa chỉ trung chuyển', () => {
+    mockProfile({ data: { ...baseProfile, email: 'x7k2@privaterelay.appleid.com' } });
+    render(<ProfileScreen />);
+    expect(screen.getByText('Email được Apple ẩn')).toBeTruthy();
+    expect(screen.queryByText(/privaterelay/)).toBeNull();
   });
 
   it('Cài đặt → "Thông tin chung" mở /profile-info', () => {
@@ -163,41 +185,7 @@ describe('US5 — mục Cài đặt', () => {
     render(<ProfileScreen />);
     expect(screen.getByText('Cài đặt')).toBeTruthy();
     expect(screen.getByLabelText('Ngôn ngữ: Tiếng Việt')).toBeTruthy();
-    expect(screen.getByText('Đổi mật khẩu')).toBeTruthy();
-  });
-
-  it('"Đổi mật khẩu" → mở popup đổi mật khẩu ngay trên Hồ sơ (không chuyển màn)', () => {
-    render(<ProfileScreen />);
-    expect(screen.queryByTestId('change-password-modal')).toBeNull();
-    fireEvent.press(screen.getByTestId('profile-change-password'));
-    expect(screen.getByTestId('change-password-modal')).toBeTruthy();
-    expect(screen.getByLabelText('Mật khẩu hiện tại')).toBeTruthy();
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it('popup đổi mật khẩu: cả 3 ô đều có nút mắt, bấm ô nào chỉ hiện ô đó', () => {
-    render(<ProfileScreen />);
-    fireEvent.press(screen.getByTestId('profile-change-password'));
-    const field = (label: string) => screen.getByLabelText(label);
-    expect(screen.getAllByLabelText('Hiện mật khẩu')).toHaveLength(3);
-
-    fireEvent.press(screen.getAllByLabelText('Hiện mật khẩu')[1]);
-    expect(field('Mật khẩu hiện tại').props.secureTextEntry).toBe(true);
-    expect(field('Mật khẩu mới').props.secureTextEntry).toBe(false);
-    expect(field('Nhập lại mật khẩu mới').props.secureTextEntry).toBe(true);
-    expect(screen.getAllByLabelText('Hiện mật khẩu')).toHaveLength(2);
-    expect(screen.getAllByLabelText('Ẩn mật khẩu')).toHaveLength(1);
-    // Mật khẩu tối đa 128 ký tự — khớp ChangePasswordDto ở API
-    for (const label of ['Mật khẩu hiện tại', 'Mật khẩu mới', 'Nhập lại mật khẩu mới']) {
-      expect(field(label).props.maxLength).toBe(128);
-    }
-  });
-
-  it('tài khoản Google chưa có mật khẩu → dòng "Đặt mật khẩu"', () => {
-    mockProfile({ data: { ...baseProfile, hasPassword: false } });
-    render(<ProfileScreen />);
-    expect(screen.getByText('Đặt mật khẩu')).toBeTruthy();
-    expect(screen.queryByText('Đổi mật khẩu')).toBeNull();
+    expect(screen.queryByText(/mật khẩu/i)).toBeNull();
   });
 });
 
@@ -227,7 +215,6 @@ describe('Cài đặt → Ngôn ngữ', () => {
     expect(useLanguageStore.getState().language).toBe('en');
     expect(screen.getByText('Settings')).toBeTruthy();
     expect(screen.getByLabelText('Language: English')).toBeTruthy();
-    expect(screen.getByText('Change password')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy();
     expect(screen.queryByText('Cài đặt')).toBeNull();
 
@@ -239,7 +226,7 @@ describe('Cài đặt → Ngôn ngữ', () => {
 });
 
 describe('Cài đặt → không còn "Giao diện"', () => {
-  it('app chỉ có nền kem (B+) → bỏ dòng chọn Sáng / Tối', () => {
+  it('app chỉ có một giao diện → không có dòng chọn Sáng / Tối', () => {
     render(<ProfileScreen />);
     expect(screen.queryByTestId('profile-theme')).toBeNull();
     expect(screen.queryByText('Giao diện')).toBeNull();
@@ -250,16 +237,16 @@ describe('Điều khoản & quyền riêng tư', () => {
   it('bấm mục → mở 2 lựa chọn; mỗi lựa chọn mở đúng văn bản; bấm lại thì thu', () => {
     render(<ProfileScreen />);
     const row = screen.getByRole('button', { name: 'Điều khoản & quyền riêng tư' });
-    expect(screen.queryByRole('button', { name: 'Điều khoản dịch vụ' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Điều khoản sử dụng' })).toBeNull();
 
     fireEvent.press(row);
-    fireEvent.press(screen.getByRole('button', { name: 'Chính sách bảo vệ dữ liệu cá nhân' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Chính sách quyền riêng tư' }));
     expect(useLegalDocumentStore.getState().doc).toBe('privacy');
-    fireEvent.press(screen.getByRole('button', { name: 'Điều khoản dịch vụ' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Điều khoản sử dụng' }));
     expect(useLegalDocumentStore.getState().doc).toBe('terms');
 
     fireEvent.press(screen.getByRole('button', { name: 'Điều khoản & quyền riêng tư' }));
-    expect(screen.queryByRole('button', { name: 'Điều khoản dịch vụ' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Điều khoản sử dụng' })).toBeNull();
   });
 });
 
@@ -268,7 +255,7 @@ describe('Đăng xuất', () => {
     render(<ProfileScreen />);
 
     fireEvent.press(screen.getByRole('button', { name: 'Đăng xuất' }));
-    expectConfirm('Đăng xuất', ErrorMessage.profile.logoutConfirm);
+    expect(expectConfirm('Đăng xuất khỏi máy này?', ErrorMessage.profile.logoutConfirm)).toMatchObject({ tone: 'neutral', cancelLabel: 'Ở lại' });
     expect(mockLogout).not.toHaveBeenCalled();
 
     pressConfirm('Đăng xuất');
@@ -281,7 +268,7 @@ describe('Xoá tài khoản', () => {
     render(<ProfileScreen />);
 
     fireEvent.press(screen.getByRole('button', { name: 'Xoá tài khoản' }));
-    expectConfirm('Xoá tài khoản', ErrorMessage.profile.deleteAccountConfirm);
+    expect(expectConfirm('Xoá tài khoản', ErrorMessage.profile.deleteAccountConfirm).tone).not.toBe('neutral');
     expect(mockDeleteAccount).not.toHaveBeenCalled();
 
     pressConfirm('Xoá tài khoản');

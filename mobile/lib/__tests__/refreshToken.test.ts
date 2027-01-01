@@ -19,6 +19,7 @@ jest.mock(
 // ---------------------------------------------------------------------------
 import {
   apiRequest,
+  clearTokens,
   registerForceLogoutHandler,
 } from '../apiClient';
 import { ApiError } from '@/types/ApiError';
@@ -275,6 +276,84 @@ describe('Group 1: apiRequest() — refresh interceptor', () => {
 
     // Tổng: 3 gốc + 1 refresh + 3 retry = 7
     expect(global.fetch).toHaveBeenCalledTimes(7);
+  });
+
+  // -------------------------------------------------------------------------
+  // Chỉ máy chủ TỪ CHỐI refresh token mới là hết phiên; trục trặc tạm thời thì giữ phiên
+  // -------------------------------------------------------------------------
+  describe('refresh không thành công', () => {
+    const forceLogout = jest.fn();
+    const stored = async () => [await AsyncStorage.getItem('soquy_jwt_token'), await AsyncStorage.getItem('soquy_refresh_token')];
+
+    beforeEach(async () => {
+      forceLogout.mockReset();
+      registerForceLogoutHandler(forceLogout);
+      await AsyncStorage.multiSet([['soquy_jwt_token', 'old-access'], ['soquy_refresh_token', 'old-refresh']]);
+    });
+
+    /** Mọi request thường trả 401; refresh-token trả theo `refresh` */
+    function respond(refresh: () => Promise<Response>) {
+      (global.fetch as jest.Mock).mockImplementation((url: string) =>
+        url.endsWith('/auth/refresh-token') ? refresh() : Promise.resolve(makeFetchResponse(401, null))
+      );
+    }
+
+    it('mất mạng → mọi request đang chờ nhận lỗi mạng, giữ token, không đăng xuất', async () => {
+      respond(() => Promise.reject(new TypeError('Network request failed')));
+      const results = await Promise.allSettled([apiRequest('/a'), apiRequest('/b')]);
+      for (const result of results) {
+        expect(result).toMatchObject({ status: 'rejected', reason: { httpStatus: 0 } });
+      }
+      expect(await stored()).toEqual(['old-access', 'old-refresh']);
+      expect(forceLogout).not.toHaveBeenCalled();
+    });
+
+    it.each([408, 429, 500, 503])('máy chủ trả %i → giữ token, không đăng xuất', async (status) => {
+      respond(async () => makeFetchResponse(status, null));
+      await expect(apiRequest('/a')).rejects.toMatchObject({ httpStatus: status });
+      expect(await stored()).toEqual(['old-access', 'old-refresh']);
+      expect(forceLogout).not.toHaveBeenCalled();
+    });
+
+    it('200 nhưng không có token (trang đăng nhập Wi-Fi công cộng) → coi như mất mạng, giữ phiên', async () => {
+      respond(async () => makeFetchResponse(200, null));
+      await expect(apiRequest('/a')).rejects.toMatchObject({ httpStatus: 0 });
+      expect(await stored()).toEqual(['old-access', 'old-refresh']);
+    });
+
+    it.each([400, 401, 403, 422])('máy chủ trả %i → xoá phiên, báo đăng xuất một lần', async (status) => {
+      respond(async () => makeFetchResponse(status, { errorCode: 1012 }));
+      await Promise.allSettled([apiRequest('/a'), apiRequest('/b')]);
+      expect(await stored()).toEqual([null, null]);
+      expect(forceLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('đăng xuất giữa lúc làm mới → không ghi lại token', async () => {
+      respond(async () => {
+        await clearTokens();
+        return makeFetchResponse(200, { accessToken: 'new-access', refreshToken: 'new-refresh' });
+      });
+      await expect(apiRequest('/a')).rejects.toMatchObject({ httpStatus: 401 });
+      expect(await stored()).toEqual([null, null]);
+      expect(forceLogout).not.toHaveBeenCalled();
+    });
+
+    it('làm mới xong vẫn 401 → chỉ gửi lại một lần rồi báo lỗi', async () => {
+      respond(async () => makeFetchResponse(200, { accessToken: 'new-access', refreshToken: 'new-refresh' }));
+      await expect(apiRequest('/a')).rejects.toMatchObject({ httpStatus: 401 });
+      expect(global.fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it('401 đến muộn sau khi request khác đã làm mới → gửi lại với token mới, không làm mới lần nữa', async () => {
+      (global.fetch as jest.Mock)
+        .mockImplementationOnce(async () => {
+          await AsyncStorage.multiSet([['soquy_jwt_token', 'new-access'], ['soquy_refresh_token', 'new-refresh']]);
+          return makeFetchResponse(401, null);
+        })
+        .mockResolvedValueOnce(makeFetchResponse(200, apiBody('ok')));
+      await expect(apiRequest('/a')).resolves.toBe('ok');
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
   });
 });
 

@@ -63,7 +63,7 @@ const useStyles = makeStyles((c) => ({
   },
   badgeText: {
     color: c.brand.onPrimary,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.xs,
   },
   pressed: {

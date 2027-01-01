@@ -13,57 +13,43 @@ export const ErrorMessageVi = {
 
   // Auth (1000–1999)
   auth: {
-    invalidCredentials: 'Thông tin đăng nhập không chính xác.',
-    emailNotConfirmed: 'Email chưa được xác thực.',
     invalidToken: 'Mã xác thực không hợp lệ hoặc đã hết hạn.',
     accountNotFound: 'Tài khoản không tồn tại.',
     unauthorized: 'Chưa đăng nhập hoặc Token không hợp lệ.',
     forbidden: 'Không có quyền truy cập.',
-    accountAlreadyExists: 'Email này đã được sử dụng. Hãy đăng nhập hoặc dùng email khác.',
     registrationFailed: 'Đăng ký tài khoản thất bại.',
-    createTokenFailer: 'Tạo token thất bại.',
-    passwordFailer: 'Mật khẩu không hợp lệ.',
-    invalidPassword: 'Mật khẩu phải tối thiểu 6 ký tự, gồm chữ hoa, chữ thường và số.',
     refreshTokenExpired: 'Refresh token đã hết hạn.',
     refreshTokenRevoked: 'Refresh token không hợp lệ hoặc đã bị thu hồi.',
     refreshTokenReuseDetected: 'Phát hiện tái sử dụng token. Toàn bộ phiên đăng nhập đã bị thu hồi.',
     refreshTokenUserMismatch: 'Thông tin xác thực không khớp.',
-    userNameAlreadyExists: 'Tên người dùng đã được sử dụng.',
-    invalidUserName: 'Tên người dùng chỉ gồm 3–30 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới.',
-    currentPasswordIncorrect: 'Mật khẩu hiện tại không đúng.',
     invalidPhoneNumber: 'Số điện thoại không hợp lệ (VD: 0912345678).',
     phoneNumberAlreadyExists: 'Số điện thoại đã được tài khoản khác sử dụng.',
     emailSendFailed: 'Không gửi được mã xác thực tới email của bạn. Vui lòng thử lại sau.',
-    passwordResetCodeInvalid: 'Mã xác nhận không đúng hoặc đã hết hạn.',
-    passwordResetTooManyAttempts: 'Bạn đã nhập sai quá nhiều lần. Hãy gửi lại mã mới.',
     accountSuspended: 'Tài khoản đã bị khoá do vi phạm Điều khoản Sổ Quỹ. Liên hệ support@soquy.example nếu cần hỗ trợ.',
-    appleSignInFailed: 'Đăng nhập Apple thất bại. Vui lòng thử lại.',
-    appleSignInUnavailable: 'Thiết bị này chưa hỗ trợ đăng nhập Apple. Hãy dùng email/mật khẩu hoặc Google.',
+    externalProviderUnavailable: 'Dịch vụ đăng nhập đang gặp sự cố. Hãy thử lại sau ít phút.',
   },
 
-  // Đổi mật khẩu (Hồ sơ → Cài đặt — lib/format/changePasswordForm.ts)
-  changePassword: {
-    currentRequired: 'Vui lòng nhập mật khẩu hiện tại.',
-    confirmRequired: 'Vui lòng nhập lại mật khẩu mới.',
-    confirmMismatch: 'Mật khẩu nhập lại không khớp.',
-    sameAsCurrent: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
-    success: 'Đã đổi mật khẩu.',
-    successDetail: 'Mật khẩu mới đã có hiệu lực. Lần đăng nhập sau hãy dùng mật khẩu này.',
-    setSuccess: 'Đã đặt mật khẩu. Từ giờ bạn có thể đăng nhập bằng email và mật khẩu.',
-    googleHint: 'Tài khoản đăng nhập bằng Google chưa có mật khẩu. Đặt mật khẩu để đăng nhập được cả bằng email.',
-    rules: 'Ít nhất 6 ký tự, có chữ thường, chữ hoa và số.',
+  // Đăng nhập bằng Google / Apple — `{provider}` là "Google" hoặc "Apple" (lib/errors/resolveSignInError.ts)
+  signIn: {
+    titleFailed: 'Chưa đăng nhập được',
+    network: 'Kiểm tra mạng rồi thử lại.',
+    providerUnavailable: '{provider} đang gặp sự cố. Hãy thử lại sau ít phút.',
+    invalidToken: 'Không xác nhận được tài khoản {provider}. Hãy thử lại.',
+    failed: 'Không đăng nhập được bằng {provider}. Hãy thử lại.',
+    expoGo: 'Expo Go không đăng nhập được bằng {provider}. Hãy mở bằng bản development build.',
+    missingModule: 'Máy hoặc bản cài này chưa hỗ trợ đăng nhập bằng {provider}.',
+    notConfigured: 'Đăng nhập bằng {provider} chưa được cấu hình ở bản này.',
+    playServices: 'Máy này thiếu Google Play Services nên chưa đăng nhập bằng {provider} được.',
+    expired: 'Phiên xác nhận đã hết hạn. Hãy chọn lại cách đăng nhập.',
+    appleRetry: 'Lần đăng nhập Apple này không còn dùng được. Hãy thử lại.',
   },
 
-  // Form Đăng ký (kiểm tra trên máy — lib/format/registerForm.ts)
-  register: {
-    emailRequired: 'Vui lòng nhập email.',
-    emailInvalid: 'Email không đúng định dạng.',
-    passwordRequired: 'Vui lòng nhập mật khẩu.',
-    passwordTooShort: 'Mật khẩu phải dài ít nhất 6 ký tự.',
-    passwordNeedsLower: 'Mật khẩu phải có ít nhất 1 chữ thường (a-z).',
-    passwordNeedsUpper: 'Mật khẩu phải có ít nhất 1 chữ hoa (A-Z).',
-    passwordNeedsDigit: 'Mật khẩu phải có ít nhất 1 chữ số (0-9).',
-    fullNameTooLong: 'Họ và tên tối đa 50 ký tự.',
+  // Tạo tài khoản mới (app/auth/confirm-account.tsx)
+  confirmAccount: {
+    titleFailed: 'Chưa tạo được tài khoản',
+    nameRequired: 'Bạn chưa nhập tên hiển thị',
+    termsRequired: 'Bạn cần đồng ý để tạo tài khoản',
+    termsChanged: 'Điều khoản vừa được cập nhật. Hãy đọc và đồng ý lại.',
   },
 
   // Business (3000–3999)
@@ -80,16 +66,8 @@ export const ErrorMessageVi = {
     unknown: 'Đã có lỗi xảy ra.',
     network: 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng.',
     server: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
-    featureComingSoon: 'Tính năng sắp ra mắt.',
     /** Mã 106 — body không đọc được; 107–111 thiếu câu từ máy chủ */
     invalidRequest: 'Dữ liệu gửi lên không hợp lệ.',
-    logoutConfirm: 'Bạn có chắc muốn đăng xuất khỏi tài khoản này?',
-  },
-
-  // Lời chào trong bong bóng thoại của hình minh hoạ
-  chick: {
-    loginHello: 'Chào bạn!',
-    registerHello: 'Làm quen nha!',
   },
 
   // Rời biểu mẫu khi chưa lưu (hooks/useConfirmDiscard.ts)
@@ -107,7 +85,8 @@ export const ErrorMessageVi = {
     phoneInvalid: 'Số điện thoại không hợp lệ (VD: 0912345678).',
     avatarPermissionDenied: 'Cần quyền truy cập thư viện ảnh để đổi ảnh đại diện.',
     avatarUploadFailed: 'Tải ảnh lên thất bại, vui lòng thử lại.',
-    logoutConfirm: 'Bạn có chắc muốn đăng xuất khỏi tài khoản này?',
+    logoutTitle: 'Đăng xuất khỏi máy này?',
+    logoutConfirm: 'Các quỹ của bạn vẫn còn nguyên. Những máy khác không bị đăng xuất.',
     deleteAccountConfirm:
       'Tài khoản cùng toàn bộ dữ liệu sẽ bị xoá vĩnh viễn, không khôi phục được. Bạn có chắc muốn xoá?',
     accountDeleted: 'Đã xoá tài khoản.',

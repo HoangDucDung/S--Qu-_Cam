@@ -112,7 +112,7 @@ export function LegalDocumentSheet({ insideConsentGate = false }: { insideConsen
             )}
             {loadState === 'loading' ? (
               <View style={styles.loading} pointerEvents="none">
-                <ActivityIndicator color={colors.brand.primary} accessibilityLabel={t('Đang tải văn bản')} />
+                <ActivityIndicator color={colors.brand.link} accessibilityLabel={t('Đang tải văn bản')} />
               </View>
             ) : null}
           </View>

@@ -8,8 +8,8 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 
 /** Các tab theo thứ tự hiển thị; icon viền khi chưa chọn, icon đặc khi đang chọn (Apple HIG) */
 export const MAIN_TABS: { name: string; label: string; icon: FloatingTabItem['icon']; iconFocused: FloatingTabItem['iconFocused'] }[] = [
-  { name: 'index', get label() { return t('Nhà'); }, icon: 'home-outline', iconFocused: 'home' },
-  { name: 'profile', get label() { return t('Hồ sơ'); }, icon: 'person-outline', iconFocused: 'person' },
+  { name: 'index', get label() { return t('Quỹ'); }, icon: 'wallet-outline', iconFocused: 'wallet' },
+  { name: 'profile', get label() { return t('Cá nhân'); }, icon: 'person-outline', iconFocused: 'person' },
 ];
 
 /**

@@ -22,42 +22,42 @@ export const Colors = lightColors;
 // ---------------------------------------------------------------------------
 
 /**
- * Họ font. `display` = Baloo 2 (tiêu đề tròn mập kiểu B+ "Sticker Pop", có dấu tiếng Việt) — dùng cho tiêu đề màn,
- * tiêu đề mục; chữ thân vẫn Inter.
+ * Họ font. `display` = Unbounded (tiêu đề màn, tiêu đề mục, số tiền); chữ thân là Be Vietnam Pro.
+ * Unbounded rất rộng: tiêu đề màn tối đa 26, tiêu đề mục 20 / 16.
  */
 export const FontFamily = {
-  display: 'Baloo2_800ExtraBold',
-  displayBold: 'Baloo2_700Bold',
+  display: 'Unbounded_700Bold',
+  displayBold: 'Unbounded_700Bold',
 } as const;
 
 export const Typography = {
   size: {
-    xs: 11,
-    sm: 12,
+    xs: 12,
+    sm: 13,
     icon: 14,
-    base: 14,
+    base: 15,
     md: 16,
     lg: 18,
-    xl: 21,
+    xl: 20,
     '2xl': 26,
     '3xl': 31,
-    authTitle: 40,
+    authTitle: 26,
     profileBody: 15,        // Nhãn + giá trị thẻ, dòng cài đặt (profile.svg: chữ hoa cao ~11.6)
     profileSection: 16,     // Tiêu đề nhóm "Cài đặt"
     badge: 11,              // Số trên chấm đỏ
   },
   lineHeight: {
     xs: 16,
-    sm: 17,
+    sm: 18,
     icon: 18,
-    base: 20,
+    base: 22,
     md: 22,
     lg: 25,
     xl: 28,
     '2xl': 33,
     '3xl': 38,
-    profileBody: 19,
-    profileSection: 21,
+    profileBody: 22,
+    profileSection: 24,
   },
   weight: {
     regular: '400',
@@ -77,21 +77,18 @@ export const Typography = {
 
 export const Spacing = {
   iconGap: 8, // Khoảng cách giữa icon và text trong Button/Input
-  buttonHeight: 44, // Chiều cao chuẩn cho nút (primary/secondary/social)
+  buttonHeight: 56, // Chiều cao chuẩn cho nút (primary/dark/outline)
   socialButtonHeight: 30, // Chiều cao nút social compact (Google/Facebook theo Figma)
   socialButtonWidth: 115, // Chiều rộng nút social compact theo Figma
-  inputHeight: 40, // Chiều cao input auth (Figma)
+  inputHeight: 58, // Chiều cao ô nhập có nhãn (Input)
   authButtonHeight: 44, // Chiều cao nút auth primary/secondary (Figma)
   dividerLineWidth: 63, // Chiều rộng đường gạch trong divider "hoặc" (Figma node 808:313/808:314)
-  homeHeaderPadding: 16,        // Padding trái/phải header màn Home — = homeGutter để header và nội dung thẳng mép
-  homeHeaderPaddingTop: 74,     // Padding trên panel header màn Home (Figma)
-  homeHeaderPaddingBottom: 8,   // Padding dưới panel header màn Home 
   homeGutter: 16,               // Lề trái/phải nội dung 
   tabBarInset: 16,               // Thanh tab nổi + nút nổi cách mép trái/phải màn
   minTouchTarget: 44,            // Vùng chạm tối thiểu cho phần tử bấm được
   // Màn Hồ sơ — số đo trên khung 402×874
   profileGutter: 18,             // Lề trái/phải nội dung (thẻ x=23 → 379)
-  profilePaddingTop: 66,         // Lề trên màn Hồ sơ → thanh tiêu đề (theo yêu cầu, giống cách Home dùng homeHeaderPaddingTop)
+  profilePaddingTop: 66,         // Lề trên màn Hồ sơ → thanh tiêu đề
   profileCardGap: 10,            // Khoảng cách dọc giữa các thẻ / dòng cài đặt
   profileNameCardHeight: 52,     // Thẻ Họ / Tên (rect 170×60)
   profileSettingsRowHeight: 40,  // Dòng cài đặt (rect 356×40)
@@ -124,10 +121,11 @@ export const Spacing = {
 export const Radius = {
   sm: 6,
   md: 10,
-  lg: 14,
-  xl: 20, // Thẻ sticker B+
-  '2xl': 24,
-  input: 16, // Ô nhập auth (B+)
+  lg: 16,
+  xl: 22, // Thẻ
+  '2xl': 30,
+  sheet: 32, // Thân màn màu trắng đè lên đầu màn cam
+  input: 16, // Ô nhập
   social: 13, // Border-radius nút social compact (Google/Facebook theo Figma)
   authCard: 26, // Border-radius card login (Figma)
   pill: 40, // Border-radius pill button (secondary auth button — Figma)
@@ -136,10 +134,10 @@ export const Radius = {
 } as const;
 
 /**
- * Chiều cao dòng cho chữ Baloo 2 (`FontFamily.display`). Font này cao tự nhiên ≈ 1.6 × cỡ chữ (ascent 1.078) và dấu
- * tiếng Việt trên chữ hoa ("Ể", "Ở") nằm sát đỉnh → `lineHeight` < ~1.4 × cỡ chữ làm iOS CẮT MẤT phần đầu chữ.
- * Mọi style Baloo có `lineHeight` PHẢI dùng hàm này (không ghi số tay).
+ * Chiều cao dòng cho chữ tiêu đề (`FontFamily.display`): 26/36, 20/28, 16/24. Dấu tiếng Việt trên chữ hoa ("Ể", "Ở")
+ * nằm sát đỉnh → dòng thấp hơn làm iOS CẮT MẤT phần đầu chữ.
+ * Mọi style tiêu đề có `lineHeight` PHẢI dùng hàm này (không ghi số tay).
  */
 export function displayLineHeight(size: number): number {
-  return Math.round(size * 1.45);
+  return Math.max(Math.round(size * 1.4), size + 8);
 }

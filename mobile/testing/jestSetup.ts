@@ -9,6 +9,9 @@
 // Nút Google coi như đã cấu hình (đọc lúc nạp module — đặt trước mọi import của test)
 process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = 'web-test.apps.googleusercontent.com';
 process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = 'ios-test.apps.googleusercontent.com';
+// Apple trên Android (qua trình duyệt)
+process.env.EXPO_PUBLIC_APPLE_SERVICES_ID = 'example.soquy.signin';
+process.env.EXPO_PUBLIC_APPLE_REDIRECT_URL = 'https://api.soquy.example/api/Auth/login/apple/callback';
 
 /** Phần cần dùng của ReactTestInstance (không phụ thuộc gói kiểu của react-test-renderer) */
 interface TestInstanceLike {

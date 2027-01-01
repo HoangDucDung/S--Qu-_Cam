@@ -10,6 +10,7 @@ namespace SoQuy.Controller.Base.Constants
         public const string Apple = "Apple.json";
         public const string Cache = "cache.json";
         public const string Storage = "storage.json";
+        public const string AccountDeletion = "AccountDeletion.json";
 
     }
 }

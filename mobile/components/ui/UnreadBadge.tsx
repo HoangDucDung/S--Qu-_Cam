@@ -38,7 +38,7 @@ const useStyles = makeStyles((c) => ({
   },
   text: {
     color: c.brand.onBadge,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.badge,
   },
 }));

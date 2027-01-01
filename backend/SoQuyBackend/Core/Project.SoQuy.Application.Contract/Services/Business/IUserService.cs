@@ -54,11 +54,14 @@ namespace Project.SoQuy.Application.Contract.Services.Business
         /// Xoá HẲN tài khoản đang đăng nhập cùng toàn bộ dữ liệu (hồ sơ, dữ liệu nghiệp vụ, phiên
         /// đăng nhập) trong MỘT transaction; lỗi giữa chừng → rollback, không mất gì. Sau khi commit mới xoá tệp ảnh
         /// (VD ảnh đại diện) và cả thư mục <c>&lt;khu&gt;/&lt;userId&gt;/</c> — lỗi xoá tệp chỉ ghi log.
+        /// Quỹ người đó làm chủ bị xóa theo cùng ảnh quỹ; ở quỹ của người khác thì giữ tên và gỡ tài khoản. Còn là chủ quỹ có người khác
+        /// đang có tài khoản → từ chối, không xóa gì.
         /// Không khôi phục được.
         /// </summary>
         /// <param name="userId">Người dùng đang đăng nhập</param>
         /// <param name="cancellationToken"></param>
         /// <exception cref="Project.SoQuy.Libs.Exceptions.AuthException">1003 — tài khoản không còn</exception>
+        /// <exception cref="Project.SoQuy.Libs.Exceptions.BusinessException">3138 (HTTP 409) — còn là chủ quỹ có người khác tham gia</exception>
         Task<bool> DeleteAccountAsync(Guid userId, CancellationToken cancellationToken = default, string? appleAuthorizationCode = null);
 
         Task<bool> IsAppleLinkedAsync(Guid userId);

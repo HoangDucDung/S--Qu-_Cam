@@ -18,7 +18,7 @@ jest.mock('expo-linear-gradient', () => {
 });
 
 describe('useTheme', () => {
-  it('B+ chỉ có nền kem: luôn giao diện Sáng, kể cả khi store cũ lưu "Tối"', () => {
+  it('chỉ có một giao diện: luôn giao diện Sáng, kể cả khi store cũ lưu "Tối"', () => {
     act(() => useThemeStore.setState({ preference: 'dark' }));
     const { result } = renderHook(() => useTheme());
     expect(result.current).toMatchObject({ scheme: 'light', isDark: false, colors: lightColors });
@@ -62,7 +62,38 @@ describe('bảng màu', () => {
   it('chữ đè lên ảnh luôn trắng; lớp phủ luôn tối ở mọi giao diện', () => {
     expect(lightColors.brand.onOverlay).toBe('#FFFFFF');
     expect(darkColors.brand.onOverlay).toBe('#FFFFFF');
-    expect(lightColors.brand.overlay).toMatch(/^rgba\(0,0,0,/);
+    expect(lightColors.brand.overlay).toBe('rgba(31,18,6,0.56)');
+  });
+
+  /** Độ tương phản WCAG giữa hai màu #RRGGBB */
+  const contrast = (a: string, b: string) => {
+    const lum = (hex: string) =>
+      [1, 3, 5]
+        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  it('chữ đủ tương phản 4.5:1 trên nền đi kèm; chữ nhấn dùng link vì cam không đủ', () => {
+    const { brand, error, errorBg } = lightColors;
+    const pairs: [string, string][] = [
+      [brand.onPrimary, brand.primary],
+      [brand.onPrimary, brand.primaryPressed],
+      [brand.onInk, brand.ink],
+      [brand.link, brand.background],
+      [brand.link, brand.accentSoft],
+      [brand.textOnDarkMuted, brand.background],
+      [brand.textOnDarkMuted, brand.surfaceMuted],
+      [brand.tabBar.inactive, brand.tabBar.background],
+      [brand.primary, brand.tabBar.background],
+      [error, brand.background],
+      [error, errorBg],
+      [brand.onOverlay, brand.favorite],
+    ];
+    for (const [fg, bg] of pairs) expect([fg, bg, contrast(fg, bg) >= 4.5]).toEqual([fg, bg, true]);
+    expect(contrast(brand.primary, brand.background)).toBeLessThan(4.5);
   });
 });
 

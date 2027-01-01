@@ -37,7 +37,7 @@ describe('LegalDocumentSheet', () => {
     render(<LegalDocumentSheet />);
     open('privacy');
 
-    expect(screen.getByRole('header', { name: 'Chính sách bảo vệ dữ liệu cá nhân' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Chính sách quyền riêng tư' })).toBeTruthy();
     expect(screen.getByTestId('legal-document-web').props.source).toEqual({ uri: PRIVACY_URL });
   });
 
@@ -46,7 +46,7 @@ describe('LegalDocumentSheet', () => {
     render(<LegalDocumentSheet />);
     open('terms');
 
-    expect(screen.getByRole('header', { name: 'Terms of Service' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Terms of Use' })).toBeTruthy();
     expect(screen.getByTestId('legal-document-web').props.source).toEqual({
       uri: `${SERVICE_URLS.business}/Legal/terms?lang=en`,
     });

@@ -14,14 +14,16 @@ namespace Project.SoQuy.Domain.Managers.Base
 
         private IStorageConfig StorageConfig => _lazyloadProvider.LazyGetRequiredService<IStorageConfig>();
 
-        public async Task<string> ValidateUploadAsync(ImageUploadFile? file, CancellationToken cancellationToken = default)
+        public Task<string> ValidateUploadAsync(ImageUploadFile? file, CancellationToken cancellationToken = default) =>
+            ValidateUploadAsync(file, StorageConfig.MaxFileSizeBytes, cancellationToken);
+
+        public async Task<string> ValidateUploadAsync(ImageUploadFile? file, long maxSizeBytes, CancellationToken cancellationToken = default)
         {
             if (file is null)
                 throw new BusinessException(ErrorCode.ImageEmpty, ErrorMessage.ImageEmpty);
 
-            var maxBytes = StorageConfig.MaxFileSizeBytes;
-            if (file.SizeBytes > maxBytes)
-                throw new BusinessException(ErrorCode.ImageTooLarge, string.Format(ErrorMessage.ImageTooLarge, file.FileName, maxBytes / (1024 * 1024)));
+            if (file.SizeBytes > maxSizeBytes)
+                throw new BusinessException(ErrorCode.ImageTooLarge, string.Format(ErrorMessage.ImageTooLarge, file.FileName, maxSizeBytes / (1024 * 1024)));
 
             var contentType = await DetectContentTypeAsync(file.Content, cancellationToken);
             if (contentType == null || !StorageConfig.AllowedContentTypes.Contains(contentType, StringComparer.OrdinalIgnoreCase))

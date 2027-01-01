@@ -16,7 +16,7 @@ interface StickerToastProps {
 }
 
 /**
- * Thông báo nổi kiểu B+ (thẻ kem viền mực + bóng cứng, ô icon vàng) trượt xuống từ trên — thay popup hệ thống.
+ * Thông báo nổi (thẻ trắng, bóng mềm) trượt xuống từ trên — thay popup hệ thống.
  * Chạm để ẩn. Không chặn chạm phần còn lại của màn (chỉ chiếm đúng vùng thẻ).
  */
 export function StickerToast({ message, icon = 'checkmark', top, onDismiss }: StickerToastProps) {
@@ -75,16 +75,16 @@ const useStyles = makeStyles((c) => ({
     paddingRight: Spacing[4],
     borderRadius: 18,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
+    borderColor: c.brand.line,
     backgroundColor: c.brand.surface,
-    ...stickerShadow(c, 3),
+    ...stickerShadow(c),
   },
   iconBox: {
     width: 32,
     height: 32,
     borderRadius: 10,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
+    borderColor: c.brand.line,
     backgroundColor: c.brand.accent,
     alignItems: 'center',
     justifyContent: 'center',
@@ -92,7 +92,7 @@ const useStyles = makeStyles((c) => ({
   text: {
     flexShrink: 1,
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.sm,
     lineHeight: Typography.lineHeight.sm + 2,
   },

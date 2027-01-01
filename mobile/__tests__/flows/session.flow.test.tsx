@@ -10,6 +10,8 @@ import { renderApp } from '@/testing/flow/renderApp';
 import {
   DEFAULT_EMAIL,
   expectAlert,
+  flushTimers,
+  googleAccountChosen,
   setupFlowEnv,
   signedInAs,
   storedTokens,
@@ -60,6 +62,36 @@ describe('Làm mới access token', () => {
   });
 });
 
+describe('Mất mạng khi access token hết hạn', () => {
+  it('(9) không bị đăng xuất; có mạng lại thì dùng tiếp được', async () => {
+    await signedInAs(env.backend, { fullName: 'Đỗ Quốc Huy' });
+    env.backend.expireAccessTokens();
+    env.backend.goOffline();
+    renderApp('/profile');
+
+    const retry = await screen.findByRole('button', { name: 'Thử lại' });
+    expect(screen).toHavePathname('/profile');
+    expect(env.alertSpy).not.toHaveBeenCalled();
+
+    env.backend.goOnline();
+    fireEvent.press(retry);
+    expect(await screen.findByText('Đỗ Quốc Huy')).toBeTruthy();
+    expect((await storedTokens()).refreshToken).toBeTruthy();
+  });
+
+  it('(9) máy chủ đăng nhập trả 503 lúc làm mới → vẫn giữ phiên', async () => {
+    const tokens = await signedInAs(env.backend);
+    env.backend.expireAccessTokens();
+    env.backend.failNext('POST', /refresh-token/, { status: 503, times: 20 });
+    renderApp('/');
+
+    await waitFor(() => expect(env.backend.callsTo('POST', /refresh-token/).length).toBeGreaterThan(0));
+    await flushTimers();
+    expect(screen).toHavePathname('/');
+    expect(await storedTokens()).toEqual(tokens);
+  });
+});
+
 describe('Hết phiên (refresh token hỏng) → đăng xuất bắt buộc', () => {
   it('refresh thất bại → xoá token + authStore, Alert "Hết phiên", về màn Đăng nhập', async () => {
     await signedInAs(env.backend);
@@ -73,6 +105,9 @@ describe('Hết phiên (refresh token hỏng) → đăng xuất bắt buộc', (
     expectAlert(env.alertSpy, 'Hết phiên', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
     expect(await storedTokens()).toEqual({ accessToken: null, refreshToken: null });
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    // (10) báo đúng một lần
+    await flushTimers();
+    expect(env.alertSpy.mock.calls.filter(([title]) => title === 'Hết phiên')).toHaveLength(1);
   });
 
   // Cả hai lối vào: qua Trang chủ, và mở thẳng màn bằng link sâu (không đi qua nhóm tab)
@@ -108,6 +143,28 @@ describe('Hết phiên (refresh token hỏng) → đăng xuất bắt buộc', (
 
     await waitForPath('/auth/login');
     expect(env.backend.callsTo('POST', /^\/auth\/refresh-token$/)).toHaveLength(0);
+  });
+});
+
+describe('Hết phiên rồi người khác đăng nhập', () => {
+  it('không thấy dữ liệu của người trước', async () => {
+    await signedInAs(env.backend, { fullName: 'Đỗ Quốc Huy' });
+    renderApp('/');
+    expect(await screen.findByText('Đỗ Quốc Huy')).toBeTruthy();
+    env.backend.expireAccessTokens();
+    env.backend.revokeRefreshTokens();
+    await act(async () => {
+      await fetchMyProfile().catch(() => undefined);
+    });
+    await waitForPath('/auth/login');
+
+    env.backend.addUser({ email: 'binh@soquy.example', fullName: 'Trần Bình', logins: ['google:g-binh'] });
+    env.backend.identities.set('token-binh', { provider: 'google', sub: 'g-binh', email: 'binh@soquy.example', name: 'Trần Bình' });
+    googleAccountChosen('token-binh');
+    fireEvent.press(screen.getByRole('button', { name: 'Tiếp tục với Google' }));
+
+    expect(await screen.findByText('Trần Bình')).toBeTruthy();
+    expect(screen.queryByText('Đỗ Quốc Huy')).toBeNull();
   });
 });
 

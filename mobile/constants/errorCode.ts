@@ -21,30 +21,21 @@ export const ErrorCode = {
 
   // Auth (1000–1999)
   auth: {
-    invalidCredentials: 1000,
-    emailNotConfirmed: 1001,
     invalidToken: 1002,
     accountNotFound: 1003,
     unauthorized: 1004,
     forbidden: 1005,
-    accountAlreadyExists: 1006,
     registrationFailed: 1007,
-    createTokenFailer: 1008,
-    passwordFailer: 1009,
-    invalidPassword: 1010,
     refreshTokenExpired: 1011,
     refreshTokenRevoked: 1012,
     refreshTokenReuseDetected: 1013,
     refreshTokenUserMismatch: 1014,
-    userNameAlreadyExists: 1016,
-    invalidUserName: 1017,
-    currentPasswordIncorrect: 1018,
     invalidPhoneNumber: 1019,
     phoneNumberAlreadyExists: 1020,
     emailSendFailed: 1021,
-    passwordResetCodeInvalid: 1022,
-    passwordResetTooManyAttempts: 1023,
     accountSuspended: 1024,
+    /** Google / Apple đang lỗi hoặc không gọi được — HTTP 503 */
+    externalProviderUnavailable: 1025,
   },
 
   // Business (3000–3999)

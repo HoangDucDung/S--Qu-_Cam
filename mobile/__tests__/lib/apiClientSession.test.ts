@@ -47,6 +47,22 @@ describe('apiClient — 401 khi không còn phiên (vừa đăng xuất)', () =>
     expect(forceLogout).not.toHaveBeenCalled();
   });
 
+  it.each(['/auth/login/google', '/auth/login/apple', '/auth/register/google', '/auth/register/apple'])(
+    '%s trả 401 / 1002 → lỗi nghiệp vụ: không làm mới phiên, không đăng xuất',
+    async (endpoint) => {
+      await AsyncStorage.multiSet([
+        ['soquy_jwt_token', 'access'],
+        ['soquy_refresh_token', 'refresh'],
+      ]);
+      (global.fetch as jest.Mock).mockResolvedValue(makeFetchResponse(401, { errorcode: 1002, message: 'x' }));
+
+      await expect(apiRequest(endpoint, { method: 'POST' }, 'auth')).rejects.toMatchObject({ httpStatus: 401, errorCode: 1002 });
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(forceLogout).not.toHaveBeenCalled();
+      expect(await AsyncStorage.getItem('soquy_refresh_token')).toBe('refresh');
+    }
+  );
+
   it('còn phiên nhưng refresh thất bại → force-logout đúng 1 lần (hết phiên thật)', async () => {
     await AsyncStorage.multiSet([
       ['soquy_jwt_token', 'expired'],

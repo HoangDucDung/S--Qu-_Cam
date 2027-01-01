@@ -10,6 +10,7 @@ import { ProfileInfoCard } from '@/components/business/ProfileInfoCard';
 import { EditProfileInfoModal, type ProfileInfoField } from '@/components/business/EditProfileInfoModal';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { ScreenBackground } from '@/components/ui/ScreenBackground';
+import { accountEmailLabel } from '@/lib/format/accountEmail';
 import { formatPhoneNumber } from '@/lib/format/phoneNumber';
 import { resolveErrorMessage } from '@/lib/errors/resolveErrorMessage';
 import { ErrorMessage } from '@/constants/errorMessage';
@@ -21,7 +22,7 @@ import { t } from '@/lib/i18n';
 import type { UpdateProfileInfoInput } from '@/types/business/UpdateProfileInfoInput';
 
 /**
- * Hồ sơ → Cài đặt → "Thông tin chung": Email (đầu tiên, KHOÁ — email là tên đăng nhập, không đổi ở app) +
+ * Hồ sơ → Cài đặt → "Thông tin chung": Email (đầu tiên, KHOÁ — lấy từ Google / Apple, không đổi ở app) +
  * Họ và tên (một ô) + Số điện thoại — bấm thẻ nào mở popup sửa
  * RIÊNG trường đó. Không còn Địa chỉ (Trang chủ lấy theo vị trí thực), Giới tính, Ngày sinh (DB không có cột).
  */
@@ -35,8 +36,7 @@ export default function ProfileInfoScreen() {
   const update = useUpdateProfileInfo();
   const [editing, setEditing] = useState<ProfileInfoField | null>(null);
 
-  // Chưa có họ tên → điền sẵn username (giống fallback tên ở màn Home)
-  const fullName = data?.displayName.trim() || data?.username || '';
+  const fullName = data?.displayName.trim() ?? '';
 
   const openEditor = (field: ProfileInfoField) => {
     update.reset(); // Không mang lỗi của lần lưu trước vào lần mở mới
@@ -57,14 +57,14 @@ export default function ProfileInfoScreen() {
 
         {!data ? (
           profile.isLoading ? (
-            <ActivityIndicator testID="profile-info-loading" size="large" color={colors.brand.primary} />
+            <ActivityIndicator testID="profile-info-loading" size="large" color={colors.brand.link} />
           ) : null
         ) : (
           <View style={styles.cards}>
             <ProfileInfoCard
               label={t('Email')}
               icon="mail-outline"
-              value={data.email || null}
+              value={accountEmailLabel(data.email, data.loginProviders)}
               locked
               style={styles.card}
             />

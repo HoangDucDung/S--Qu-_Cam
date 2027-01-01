@@ -1,7 +1,7 @@
 /**
  * TEST LUỒNG — Root layout THẬT (app/_layout.tsx)
  *
- * Root layout giữ splash screen tới khi font Inter tải xong (hoặc lỗi), rồi dựng
+ * Root layout giữ splash screen tới khi font tải xong (hoặc lỗi), rồi dựng
  * SafeAreaProvider + QueryClientProvider + Stack. Các test luồng khác dùng root layout
  * tương đương với QueryClient mới mỗi test (testing/flow/renderApp.tsx).
  */
@@ -20,25 +20,23 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: jest.fn().mockResolvedValue(true),
 }));
 
-jest.mock('@expo-google-fonts/inter', () => ({
+jest.mock('@expo-google-fonts/be-vietnam-pro', () => ({
   useFonts: jest.fn(),
-  Inter_400Regular: 1,
-  Inter_500Medium: 2,
-  Inter_600SemiBold: 3,
-  Inter_700Bold: 4,
+  BeVietnamPro_400Regular: 1,
+  BeVietnamPro_500Medium: 2,
+  BeVietnamPro_600SemiBold: 3,
+  BeVietnamPro_700Bold: 4,
 }));
 
-const fonts = jest.requireMock('@expo-google-fonts/inter') as { useFonts: jest.Mock };
+const fonts = jest.requireMock('@expo-google-fonts/be-vietnam-pro') as { useFonts: jest.Mock };
 
 function realAppRoutes() {
   return {
     _layout: require('@/app/_layout').default,
     index: require('@/app/index').default,
     'auth/login': require('@/app/auth/login').default,
-    'auth/register': require('@/app/auth/register').default,
-    'auth/verify-email': require('@/app/auth/verify-email').default,
-    'auth/verify-2fa': require('@/app/auth/verify-2fa').default,
-    'auth/forgot-password': require('@/app/auth/forgot-password').default,
+    'auth/confirm-account': require('@/app/auth/confirm-account').default,
+    'auth/apple': require('@/app/auth/apple').default,
     '(tabs)/_layout': require('@/app/(tabs)/_layout').default,
     '(tabs)/index': require('@/app/(tabs)/index').default,
     '(tabs)/profile': require('@/app/(tabs)/profile').default,
@@ -65,7 +63,7 @@ describe('Root layout (app/_layout.tsx)', () => {
     // ExpoRoot luôn bọc một SafeAreaProvider rỗng; root layout trả null → không có con nào
     const tree = screen.toJSON() as { children: unknown[] | null } | null;
     expect(tree?.children ?? null).toBeNull();
-    expect(screen.queryByTestId('login-card')).toBeNull();
+    expect(screen.queryByText('Tiếp tục với Google')).toBeNull();
     expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
   });
 
@@ -76,7 +74,7 @@ describe('Root layout (app/_layout.tsx)', () => {
 
     await waitForPath('/auth/login');
     expect(SplashScreen.hideAsync).toHaveBeenCalled();
-    expect(await screen.findByTestId('login-card')).toBeTruthy();
+    expect(await screen.findByText('Tiếp tục với Google')).toBeTruthy();
   });
 
   it('font tải LỖI → vẫn ẩn splash và chạy app bằng font hệ thống', async () => {
