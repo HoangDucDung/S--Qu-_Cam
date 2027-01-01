@@ -1,20 +1,18 @@
 import React, { useRef } from 'react';
 import { Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
+import { Illustration } from '@/components/ui/Illustration';
 import { FontFamily, Radius, Spacing, Typography, displayLineHeight } from '@/design/tokens';
 import { useConfirmDialogStore } from '@/store/business/confirmDialogStore';
 import { makeStyles } from '@/theme/makeStyles';
-import { useTheme } from '@/theme/useTheme';
 
 /**
  * Bảng xác nhận của app — đặt MỘT lần ở `app/_layout`, sau `<Stack>`. Vẽ yêu cầu đang chờ của `confirmDialogStore`:
- * nút làm tiếp (đỏ, hoặc mực khi `tone: 'neutral'`) rồi nút huỷ. Chạm ra ngoài / kéo xuống / Back = huỷ.
+ * nút làm tiếp (đỏ; mực khi `tone: 'neutral'`; cam khi `tone: 'info'`) rồi nút huỷ nếu có. Chạm ra ngoài / kéo xuống / Back = huỷ.
  */
 export function ConfirmDialogHost() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const request = useConfirmDialogStore((s) => s.request);
   const close = useConfirmDialogStore((s) => s.close);
   // Giữ nội dung trong lúc bảng trượt xuống
@@ -34,14 +32,18 @@ export function ConfirmDialogHost() {
     close();
     request.onConfirm();
   };
-  const neutral = shown.tone === 'neutral';
+  const destructive = !shown.tone || shown.tone === 'destructive';
 
   return (
     <BottomSheet visible={!!request} onClose={cancel} dragAnywhere testID="confirm-dialog">
       <View style={styles.body} key={shown.key}>
-        {shown.icon ? (
-          <View style={styles.art}>
-            <Ionicons name={shown.icon} size={60} color={neutral ? colors.brand.link : colors.error} />
+        {shown.art ? (
+          <View
+            style={[styles.art, destructive && styles.artDestructive]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Illustration name={shown.art} size={104} />
           </View>
         ) : null}
         <Text style={styles.title} accessibilityRole="header">
@@ -51,12 +53,21 @@ export function ConfirmDialogHost() {
         <Button
           title={shown.confirmLabel}
           onPress={confirm}
-          variant={neutral ? 'dark' : 'primary'}
-          style={neutral ? styles.button : [styles.button, styles.destructive]}
-          textStyle={neutral ? undefined : styles.destructiveText}
+          variant={shown.tone === 'neutral' ? 'dark' : 'primary'}
+          style={destructive ? [styles.button, styles.destructive] : styles.button}
+          textStyle={destructive ? styles.destructiveText : undefined}
           testID="confirm-dialog-confirm"
         />
-        <Button title={shown.cancelLabel} onPress={cancel} variant="ghost" style={styles.button} testID="confirm-dialog-cancel" />
+        {shown.cancelLabel ? (
+          <Button
+            title={shown.cancelLabel}
+            onPress={cancel}
+            variant="ghost"
+            style={styles.button}
+            textStyle={styles.cancelText}
+            testID="confirm-dialog-cancel"
+          />
+        ) : null}
       </View>
     </BottomSheet>
   );
@@ -76,7 +87,10 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: c.brand.accentSoft,
-    marginBottom: Spacing[5],
+    marginBottom: Spacing[3],
+  },
+  artDestructive: {
+    backgroundColor: c.errorBg,
   },
   title: {
     color: c.brand.textOnDark,
@@ -86,7 +100,8 @@ const useStyles = makeStyles((c) => ({
     textAlign: 'center',
   },
   message: {
-    color: c.brand.textOnDarkMuted,
+    maxWidth: 310,
+    color: c.brand.textOnDark,
     fontFamily: 'BeVietnamPro_400Regular',
     fontSize: Typography.size.base,
     lineHeight: Typography.lineHeight.base,
@@ -100,6 +115,9 @@ const useStyles = makeStyles((c) => ({
   },
   destructive: {
     backgroundColor: c.brand.favorite,
+  },
+  cancelText: {
+    color: c.brand.textOnDark,
   },
   destructiveText: {
     color: c.brand.onOverlay,

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError } from '@/types/ApiError';
 import { ApiResponse } from '@/types/ApiResponse';
 import { SERVICE_URLS, ServiceType } from '@/constants/api';
+import { endDemoSession, tryDemoRequest } from '@/lib/dev/demoSession';
 import { t, tk } from '@/lib/i18n';
 
 // ---------------------------------------------------------------------------
@@ -29,6 +30,7 @@ export async function getRefreshToken(): Promise<string | null> {
 
 /** Xoá cả 2 token. Dùng khi logout hoặc force logout. */
 export async function clearTokens(): Promise<void> {
+  endDemoSession();
   await AsyncStorage.multiRemove([TOKEN_KEY, REFRESH_TOKEN_KEY]);
 }
 
@@ -148,8 +150,6 @@ function _refreshSession(): Promise<void> {
 const PUBLIC_AUTH_ENDPOINTS: readonly string[] = [
   '/auth/login/google',
   '/auth/login/apple',
-  '/auth/register/google',
-  '/auth/register/apple',
   '/auth/refresh-token',
   '/auth/logout',
 ];
@@ -182,6 +182,10 @@ async function sendRequest<T>(
   service: ServiceType,
   canRefresh: boolean
 ): Promise<T> {
+  // Chế độ thử (chỉ bản phát triển): trả dữ liệu giả, không gọi mạng
+  const demoResponse = tryDemoRequest<T>(endpoint, options);
+  if (demoResponse) return demoResponse;
+
   const token = await getAuthToken();
 
   // FormData (upload ảnh) phải gửi nguyên vẹn và KHÔNG set Content-Type — fetch tự sinh

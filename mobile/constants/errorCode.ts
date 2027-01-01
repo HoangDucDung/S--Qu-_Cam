@@ -30,6 +30,7 @@ export const ErrorCode = {
     refreshTokenRevoked: 1012,
     refreshTokenReuseDetected: 1013,
     refreshTokenUserMismatch: 1014,
+    refreshTokenAccessTokenMismatch: 1015,
     invalidPhoneNumber: 1019,
     phoneNumberAlreadyExists: 1020,
     emailSendFailed: 1021,
@@ -46,6 +47,14 @@ export const ErrorCode = {
     imageEmpty: 3011,
     // Văn bản pháp lý: đồng ý phiên bản đã cũ — HTTP 409
     legalVersionOutdated: 3131,
+    // Quỹ
+    fundNotFound: 3132,
+    fundOwnerRequired: 3133,
+    fundTypeLocked: 3134,
+    fundHasTransactions: 3135,
+    fundHasOtherMembers: 3136,
+    /** `requestId` đã dùng cho quỹ không còn hoặc của người khác — sinh mã mới */
+    fundCreateConflict: 3137,
   },
 } as const;
 

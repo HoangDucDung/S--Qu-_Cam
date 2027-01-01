@@ -32,3 +32,4 @@
 - Cập nhật 2027-01-01 (lần 2): chỉ còn một quy tắc thu chi, mặc định cần duyệt; bỏ FR-011, FR-012, thêm FR-021 đến FR-024. Ghi chú cũ về lưu cài đặt ở sprint 1 và áp dụng sau không còn hiệu lực. Đã rà lại, vẫn đạt 14/14 mục.
 - 2027-01-01 (lần 4): thêm FR-026 đến FR-029 về điều hướng chung của app và điều hướng riêng trong từng quỹ.
 - 2027-01-01 (clarify): chốt 3 câu về khoản chi của thành viên, thời điểm khóa loại quỹ và quyền xem khoản chờ duyệt; sửa FR-014, FR-022, FR-023, FR-024, thêm FR-030, FR-031. Đã rà lại, vẫn đạt 14/14 mục.
+- 2027-01-01 (lần 6): thêm trang chi tiết quỹ dạng khung (FR-034), sửa FR-032, FR-033 và bước sau khi tạo quỹ. Đã rà lại, vẫn đạt 14/14 mục.

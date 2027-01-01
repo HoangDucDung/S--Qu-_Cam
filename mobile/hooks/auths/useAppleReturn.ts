@@ -1,11 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { router } from 'expo-router';
-import { ErrorCode } from '@/constants/errorCode';
 import { useSocialSignIn } from '@/hooks/auths/useSocialSignIn';
 import { getAuthToken } from '@/lib/apiClient';
 import { takeAppleReturn } from '@/lib/auth/appleWebSignIn';
-import { returnToSignIn, type SignInNotice } from '@/lib/auth/signInNavigation';
-import { hasErrorCode } from '@/lib/errors/resolveErrorMessage';
+import { appleErrorNotice, returnToSignIn, type SignInNotice } from '@/lib/auth/signInNavigation';
 
 /** Hoàn tất đăng nhập Apple trên Android khi trình duyệt trả người dùng về app. Chạy một lần khi mở màn `auth/apple`. */
 export function useAppleReturn(): void {
@@ -25,11 +23,11 @@ export function useAppleReturn(): void {
     void (async () => {
       try {
         const result = await takeAppleReturn();
-        if (result.type === 'success') await completeSignIn(result.credential, { replace: true });
+        if (result.type === 'success') await completeSignIn(result.credential);
         else if (result.type === 'canceled') await leave();
         else await leave(result.type === 'failed' ? 'apple-failed' : 'apple-retry');
       } catch (error) {
-        returnToSignIn(hasErrorCode(error, ErrorCode.auth.accountSuspended) ? 'suspended' : 'apple-failed');
+        returnToSignIn(appleErrorNotice(error));
       }
     })();
   }, [completeSignIn]);

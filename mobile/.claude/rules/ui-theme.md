@@ -29,7 +29,7 @@ paths:
 - Bảng trượt: `BottomSheet`; chọn một giá trị: `WheelPickerSheet`; danh sách hành động: `ActionSheet`.
 - Popup giữa màn: `Popup` + `PopupActions` — không tự dựng `<Modal>`. Ô nhập trong popup: `PillTextField`.
 - Hỏi lại trước khi làm: `confirmDestructive(...)` (bảng trượt), không `Alert.alert`. Nút đỏ mặc định; việc không mất dữ liệu (Đăng xuất) → `tone: 'neutral'`.
-- Lỗi trong màn: `ErrorBanner`. Ô đánh dấu: `Checkbox`. Hình minh hoạ: `FundCardsArt`.
+- Lỗi trong màn: `ErrorBanner`. Hình minh hoạ: `FundTypeArt` (loại quỹ; ảnh hoặc hình: `FundPicture`), `FundCardsArt`, `CoinsArt`, `Illustration`. Mục chưa làm: `showComingSoon(tên)`.
 
 ## Safe area
 - Nội dung không nằm trong vùng `insets.top`; panel có nền riêng thì nền tràn lên mép trên. Dùng `useTopInset()` / `topSpacing(...)`, không ghi số cứng.

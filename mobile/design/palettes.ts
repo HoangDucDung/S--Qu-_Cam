@@ -84,6 +84,7 @@ export const darkColors = {
     chipActive: '#FFD04A',     // Chip lọc đang chọn (B+): Tối = vàng gà con
     onChipActive: '#3A231A',
     accentSoft: 'rgba(255,208,74,0.18)', // Nền nhãn nhỏ
+    glass: 'rgba(255,255,255,0.16)', // Nền nhãn nhỏ đè lên đầu màn màu
     bubble: '#FFF5E4',         // Bong bóng thoại của gà con
     onBubble: '#3A231A',
 
@@ -203,6 +204,7 @@ export const lightColors: ThemeColors = {
     chipActive: '#1F1206',
     onChipActive: '#FFFFFF',
     accentSoft: '#FFE8D1',
+    glass: 'rgba(255,255,255,0.62)',
     bubble: '#FFFFFF',
     onBubble: '#1F1206',
 

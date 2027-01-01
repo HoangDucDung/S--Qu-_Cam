@@ -30,6 +30,8 @@ interface FloatingTabBarProps {
   /** Nút hành động ở GIỮA thanh (chia đôi các tab) — bỏ trống thì không có */
   center?: React.ReactNode;
   testID?: string;
+  /** Màu của quỹ đang mở → thanh trắng, mục đang chọn có nền màu này (FR-027). Bỏ trống → thanh màu mực của cả app */
+  accent?: string;
 }
 
 const ICON_SIZE = 22;
@@ -40,7 +42,7 @@ const ICON_SIZE = 22;
  * - Ô GIỮA là nút hành động (`center`).
  * - Badge chỉ cho thông tin quan trọng.
  */
-export function FloatingTabBar({ items, center, testID = 'main-tab-bar' }: FloatingTabBarProps) {
+export function FloatingTabBar({ items, center, testID = 'main-tab-bar', accent }: FloatingTabBarProps) {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -54,11 +56,13 @@ export function FloatingTabBar({ items, center, testID = 'main-tab-bar' }: Float
       pointerEvents="box-none"
       testID={testID}
     >
-      <View style={styles.shadow}>
-      <View style={styles.bar} testID="tab-bar-glass">
+      <View style={[styles.shadow, accent ? styles.light : undefined]}>
+      <View style={[styles.bar, accent ? styles.light : undefined]} testID="tab-bar-glass">
       <View style={styles.row} accessibilityRole="tablist">
         {items.flatMap((item, index) => {
-          const color = item.focused ? colors.brand.primary : colors.brand.tabBar.inactive;
+          const color = accent
+            ? item.focused ? colors.brand.textOnDark : colors.brand.textOnDarkMuted
+            : item.focused ? colors.brand.primary : colors.brand.tabBar.inactive;
           const tab = (
             <Pressable
               key={item.key}
@@ -69,7 +73,7 @@ export function FloatingTabBar({ items, center, testID = 'main-tab-bar' }: Float
               accessibilityLabel={item.label}
               testID={item.testID}
             >
-              <View>
+              <View style={accent ? [styles.iconPill, item.focused && { backgroundColor: accent }] : undefined}>
                 <Ionicons name={item.focused ? item.iconFocused : item.icon} size={ICON_SIZE} color={color} />
                 {item.badge ? <UnreadBadge count={item.badge} style={styles.badge} /> : null}
               </View>
@@ -107,6 +111,16 @@ const useStyles = makeStyles((c) => ({
     height: TAB_BAR_HEIGHT,
     backgroundColor: c.brand.tabBar.background,
     borderRadius: Radius.full,
+  },
+  light: {
+    backgroundColor: c.brand.surface,
+  },
+  iconPill: {
+    width: 52,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   row: {
     flex: 1,

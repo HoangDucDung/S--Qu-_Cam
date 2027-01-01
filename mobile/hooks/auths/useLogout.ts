@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { logout as logoutApi } from '@/lib/api/auths/auth';
 import { useAuthStore } from '@/store/auths/authStore';
+import { useNewAccountNoticeStore } from '@/store/auths/newAccountNoticeStore';
 
 /**
  * Đăng xuất: báo máy chủ thu hồi refresh token (lỗi mạng vẫn xoá local), xoá phiên trong store
@@ -23,6 +24,7 @@ export function useLogout() {
       // Rời màn đăng nhập TRƯỚC rồi mới xoá cache: màn cũ không vẽ lại / tải lại với dữ liệu rỗng
       router.replace('/auth/login');
       clearAuth();
+      useNewAccountNoticeStore.getState().dismiss();
       queryClient.clear();
     }
   }, [clearAuth, queryClient]);

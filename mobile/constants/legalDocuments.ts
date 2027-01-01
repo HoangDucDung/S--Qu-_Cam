@@ -8,12 +8,6 @@ import { t } from '@/lib/i18n';
 
 export type LegalDocId = 'terms' | 'privacy';
 
-/**
- * Phiên bản dự phòng khi tạo tài khoản mà máy chủ cũ không trả `legalVersion`. Nguồn sự thật là máy chủ:
- * `AuthResponse.legalVersion` lúc tạo tài khoản, `legalVersion` trong hồ sơ cho việc hỏi lại.
- */
-export const LEGAL_VERSION = '2027-01-01';
-
 export function isLegalDocId(value: unknown): value is LegalDocId {
   return value === 'terms' || value === 'privacy';
 }

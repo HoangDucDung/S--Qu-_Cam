@@ -15,8 +15,8 @@ Quyết định phía máy chủ nằm ở `backend/SoQuyBackend/specs/002-dang-
 
 | # | Hiện trạng | Vi phạm | Xử lý |
 |---|---|---|---|
-| A1 | `useAuth` coi `login/google`, `login/apple` luôn trả token, lưu cả token rỗng | FR-010, US1.4 | R1 |
-| A2 | Đồng ý điều khoản ngầm qua dòng chữ dưới nút | FR-006 | R1 |
+| A1 | `useAuth` không báo khi vừa tạo tài khoản mới | FR-010, US2.4 | R1 |
+| A2 | Dòng đồng ý dưới nút chưa có hai link riêng tới hai văn bản (bản đầu của nghiên cứu này coi dòng chữ là vi phạm; spec lần 2 chọn lại cách này) | FR-006 | R1 |
 | A3 | Nút Apple chỉ có trên iOS | FR-001 | R3 |
 | A4 | Làm mới token gặp lỗi mạng hoặc 5xx → xóa phiên, đá về đăng nhập (nhánh `catch` của refresh trong `lib/apiClient.ts`) | FR-011 | R4 |
 | A5 | `register/google`, `register/apple` chưa có trong `PUBLIC_AUTH_ENDPOINTS` → 401 nghiệp vụ có thể kích hoạt làm mới token | Edge case token hết hạn | R4 |
@@ -28,14 +28,21 @@ Quyết định phía máy chủ nằm ở `backend/SoQuyBackend/specs/002-dang-
 | A11 | Còn đủ màn và mã mật khẩu, OTP, 2 lớp | FR-003 | R8 |
 | A12 | Giao diện "Sticker Pop × gà con", khác hẳn thiết kế màu cam | Lệch thiết kế | R9 |
 
-## R1. Luồng hai bước, dữ liệu chờ chỉ nằm trong bộ nhớ
+## R1. Một luồng, không có bước xác nhận
 
-- **Decision**: `login/*` trả `requiresRegistration` → cất thông tin vào `pendingSignUpStore` (Zustand, **không persist**) → mở
-  `auth/confirm-account`. Bấm "Tạo tài khoản" → `register/*` với đúng token đó. Thoát màn bằng bất kỳ cách nào → xóa store.
+**Cập nhật 2027-01-01 (lần 2)**: spec bỏ bước xác nhận (US1.2, FR-006, FR-010). Luồng hai bước cũ (`pendingSignUpStore`,
+`auth/confirm-account`, `register/*`) bị thay.
+
+- **Decision**: Bấm nút → Google / Apple → `login/*` → lưu token → `enterApp()`. Máy chủ tự tạo tài khoản khi chưa có (backend R1).
+- Đồng ý điều khoản: dòng chữ có hai link ở `auth/login`, mở `LegalDocumentSheet` đang có. Không có ô đánh dấu.
+- Apple: gửi tên Apple đưa ở lần cấp quyền đầu kèm `login/apple`; không có thì máy chủ đặt "Thành viên mới".
+- `isNewAccount = true` → `enterApp()` bật thông báo tài khoản mới ở `(tabs)/index`. Cờ nằm trong store bộ nhớ (Zustand, không persist), đọc
+  xong hoặc bấm đóng là xóa.
 - Vào app ngay khi lưu token xong, không chờ hồ sơ. Tên hiện tạm lấy từ phản hồi; `(tabs)/_layout` tự tải hồ sơ.
-- **Rationale**: US1.4 cấm lưu lại. Không truyền qua tham số route vì token sẽ nằm trong trạng thái điều hướng.
-- **Hệ quả**: app bị hệ điều hành tắt giữa chừng thì làm lại từ đầu. Apple chỉ trả tên ở lần đầu, nên lần sau người dùng tự nhập tên.
-- **Alternatives considered**: lưu AsyncStorage (trái US1.4); gộp vào một màn đăng nhập (khó xử lý nút quay lại Android).
+- **Rationale**: Ít bước nhất (SC-002). US1.3 vẫn đạt: hủy ở Google / Apple thì không có token, không gọi máy chủ.
+- **Hệ quả**: người dùng không tự đặt tên lúc tạo; tên tạm đổi ở TK-03. Người đã cấp quyền Apple trước đó sẽ mang tên "Thành viên mới".
+- **Alternatives considered**: cờ thông báo qua tham số route (lộ ra lịch sử điều hướng, khó xóa sau khi đã xem); Toast (dễ bị bỏ lỡ, trái
+  R7).
 
 ## R2. Google: luôn cho chọn tài khoản
 
@@ -107,12 +114,15 @@ Quyết định phía máy chủ nằm ở `backend/SoQuyBackend/specs/002-dang-
 
 ## R10. Phiên bản điều khoản
 
-- **Vấn đề**: App gửi hằng `LEGAL_VERSION` đóng cứng trong bản cài. Khi điều khoản đổi, **bản app cũ không đăng ký được** (409 / 3131)
-  cho tới khi cập nhật.
-- **Decision**: Dùng `legalVersion` mà backend trả trong phản hồi `login/*`, giữ trong `PendingSignUp` rồi gửi lại ở `register/*`. Máy chủ
-  cũ không trả thì dùng hằng. Gặp 3131 → gọi lại `login/*` với cùng token để lấy phiên bản mới, **bỏ dấu đồng ý**, hỏi lại.
-  Không cần `GET /api/Legal/version` như dự tính ban đầu.
-- **Alternatives considered**: cho máy chủ tự ghi bản hiện hành bất kể app gửi gì (ghi nhận người dùng đồng ý bản họ chưa chắc đã đọc).
+**Cập nhật 2027-01-01 (lần 2)**: quyết định cũ (gửi `legalVersion` ở `register/*`, xử lý 3131) bị thay.
+
+- **Decision**: App không gửi phiên bản khi tạo tài khoản. Máy chủ ghi `LegalConstants.CurrentVersion`.
+- **Rationale**: Hai link ở màn đăng nhập mở đúng trang `GET /api/Legal/{doc}` của máy chủ (`LegalDocumentSheet`), nên bản người dùng có thể
+  đọc luôn là bản hiện hành. Lý do bác phương án này ở bản đầu (người dùng đồng ý bản chưa chắc đã đọc) không còn, vì không còn phiên bản
+  nào khác để app hiện.
+- `LEGAL_VERSION` không còn dùng khi tạo tài khoản. Cổng hỏi lại khi điều khoản đổi (`LegalConsentGate`, `PUT /api/User/legal-acceptance`)
+  giữ nguyên.
+- **Pháp lý**: đồng ý bằng cách bấm tiếp tục cần người có chuyên môn xác nhận trước khi phát hành (spec, Assumptions).
 
 ## R11. Link mời (US3)
 

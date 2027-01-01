@@ -23,7 +23,7 @@ npm run test:coverage   # kèm báo cáo độ phủ
 
 | File | Phạm vi |
 |------|---------|
-| `signUp.flow.test.tsx` | Màn đăng nhập, tạo tài khoản bằng Google / Apple, bước xác nhận và mọi nhánh lỗi |
+| `signUp.flow.test.tsx` | Màn đăng nhập (dòng đồng ý có hai link), tạo tài khoản bằng Google / Apple trong một bước, khối "tài khoản mới" và mọi nhánh lỗi |
 | `signIn.flow.test.tsx` | Mở app, người cũ đăng nhập lại, Apple cùng email, Apple ẩn email |
 | `appleAndroid.flow.test.tsx` | Apple trên Android: mở trình duyệt, link trả về, huỷ, `state` sai |
 | `session.flow.test.tsx` | Refresh token, nhiều request 401 đồng thời, mất mạng vẫn giữ phiên, hết phiên → về Login |
@@ -46,7 +46,7 @@ afterEach(teardownFlowEnv);
 
 it('…', async () => {
   renderApp('/');
-  fireEvent.press(await screen.findByLabelText('Mở hồ sơ'));
+  fireEvent.press(await screen.findByLabelText(/mở hồ sơ/));
   await waitForPath('/profile');
 });
 ```

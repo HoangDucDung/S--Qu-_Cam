@@ -9,7 +9,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { FakeBackend, VALID_APPLE_TOKEN, VALID_GOOGLE_TOKEN } from '@/testing/flow/fakeBackend';
 import { registerForceLogoutHandler } from '@/lib/apiClient';
 import { useAuthStore } from '@/store/auths/authStore';
-import { usePendingSignUpStore } from '@/store/auths/pendingSignUpStore';
+import { useNewAccountNoticeStore } from '@/store/auths/newAccountNoticeStore';
 
 export const DEFAULT_EMAIL = 'an.nguyen@soquy.example';
 
@@ -35,7 +35,7 @@ export async function setupFlowEnv(): Promise<FlowEnv> {
   // Handler force-logout là biến cấp module trong apiClient — không để rò rỉ giữa các test
   registerForceLogoutHandler(null as unknown as () => void);
   useAuthStore.setState({ isAuthenticated: false, user: null });
-  usePendingSignUpStore.getState().clear();
+  useNewAccountNoticeStore.getState().dismiss();
 
   const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);

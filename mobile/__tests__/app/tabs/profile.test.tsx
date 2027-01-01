@@ -117,7 +117,7 @@ describe('US2 — hiển thị thông tin hồ sơ', () => {
     render(<ProfileScreen />);
     expect(screen.getByText('a@b.c')).toBeTruthy();
     expect(screen.getByTestId('profile-display-name').props.children).toBe('Tran Lucifer');
-    // Họ và tên / Số điện thoại nằm ở "Thông tin chung"
+    // Họ và tên / Số điện thoại nằm ở "Hồ sơ cá nhân"
     expect(screen.queryByText('Số điện thoại')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sửa họ và tên' })).toBeNull();
   });
@@ -129,12 +129,12 @@ describe('US2 — hiển thị thông tin hồ sơ', () => {
   });
 
   it.each([
-    ['có loginProviders', ['google'], 'Đăng nhập bằng Google'],
-    ['nối cả hai cách', ['google', 'apple'], 'Đăng nhập bằng Google, Apple'],
-  ])('%s → nhãn cách đăng nhập', (_name, loginProviders, label) => {
+    ['có loginProviders', ['google'], ['Đăng nhập bằng Google']],
+    ['nối cả hai cách', ['google', 'apple'], ['Đăng nhập bằng Google', 'Đăng nhập bằng Apple']],
+  ])('%s → nhãn cách đăng nhập', (_name, loginProviders, labels) => {
     mockProfile({ data: { ...baseProfile, loginProviders } });
     render(<ProfileScreen />);
-    expect(screen.getByText(label)).toBeTruthy();
+    for (const label of labels) expect(screen.getByText(label)).toBeTruthy();
   });
 
   it('máy chủ chưa trả loginProviders → không hiện nhãn', () => {
@@ -149,7 +149,7 @@ describe('US2 — hiển thị thông tin hồ sơ', () => {
     expect(screen.queryByText(/privaterelay/)).toBeNull();
   });
 
-  it('Cài đặt → "Thông tin chung" mở /profile-info', () => {
+  it('Cài đặt → "Hồ sơ cá nhân" mở /profile-info', () => {
     render(<ProfileScreen />);
     fireEvent.press(screen.getByTestId('profile-info-row'));
     expect(router.push).toHaveBeenCalledWith('/profile-info');
@@ -181,9 +181,9 @@ describe('US3 — đổi ảnh đại diện', () => {
 });
 
 describe('US5 — mục Cài đặt', () => {
-  it('hiện tiêu đề "Cài đặt" và các dòng', () => {
+  it('hiện tiêu đề "Cài đặt và trợ giúp" và các dòng', () => {
     render(<ProfileScreen />);
-    expect(screen.getByText('Cài đặt')).toBeTruthy();
+    expect(screen.getByText('Cài đặt và trợ giúp')).toBeTruthy();
     expect(screen.getByLabelText('Ngôn ngữ: Tiếng Việt')).toBeTruthy();
     expect(screen.queryByText(/mật khẩu/i)).toBeNull();
   });
@@ -213,15 +213,15 @@ describe('Cài đặt → Ngôn ngữ', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Xong' }));
 
     expect(useLanguageStore.getState().language).toBe('en');
-    expect(screen.getByText('Settings')).toBeTruthy();
+    expect(screen.getByText('Settings and help')).toBeTruthy();
     expect(screen.getByLabelText('Language: English')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy();
-    expect(screen.queryByText('Cài đặt')).toBeNull();
+    expect(screen.queryByText('Cài đặt và trợ giúp')).toBeNull();
 
     fireEvent.press(screen.getByTestId('profile-language'));
     fireEvent.press(screen.getByRole('button', { name: 'Tiếng Việt' }));
     fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.getByText('Cài đặt')).toBeTruthy();
+    expect(screen.getByText('Cài đặt và trợ giúp')).toBeTruthy();
   });
 });
 
@@ -233,21 +233,25 @@ describe('Cài đặt → không còn "Giao diện"', () => {
   });
 });
 
-describe('Điều khoản & quyền riêng tư', () => {
-  it('bấm mục → mở 2 lựa chọn; mỗi lựa chọn mở đúng văn bản; bấm lại thì thu', () => {
+describe('Điều khoản sử dụng, Chính sách quyền riêng tư', () => {
+  it('mỗi dòng mở đúng văn bản', () => {
     render(<ProfileScreen />);
-    const row = screen.getByRole('button', { name: 'Điều khoản & quyền riêng tư' });
-    expect(screen.queryByRole('button', { name: 'Điều khoản sử dụng' })).toBeNull();
-
-    fireEvent.press(row);
     fireEvent.press(screen.getByRole('button', { name: 'Chính sách quyền riêng tư' }));
     expect(useLegalDocumentStore.getState().doc).toBe('privacy');
     fireEvent.press(screen.getByRole('button', { name: 'Điều khoản sử dụng' }));
     expect(useLegalDocumentStore.getState().doc).toBe('terms');
-
-    fireEvent.press(screen.getByRole('button', { name: 'Điều khoản & quyền riêng tư' }));
-    expect(screen.queryByRole('button', { name: 'Điều khoản sử dụng' })).toBeNull();
   });
+});
+
+describe('Mục chưa làm', () => {
+  it.each(['Tài khoản ngân hàng nhận tiền', 'Cài đặt thông báo', 'Khóa ứng dụng', 'Hướng dẫn người mới', 'Góp ý và báo lỗi'])(
+    '"%s" → bảng "Tính năng đang phát triển"',
+    (name) => {
+      render(<ProfileScreen />);
+      fireEvent.press(screen.getByRole('button', { name }));
+      expectConfirm('Tính năng đang phát triển', name);
+    }
+  );
 });
 
 describe('Đăng xuất', () => {

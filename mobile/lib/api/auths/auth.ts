@@ -1,39 +1,43 @@
 /**
  * Auth API (`/api/auth/*`). Lỗi ném dưới dạng `ApiError`.
  *
- * Hai bước: `loginWith…` không bao giờ tạo tài khoản — chưa có thì trả `requiresRegistration` và không có token;
- * người dùng xác nhận tên + điều khoản xong mới gọi `registerWith…` với đúng token đó.
+ * Một luồng cho người mới và người cũ: `loginWith…` chưa có tài khoản thì máy chủ tạo ngay, luôn trả token
+ * (`isNewAccount = true` khi vừa tạo). Không có bước xác nhận.
  */
 import { authApi, setTokens, getRefreshToken, clearTokens } from '@/lib/apiClient';
+import { APPLE_FULL_NAME_MAX_LENGTH } from '@/constants/fieldLimits';
 import type { AuthResponse } from '@/types/auths/AuthResponse';
 import type { LoginAppleInput } from '@/types/auths/LoginAppleInput';
 import type { LoginGoogleInput } from '@/types/auths/LoginGoogleInput';
-import type { RegisterAccountInput } from '@/types/auths/RegisterAccountInput';
 
-/** Lưu cặp token, trừ khi máy chủ báo chưa có tài khoản (token rỗng) */
-async function storeSession(response: AuthResponse): Promise<AuthResponse> {
-  if (!response.requiresRegistration) await setTokens(response.accessToken, response.refreshToken);
-  return response;
+/** Phản hồi thô: đặc tả API cho phép các trường này null */
+type AuthResponseDto = Omit<AuthResponse, 'fullName' | 'email' | 'roles'> & {
+  fullName: string | null;
+  email: string | null;
+  roles: string[] | null;
+};
+
+async function storeSession(response: AuthResponseDto): Promise<AuthResponse> {
+  await setTokens(response.accessToken, response.refreshToken);
+  return { ...response, fullName: response.fullName ?? '', email: response.email ?? '', roles: response.roles ?? [] };
 }
 
-/** @throws ApiError 401/1002 token không hợp lệ · 401/1024 tài khoản bị khoá · 503/1025 Google lỗi */
+/** Cắt tên theo giới hạn của API, không để lại nửa emoji ở cuối */
+function limitAppleName(fullName: string | null | undefined): string {
+  return (fullName?.trim() ?? '').slice(0, APPLE_FULL_NAME_MAX_LENGTH).replace(/[\uD800-\uDBFF]$/, '').trim();
+}
+
+/** @throws ApiError 401/1002 token không hợp lệ · 401/1024 tài khoản bị khoá · 422/1007 không tạo được · 503/1025 Google lỗi */
 export async function loginWithGoogle({ token }: LoginGoogleInput): Promise<AuthResponse> {
-  return storeSession(await authApi.post<AuthResponse>('/auth/login/google', { token }));
+  return storeSession(await authApi.post<AuthResponseDto>('/auth/login/google', { token }));
 }
 
-/** @throws ApiError như `loginWithGoogle`, với Apple */
-export async function loginWithApple({ identityToken, nonce }: LoginAppleInput): Promise<AuthResponse> {
-  return storeSession(await authApi.post<AuthResponse>('/auth/login/apple', { identityToken, nonce }));
-}
-
-/** @throws ApiError như `loginWithGoogle`, thêm 400/107, 108 tên sai · 409/3131 điều khoản vừa đổi */
-export async function registerWithGoogle(input: LoginGoogleInput & RegisterAccountInput): Promise<AuthResponse> {
-  return storeSession(await authApi.post<AuthResponse>('/auth/register/google', input));
-}
-
-/** @throws ApiError như `registerWithGoogle`, với Apple */
-export async function registerWithApple(input: LoginAppleInput & RegisterAccountInput): Promise<AuthResponse> {
-  return storeSession(await authApi.post<AuthResponse>('/auth/register/apple', input));
+/** Gửi kèm tên Apple nếu có (chỉ ở lần cấp quyền đầu). @throws ApiError như `loginWithGoogle`, với Apple */
+export async function loginWithApple({ identityToken, nonce, fullName }: LoginAppleInput): Promise<AuthResponse> {
+  const name = limitAppleName(fullName);
+  return storeSession(
+    await authApi.post<AuthResponseDto>('/auth/login/apple', { identityToken, nonce, ...(name ? { fullName: name } : {}) })
+  );
 }
 
 /**

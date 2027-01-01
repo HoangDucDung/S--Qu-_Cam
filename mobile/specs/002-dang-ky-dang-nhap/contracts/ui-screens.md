@@ -22,22 +22,18 @@ Thiết kế: [Giao diện màn hình, trang TK-01](https://claude.ai/artifact/K
 - Nền cam, ba thẻ hình (du lịch, gia đình, câu lạc bộ) là trang trí, ẩn với trình đọc màn hình.
 - Tiêu đề: "Cả nhóm cùng biết tiền đi đâu". Phụ: "Sổ Quỹ chỉ ghi chép. Tiền vẫn nằm ở chủ quỹ của nhóm."
 - Nút "Tiếp tục với Google" (trắng, viền) rồi "Tiếp tục với Apple" (mực). **Cả hai luôn hiện trên iOS và Android.**
-- Dòng dưới: "Không cần đặt mật khẩu. Người mới và người cũ dùng chung hai nút này." Khi chờ: "Đang đăng nhập", khóa cả hai nút.
+- Khi chờ: dòng "Đang đăng nhập" dưới hai nút, khóa cả hai nút. Lúc thường không có dòng này (theo prototype màu cam).
+- Dòng đồng ý dưới hai nút (FR-006): "Bằng cách tiếp tục bạn đồng ý với **Điều khoản sử dụng** và **Chính sách quyền riêng tư**". Hai cụm từ là
+  link màu `brand.link`, `accessibilityRole="link"`, vùng chạm ≥ 44; bấm mở `LegalDocumentSheet` của văn bản tương ứng, đóng bảng là về
+  màn này (US1.4). Không có ô đánh dấu. Bản tiếng Anh: "By continuing you agree to the Terms of Use and Privacy Policy".
 - Lỗi: khối đỏ nằm trên hai nút, `accessibilityRole="alert"`.
-- Màn khác trả lỗi về đây bằng tham số `notice`, chỉ nhận: `expired` (phiên xác nhận hết hạn), `suspended` (tài khoản bị khóa), `apple-failed`
-  (Apple lỗi), `apple-retry` (`state` sai hoặc quá hạn). Giá trị khác thì bỏ qua. Không đưa câu chữ hay token vào tham số.
+- Màn khác trả lỗi về đây bằng tham số `notice`, chỉ nhận: `suspended` (tài khoản bị khóa), `apple-failed` (Apple lỗi), `apple-retry`
+  (`state` sai hoặc quá hạn), `apple-network` (mất mạng), `apple-unavailable` (503 / 1025), `apple-invalid` (401 / 1002), `register-failed`
+  (422 / 1007), `server-error` (5xx khác). Giá trị khác thì bỏ qua. Không đưa câu chữ hay token vào tham số.
 
-## `auth/confirm-account` — khung 3, 4 và bốn trường hợp khác khi tạo tài khoản
+## `auth/confirm-account` — xóa (spec cập nhật 2027-01-01, lần 2)
 
-- Đầu cam: nút "Quay lại", "Tạo tài khoản mới", "Đang dùng Google" hoặc "Đang dùng Apple", email hoặc "Email được Apple ẩn".
-- Ghi chú: "Chưa có tài khoản nào dùng cách đăng nhập này. Nếu bạn từng dùng Sổ Quỹ, hãy chọn lại cách cũ để thấy các quỹ của mình." và
-  link "Chọn cách đăng nhập khác".
-- Ô "Tên hiển thị", bộ đếm `n/50`, gợi ý "Tên mọi người hay gọi bạn", chú thích "Mọi người trong quỹ sẽ thấy tên này."
-- Ô đánh dấu (`accessibilityRole="checkbox"`), **chưa đánh dấu sẵn**: "Tôi đồng ý với điều khoản sử dụng và chính sách quyền riêng tư".
-  Link "Đọc điều khoản", "Đọc chính sách" mở `LegalDocumentSheet`; đọc xong vẫn giữ dữ liệu đã nhập.
-- Nút cố định ở đáy, ngoài vùng cuộn: "Tạo tài khoản" → "Đang tạo tài khoản" → "Thử lại" khi lỗi mạng.
-- Nút vẫn bấm được khi còn thiếu; bấm thì chỉ rõ mục còn thiếu.
-- Mở thẳng màn này khi không có `PendingSignUp` → về `auth/login`.
+Không còn bước xác nhận tên và điều khoản. Xác nhận xong ở Google hoặc Apple là vào thẳng `(tabs)/index`.
 
 ## `auth/apple` (Android)
 
@@ -45,13 +41,23 @@ Màn chờ ngắn, chỉ có vòng xoay và "Đang đăng nhập". Xong thì `re
 
 ## `(tabs)/index` — "Vào danh sách quỹ trống"
 
-"Xin chào," và tên; ba thẻ hình; "Tạo quỹ đầu tiên"; "Chuyến đi, đội bóng, gia đình hay lớp học. Cả nhóm cùng biết tiền đi đâu."
-Số dư và nút "Tạo quỹ" do Q-01 thêm.
+Đầu màn cam có hình đồng xu: "Xin chào," và tên (bấm mở Cá nhân), "Tổng số dư", "0 đ", nhãn "Chưa có quỹ nào". Thân trắng: ba thẻ hình; "Tạo quỹ đầu tiên"; "Chuyến đi, đội bóng, gia đình hay lớp học. Cả nhóm cùng biết tiền đi đâu."
+Nút "Tạo quỹ" và mục "Thông báo" ở thanh tab tạm mở bảng "Tính năng đang phát triển" (`showComingSoon`). Q-01, Q-02 thay số dư và cho nút mở màn tạo quỹ.
+
+**Báo tài khoản mới** (FR-010, US2.4): khi `login/*` trả `isNewAccount = true`, đầu màn hiện khối thông báo (không phải khối lỗi,
+`accessibilityRole="alert"`) có nút đóng:
+
+- "Đã tạo tài khoản mới bằng {Google/Apple}"
+- "Nếu bạn từng dùng Sổ Quỹ bằng cách khác, hãy đăng xuất rồi chọn lại cách cũ để thấy các quỹ của mình."
+
+Chỉ hiện một lần cho lần đăng nhập đó, giữ trong bộ nhớ, không persist. Mở lại app thì không hiện.
 
 ## `(tabs)/profile` — "Trang tài khoản", "Xác nhận đăng xuất"
 
 - Tiêu đề "Cá nhân", ảnh hoặc chữ cái đầu, tên, email, nhãn cách đăng nhập nếu có `loginProviders`.
-- Bỏ dòng mật khẩu. Giữ thông tin chung, ngôn ngữ, điều khoản, xóa tài khoản (hành vi xóa do TK-05 đổi).
+- Nhóm "Tài khoản": Hồ sơ cá nhân, Tài khoản ngân hàng nhận tiền (*), Điều khoản sử dụng, Chính sách quyền riêng tư.
+- Nhóm "Cài đặt và trợ giúp": Ngôn ngữ, Cài đặt thông báo (*), Khóa ứng dụng (*), Hướng dẫn người mới (*), Góp ý và báo lỗi (*).
+- Cuối màn: Đăng xuất, rồi Xóa tài khoản (hành vi xóa do TK-05 đổi). (*) chưa làm, bấm vào mở "Tính năng đang phát triển".
 - Dòng "Đăng xuất", phụ "Chỉ trên máy này" → bảng trượt "Đăng xuất khỏi máy này?" / "Các quỹ của bạn vẫn còn nguyên. Những máy khác không
   bị đăng xuất." / "Đăng xuất" (mực) / "Ở lại".
 

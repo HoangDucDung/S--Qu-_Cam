@@ -53,7 +53,7 @@ export function SettingsRow({ icon, label, onPress, testID, badgeCount = 0, valu
         <Ionicons
           name={icon}
           size={grouped ? 22 : Spacing.profileIconSize}
-          color={danger ? colors.error : colors.brand.link}
+          color={danger ? colors.error : grouped ? colors.brand.textOnDark : colors.brand.link}
         />
       </View>
       <View style={styles.texts}>
@@ -76,7 +76,7 @@ export function SettingsRow({ icon, label, onPress, testID, badgeCount = 0, valu
       {busy ? (
         <ActivityIndicator color={danger ? colors.error : colors.brand.link} />
       ) : grouped ? (
-        <Ionicons name="chevron-forward" size={18} color={colors.brand.textOnDarkMuted} />
+        <Ionicons name="chevron-forward" size={20} color={danger ? colors.error : colors.brand.textOnDark} />
       ) : null}
     </Pressable>
   );
@@ -99,10 +99,9 @@ const useStyles = makeStyles((c) => ({
   groupedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing[3],
+    gap: 14,
     minHeight: 68,
-    paddingVertical: Spacing[2],
-    paddingHorizontal: Spacing[3],
+    paddingVertical: 10,
   },
   iconBox: {
     width: 46,
@@ -142,7 +141,7 @@ const useStyles = makeStyles((c) => ({
   },
   value: {
     color: c.brand.textOnDarkMuted,
-    fontFamily: 'BeVietnamPro_700Bold',
+    fontFamily: 'BeVietnamPro_400Regular',
     fontSize: Typography.size.sm,
   },
   labelDanger: {
@@ -150,7 +149,7 @@ const useStyles = makeStyles((c) => ({
   },
   label: {
     color: c.brand.textOnDark,
-    fontFamily: 'BeVietnamPro_700Bold',
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.profileBody,
     lineHeight: Typography.lineHeight.profileBody,
   },

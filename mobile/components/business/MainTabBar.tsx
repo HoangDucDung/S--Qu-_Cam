@@ -2,6 +2,7 @@ import React, { type ComponentProps } from 'react';
 import type { Tabs } from 'expo-router';
 
 import { FloatingTabBar, type FloatingTabItem } from '@/components/business/FloatingTabBar';
+import { showComingSoon } from '@/lib/feedback';
 import { t, useLanguage } from '@/lib/i18n';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -11,6 +12,9 @@ export const MAIN_TABS: { name: string; label: string; icon: FloatingTabItem['ic
   { name: 'index', get label() { return t('Quỹ'); }, icon: 'wallet-outline', iconFocused: 'wallet' },
   { name: 'profile', get label() { return t('Cá nhân'); }, icon: 'person-outline', iconFocused: 'person' },
 ];
+
+/** Vị trí mục "Thông báo" (TB-03 chưa làm: bấm vào chỉ báo đang phát triển, không có màn riêng) */
+const NOTIFICATIONS_INDEX = 1;
 
 /**
  * Thanh tab chính. Thêm tab → thêm dòng vào `MAIN_TABS` + `<Tabs.Screen>` ở `app/(tabs)/_layout.tsx`.
@@ -38,6 +42,16 @@ export function MainTabBar({ state, emitter, navigateToTab }: TabBarProps) {
         },
       },
     ];
+  });
+
+  items.splice(NOTIFICATIONS_INDEX, 0, {
+    key: 'notifications',
+    label: t('Thông báo'),
+    icon: 'notifications-outline',
+    iconFocused: 'notifications',
+    focused: false,
+    testID: 'tab-notifications',
+    onPress: () => showComingSoon(t('Thông báo giao dịch')),
   });
 
   return <FloatingTabBar items={items} />;

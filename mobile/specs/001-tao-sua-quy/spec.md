@@ -12,6 +12,10 @@
 
 **Cập nhật 2027-01-01 (lần 4)**: Tách phần chung của cả app và phần riêng của từng quỹ để không lẫn giữa các quỹ (FR-026 đến FR-029).
 
+**Cập nhật 2027-01-01 (lần 5)**: Theo góp ý của Vân, bản này chỉ làm tạo và sửa quỹ. Các chức năng khác chỉ có khung, bấm vào thì báo đang phát triển (FR-032). Nút sửa quỹ nằm ngay trên thẻ quỹ (FR-033). FR-027 đến FR-029 để dành cho khi làm các chức năng đó.
+
+**Cập nhật 2027-01-01 (lần 6)**: Theo yêu cầu của Vân, bấm vào một quỹ thì mở trang chi tiết của quỹ đó. Các chức năng trong trang chỉ có khung, bấm vào thì báo đang phát triển (FR-032, FR-034). Áp dụng lại thanh điều hướng của quỹ ở FR-027.
+
 ## Clarifications
 
 ### Session 2027-01-01
@@ -35,7 +39,7 @@ Một người muốn lập quỹ chung cho nhóm. Họ đặt tên, chọn lo�
 1. **Given** người dùng đã đăng nhập, **When** họ nhập tên "Đà Lạt tháng 3", chọn loại Du lịch và bấm tạo, **Then** quỹ được tạo với số dư 0 đồng và họ là chủ quỹ, đồng thời là người giữ tiền.
 2. **Given** người dùng đang tạo quỹ, **When** họ bỏ trống ảnh và mô tả, **Then** quỹ vẫn được tạo và dùng biểu tượng của loại quỹ thay cho ảnh.
 3. **Given** người dùng chưa nhập tên, **When** họ bấm tạo, **Then** quỹ không được tạo và ô tên được chỉ rõ là còn thiếu. Loại quỹ luôn có sẵn một lựa chọn nên không bao giờ thiếu.
-4. **Given** quỹ vừa được tạo, **When** màn hình tiếp theo mở ra, **Then** đó là bước mời thành viên, có nút bỏ qua để về trang tổng quan quỹ.
+4. **Given** quỹ vừa được tạo, **When** màn hình tiếp theo mở ra, **Then** đó là bước mời thành viên, có nút vào trang chi tiết của quỹ vừa tạo.
 
 ---
 
@@ -136,14 +140,23 @@ Chủ quỹ xóa một quỹ vừa tạo nhầm khi chưa ai khác tham gia và 
 - **FR-030**: Khi khoản thu do thành viên ghi có hiệu lực, số dư MUST tăng đúng số tiền đó. Khi khoản chi do thành viên ghi có hiệu lực, hệ thống MUST ghi quỹ nợ người đó đúng số tiền đã chi và giữ nguyên số dư. Số dư chỉ giảm khi quỹ trả lại tiền (CHI-04).
 - **FR-024**: Khoản do chủ quỹ ghi MUST được tính vào số dư ngay ở cả hai lựa chọn. Cả nhóm vẫn thấy ai ghi và ghi lúc nào.
 
+**Khung các chức năng khác**
+
+- **FR-032**: Khi bấm vào mục Thông báo, một chức năng chưa làm trong trang chi tiết quỹ, các cách mời thành viên hoặc mục chưa làm trong Cá nhân, hệ thống MUST hiện "Tính năng đang phát triển" kèm tên tính năng, và MUST NOT mở màn hình riêng của chức năng đó.
+- **FR-033**: Mỗi quỹ mà người dùng là chủ quỹ MUST có nút sửa ngay trên thẻ quỹ ở danh sách. Thành viên không thấy nút này. Trang chi tiết quỹ cũng MUST có nút sửa với cùng điều kiện. Sau khi lưu hoặc thoát, hệ thống đưa người dùng về đúng nơi đã bấm sửa.
+- **FR-034**: Khi bấm vào một quỹ, hệ thống MUST mở trang chi tiết của quỹ đó, gồm tên, loại, ảnh hoặc biểu tượng, mô tả, số người, số dư, tổng thu, tổng chi và tối đa 3 giao dịch gần nhất. Quỹ chưa có giao dịch thì nói rõ là chưa có. Trang có khung cho Ghi thu, Ghi chi, Chờ duyệt, Mời (chỉ chủ quỹ thấy), danh sách thành viên, đợt thu, mã QR, lời nhắc, nhật ký, link xem và quyết toán.
+
 **Điều hướng: việc của quỹ nào nằm trong quỹ đó**
+
+FR-028 và FR-029 chưa áp dụng ở bản này, chỉ áp dụng khi làm các chức năng tương ứng. Ở FR-027, thanh của quỹ đã có đủ năm mục, nhưng bấm Giao dịch, Đóng tiền, Báo cáo hoặc Thêm thì báo đang phát triển.
+
 
 - **FR-026**: Thanh điều hướng chung của app MUST chỉ có ba mục: Quỹ, Thông báo, Cá nhân. Giao dịch, đóng tiền và báo cáo MUST NOT nằm ở thanh này.
 - **FR-027**: Khi mở một quỹ, thanh điều hướng MUST đổi thành thanh của riêng quỹ đó, gồm năm mục: Tổng quan, Giao dịch, Đóng tiền, Báo cáo, Thêm. Mỗi mục chỉ hiện dữ liệu của quỹ đang mở, và tên cùng màu của quỹ MUST luôn có ở đầu màn hình.
 - **FR-028**: Thông báo MUST gom việc cần xử lý ở mọi quỹ. Mỗi dòng MUST ghi tên quỹ và mở đúng chỗ trong quỹ đó khi bấm.
 - **FR-029**: Nhắc đóng tiền MUST thực hiện trong mục Đóng tiền của một quỹ, và chỉ gửi cho người chưa đóng của quỹ đó.
 
-Sửa quỹ và nhật ký chỉnh sửa nằm trong mục Thêm của quỹ. Hồ sơ, đăng xuất và xóa tài khoản nằm trong Cá nhân. Nội dung bên trong của từng mục thuộc đặc tả của tính năng tương ứng (SO-01, THU-02, TB-01, BC-01, TB-03).
+Nhật ký chỉnh sửa sẽ nằm trong mục Thêm của quỹ khi làm MB-02. Hồ sơ, đăng xuất và xóa tài khoản nằm trong Cá nhân. Nội dung bên trong của từng mục thuộc đặc tả của tính năng tương ứng (SO-01, THU-02, TB-01, BC-01, TB-03).
 
 **Sửa và xóa quỹ**
 
@@ -209,5 +222,5 @@ Danh sách này chỉ dùng ở màn hình ghi khoản chi (CHI-01), không hi�
 - Ảnh quỹ là ảnh thông dụng, tối đa 10 MB.
 - Tên loại tự đặt chỉ dùng cho quỹ đó, không lưu thành mẫu chung.
 - Bản đầu tiên mỗi quỹ có một chủ quỹ.
-- Ngoài phạm vi: màn hình ghi khoản chi (CHI-01), màn hình duyệt (MB-04), ứng trước (CHI-04), gửi lời mời (TV-01), đổi vai trò (TV-04), tự tạo và sửa hạng mục chi (CHI-03), số dư ban đầu (Q-04), mục tiêu quỹ (Q-05), đóng quỹ (Q-06), sao chép quỹ (Q-07), và các phần còn lại của mẫu quỹ (MAU-01 đến MAU-04).
+- Ngoài phạm vi: nội dung trang tổng quan quỹ (Q-03) ngoài FR-034, thông báo (TB-03), báo cáo (BC-01), màn hình xem nhật ký (MB-02), màn hình ghi khoản chi (CHI-01), màn hình duyệt (MB-04), ứng trước (CHI-04), gửi lời mời (TV-01), đổi vai trò (TV-04), tự tạo và sửa hạng mục chi (CHI-03), số dư ban đầu (Q-04), mục tiêu quỹ (Q-05), đóng quỹ (Q-06), sao chép quỹ (Q-07), và các phần còn lại của mẫu quỹ (MAU-01 đến MAU-04).
 - Phụ thuộc: đăng nhập (TK-01), duyệt thu chi (MB-04), mời thành viên (TV-01), hạng mục chi (CHI-03), nhật ký chỉnh sửa (MB-02).

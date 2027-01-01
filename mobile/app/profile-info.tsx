@@ -22,7 +22,7 @@ import { t } from '@/lib/i18n';
 import type { UpdateProfileInfoInput } from '@/types/business/UpdateProfileInfoInput';
 
 /**
- * Hồ sơ → Cài đặt → "Thông tin chung": Email (đầu tiên, KHOÁ — lấy từ Google / Apple, không đổi ở app) +
+ * Cá nhân → "Hồ sơ cá nhân": Email (đầu tiên, KHOÁ — lấy từ Google / Apple, không đổi ở app) +
  * Họ và tên (một ô) + Số điện thoại — bấm thẻ nào mở popup sửa
  * RIÊNG trường đó. Không còn Địa chỉ (Trang chủ lấy theo vị trí thực), Giới tính, Ngày sinh (DB không có cột).
  */
@@ -51,7 +51,7 @@ export default function ProfileInfoScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScreenBackground />
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: bodyPaddingTop }]} showsVerticalScrollIndicator={false}>
-        <ProfileHeader title={t('Thông tin chung')} onBack={() => router.back()} />
+        <ProfileHeader title={t('Hồ sơ cá nhân')} onBack={() => router.back()} />
 
         {profile.isError ? <ErrorBanner message={ErrorMessage.profile.loadFailed} /> : null}
 

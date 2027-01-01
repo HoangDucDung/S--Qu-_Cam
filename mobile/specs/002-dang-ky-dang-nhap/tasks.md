@@ -178,6 +178,34 @@
 
 ---
 
+## Phase 8: Bỏ bước xác nhận (spec cập nhật 2027-01-01, lần 2)
+
+**Goal**: Xác nhận ở Google / Apple là vào thẳng danh sách quỹ. Đồng ý điều khoản bằng dòng chữ có hai link ở màn đăng nhập. Tài khoản mới được báo ở trang chủ.
+
+**Independent Test**: Với tài khoản Google và Apple mới, bấm nút là vào danh sách quỹ trống kèm khối "tài khoản mới"; không có màn xác nhận và không có lời gọi `register/*`.
+
+**Thay cho**: T020 (`confirmAccountForm`), T021, T027 (`pendingSignUpStore`), T026 (`confirmAccountForm`), T030, T035, T038, phần `register/*` của T018, T028, T029 và phần màn xác nhận của T023, T039. Các việc này đã làm; mã của chúng bị gỡ ở T070.
+
+### Test (viết trước)
+
+- [x] T066 [US1] Sửa `testing/flow/fakeBackend.ts`: `login/*` tạo tài khoản khi chưa có và trả `isNewAccount`, `login/apple` nhận `fullName` (thiếu → "Thành viên mới"); gỡ route `register/*`, cách ép 3131 ở đăng nhập; giữ 1002, 1024, 1025 và mất mạng. Gỡ khai báo `auth/confirm-account` ở `testing/flow/renderApp.tsx`
+- [x] T067 [US1] Viết lại `__tests__/flows/signUp.flow.test.tsx` theo kịch bản 1, 2, 4, 5, 6, 7, 15, 16 của `quickstart.md`; sửa `__tests__/flows/signIn.flow.test.tsx`: người cũ không thấy khối tài khoản mới, Apple ẩn email tạo tài khoản mới và có khối báo
+- [x] T068 [P] [US1] Viết `__tests__/store/newAccountNoticeStore.test.ts` (đặt, đóng, đăng xuất xóa, không ghi AsyncStorage) và `__tests__/components/auths/LegalAgreementText.test.tsx` (hai link mở đúng văn bản, `accessibilityRole="link"`, có bản tiếng Anh)
+
+### Thực hiện
+
+- [x] T069 [US1] Sửa `types/auths/AuthResponse.ts` theo `data-model.md` `AuthResponse.isNewAccount` (bỏ `requiresRegistration`, `legalVersion`); `loginWithApple` trong `lib/api/auths/auth.ts` gửi `fullName` khi có; xóa `registerWithGoogle`, `registerWithApple`; luôn lưu token; bỏ `register/*` khỏi `PUBLIC_AUTH_ENDPOINTS` trong `lib/apiClient.ts` và sửa `__tests__/lib/apiClientSession.test.ts`
+- [x] T070 [US1] Xóa `app/auth/confirm-account.tsx` cùng khai báo trong `app/_layout.tsx`, `hooks/auths/useConfirmAccount.ts`, `store/auths/pendingSignUpStore.ts`, `lib/format/confirmAccountForm.ts` và test đi kèm; gỡ chuỗi thừa ở `constants/errorMessage.ts`, `lib/i18n/en.ts`. Xóa `components/ui/Checkbox.tsx` và `LEGAL_VERSION` nếu `git grep` không còn nơi dùng
+- [x] T071 [US1] Tạo `store/auths/newAccountNoticeStore.ts` theo `data-model.md` `NewAccountNotice.provider`; sửa `hooks/auths/useSocialSignIn.ts` và `hooks/auths/useAppleReturn.ts`: thành công luôn `enterApp()`, `isNewAccount` thì đặt cờ; `hooks/auths/useLogout.ts`, `useForceLogout.ts` xóa cờ
+- [x] T072 [P] [US1] Tạo `components/auths/LegalAgreementText.tsx` theo mục `auth/login` của `contracts/ui-screens.md`, mở `LegalDocumentSheet`; gắn vào `app/auth/login.tsx`; bỏ giá trị `expired` của tham số `notice`; thêm chuỗi vào `lib/i18n/en.ts`
+- [x] T073 [P] [US1] Tạo `components/auths/NewAccountNotice.tsx` theo mục `(tabs)/index` của `contracts/ui-screens.md` và gắn vào `app/(tabs)/index.tsx`; thêm chuỗi vào `lib/i18n/en.ts`; cập nhật `__tests__/flows/home.flow.test.tsx`
+- [x] T074 Cập nhật `CLAUDE.md` (mục "Đăng nhập") và `testing/flow/README.md` theo luồng một bước
+- [x] T075 Chạy `npx tsc --noEmit`, `npm test` và lệnh `git grep` ở "Kiểm tự động" của `quickstart.md`; ghi kết quả vào mục "Kết quả"
+
+**Checkpoint**: không còn màn xác nhận; `tsc` sạch, test pass. Phát hành cùng Phase 8 của `backend/SoQuyBackend/specs/002-dang-ky-dang-nhap/tasks.md`.
+
+---
+
 ## Dependencies
 
 - **Pha 1 → Pha 2 → các story.** Trong Pha 2: T004, T005 trước T006–T014; T015 trước T016.
@@ -186,6 +214,7 @@
 - **US4**: cần T042 và T054 (cùng sửa `profile.tsx`, `UserProfile.ts`).
 - **US3**: chờ Q-01 và TV-01.
 - **T047, T065** cần cấu hình thật: Google client ID, Apple Services ID, tên miền HTTPS, điện thoại thật.
+- **Phase 8**: T066 → T067, T068 → T069 → T070 → T071 → T072, T073 → T074 → T075. T072 và T073 khác tệp nên làm song song.
 
 ```text
 Pha 1 → Pha 2 → US1 (T018–T043, MVP) ─┬─► US1 Apple Android (T044–T047) ─┐
@@ -216,3 +245,14 @@ T001 (trước khi sửa): `tsc` sạch; jest 71 bộ, 653 test, pass hết.
 ## Kết quả
 
 T064: `tsc` sạch; jest 68 bộ, 478 test, pass hết; tìm mã mật khẩu cũ không ra kết quả; bundle Android (`expo export`) dựng được. Chưa chạy trên máy thật (T047, T065).
+
+T075 (Phase 8, 2027-01-01): `tsc` sạch; jest 67 bộ, 468 test, pass hết (`test:flows` 8 bộ, 79 test); lệnh `git grep` tìm mã cũ không ra kết quả. Chưa chạy trên máy thật.
+
+## Phase 9: Convergence
+
+- [X] T076 [US1] Sửa `hooks/auths/useAppleReturn.ts` để lỗi của `login/apple` trên Android hiện đúng câu theo bảng "Xử lý lỗi" của `contracts/auth-client.md` (mất mạng, 503 / 1025, 401 / 1002, lỗi khác) thay vì gộp hết thành `apple-failed`; thêm giá trị `notice` tương ứng vào `lib/auth/signInNavigation.ts`, `app/auth/login.tsx` và danh sách ở `contracts/ui-screens.md`, không đưa câu chữ hay token vào tham số; thêm ca mất mạng, 1025, 1002 vào `__tests__/flows/appleAndroid.flow.test.tsx` per Edge Case "Mất mạng hoặc Google, Apple đang gặp sự cố" (partial)
+- [X] T077 [P] [US1] Sửa hai link trong `components/auths/LegalAgreementText.tsx` theo mục `auth/login` của `contracts/ui-screens.md`: màu `brand.link`, vùng chạm ≥ 44 (chữ lồng trong `Text` không nhận `hitSlop`), bỏ chú thích sai về tương phản; cập nhật `__tests__/components/auths/LegalAgreementText.test.tsx` per FR-006 (partial)
+
+T076, T077 (Phase 9, 2027-01-01): `tsc` sạch; jest 67 bộ, 477 test, pass hết. Chưa chạy trên máy thật.
+
+- [X] T078 [US1] Đối chiếu app với đặc tả API thật (`/swagger/v1/swagger.json` của Auth): cắt `fullName` của Apple còn 200 ký tự, chịu được `fullName` / `email` / `roles` là `null` trong `lib/api/auths/auth.ts`, thêm mã 1015 vào `constants/errorCode.ts`; test `__tests__/lib/api/auth.test.ts`. `tsc` sạch; jest 68 bộ, 480 test, pass hết

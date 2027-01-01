@@ -10,3 +10,5 @@ export * as authService from './auths/auth';
 
 export * from './business/business';
 export * as businessService from './business/business';
+
+export * from './business/funds';

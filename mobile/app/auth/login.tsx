@@ -3,6 +3,8 @@ import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DemoSignInButton } from '@/components/auths/DemoSignInButton';
+import { LegalAgreementText } from '@/components/auths/LegalAgreementText';
 import { ProviderButton } from '@/components/auths/ProviderButton';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { FundCardsArt } from '@/components/ui/FundCardsArt';
@@ -21,15 +23,24 @@ const PROVIDERS: readonly AuthProvider[] = ['google', 'apple'];
 const SHEET_OVERLAP = 30;
 
 function noticeMessage(notice: SignInNotice): string {
+  const forApple = (template: string) => formatMessage(template, { provider: PROVIDER_NAMES.apple });
   switch (notice) {
-    case 'expired':
-      return ErrorMessage.signIn.expired;
     case 'suspended':
       return ErrorMessage.auth.accountSuspended;
     case 'apple-failed':
-      return formatMessage(ErrorMessage.signIn.failed, { provider: PROVIDER_NAMES.apple });
+      return forApple(ErrorMessage.signIn.failed);
     case 'apple-retry':
       return ErrorMessage.signIn.appleRetry;
+    case 'apple-network':
+      return ErrorMessage.signIn.network;
+    case 'apple-unavailable':
+      return forApple(ErrorMessage.signIn.providerUnavailable);
+    case 'apple-invalid':
+      return forApple(ErrorMessage.signIn.invalidToken);
+    case 'register-failed':
+      return ErrorMessage.auth.registrationFailed;
+    case 'server-error':
+      return ErrorMessage.system.server;
   }
 }
 
@@ -42,6 +53,7 @@ export default function LoginScreen() {
   const { signIn, pendingProvider, error } = useSocialSignIn();
 
   const notice = parseSignInNotice(params.notice);
+  const isNetworkError = error ? error.isNetwork : notice === 'apple-network';
   const message = error?.message ?? (notice && !pendingProvider ? noticeMessage(notice) : '');
 
   const handlePress = (provider: AuthProvider) => {
@@ -68,7 +80,7 @@ export default function LoginScreen() {
         <ErrorBanner
           title={ErrorMessage.signIn.titleFailed}
           message={message}
-          icon={error?.isNetwork ? 'cloud-offline-outline' : undefined}
+          icon={isNetworkError ? 'cloud-offline-outline' : undefined}
         />
         <View style={styles.buttons}>
           {PROVIDERS.map((provider) => (
@@ -80,12 +92,14 @@ export default function LoginScreen() {
               disabled={pendingProvider !== null}
             />
           ))}
+          {__DEV__ ? <DemoSignInButton disabled={pendingProvider !== null} /> : null}
         </View>
-        <Text style={styles.caption} accessibilityLiveRegion="polite">
-          {pendingProvider
-            ? t('Đang đăng nhập')
-            : t('Không cần đặt mật khẩu. Người mới và người cũ dùng chung hai nút này.')}
-        </Text>
+        {pendingProvider ? (
+          <Text style={styles.caption} accessibilityLiveRegion="polite">
+            {t('Đang đăng nhập')}
+          </Text>
+        ) : null}
+        <LegalAgreementText />
       </View>
     </ScrollView>
   );
@@ -117,7 +131,7 @@ const useStyles = makeStyles((c) => ({
   },
   subtitle: {
     maxWidth: 290,
-    marginTop: Spacing[3],
+    marginTop: Spacing[2],
     color: c.brand.onPrimary,
     fontFamily: 'BeVietnamPro_400Regular',
     fontSize: Typography.size.base,

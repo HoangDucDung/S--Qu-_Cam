@@ -21,6 +21,8 @@ export const BUSINESS_BASE = SERVICE_URLS.business;
 
 /** Phiên bản điều khoản hiện hành lúc đầu của máy chủ giả */
 export const LEGAL_VERSION = '2027-01-01';
+/** Tên tạm máy chủ đặt khi Google / Apple không có tên (`UserFieldConstants.DefaultFullName`) */
+export const DEFAULT_FULL_NAME = 'Thành viên mới';
 /** Token Google / Apple có sẵn trong `identities` (fake không kiểm chữ ký, nonce — máy chủ thật kiểm) */
 export const VALID_GOOGLE_TOKEN = 'google-id-token-ok';
 export const VALID_APPLE_TOKEN = 'apple-identity-token-ok';
@@ -48,6 +50,24 @@ export interface FakeUser {
   phoneNumber?: string | null;
   /** Phiên bản điều khoản đã đồng ý; null = chưa. User dựng sẵn mặc định ĐÃ đồng ý để test cũ không đổi */
   legalAcceptedVersion?: string | null;
+}
+
+/** Quỹ ở máy chủ giả. `type`: 1 Du lịch … 5 Khác */
+export interface FakeFund {
+  id: string;
+  requestId: string;
+  ownerId: string;
+  /** Người có tài khoản trong quỹ, gồm cả chủ quỹ */
+  memberIds: string[];
+  name: string;
+  type: number;
+  customTypeName: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  requiresApproval: boolean;
+  totalIncome: number;
+  totalExpense: number;
+  hasTransactions: boolean;
 }
 
 export interface RecordedRequest {
@@ -144,6 +164,8 @@ export class FakeBackend {
   appleLinked = false;
   appleRevocationRequired = false;
   users = new Map<string, FakeUser>();
+  /** Mới tham gia trước */
+  funds: FakeFund[] = [];
   /** Phiên bản điều khoản hiện hành của máy chủ giả — test đổi để mô phỏng cập nhật văn bản */
   legalVersion = LEGAL_VERSION;
   /** accessToken → userId */
@@ -184,6 +206,29 @@ export class FakeBackend {
     // Tài khoản Apple không có email → khoá bằng id
     this.users.set(user.email.toLowerCase() || id, user);
     return user;
+  }
+
+  /** Quỹ dựng sẵn; `owner` mặc định là user đầu tiên */
+  addFund(partial: Partial<FakeFund> & { name: string }): FakeFund {
+    const ownerId = partial.ownerId ?? [...this.users.values()][0].id;
+    const id = partial.id ?? `fund-${this.funds.length + 1}`;
+    const fund: FakeFund = {
+      requestId: `req-${id}`,
+      memberIds: [ownerId],
+      type: 1,
+      customTypeName: null,
+      description: null,
+      imageUrl: null,
+      requiresApproval: true,
+      totalIncome: 0,
+      totalExpense: 0,
+      hasTransactions: false,
+      ...partial,
+      id,
+      ownerId,
+    };
+    this.funds.unshift(fund);
+    return fund;
   }
 
   /** Cấp sẵn token cho user — mô phỏng phiên đã đăng nhập từ trước */
@@ -326,55 +371,68 @@ export class FakeBackend {
     return sameEmail;
   }
 
-  private signedIn(user: FakeUser) {
+  private signedIn(user: FakeUser, isNewAccount: boolean) {
     return ok({
       ...this.createTokens(user),
       userId: user.id,
       fullName: user.fullName,
       email: user.email,
-      requiresRegistration: false,
-      legalVersion: null,
+      isNewAccount,
       roles: ['User'],
     });
   }
 
-  /** `login/*`: có tài khoản → token; chưa có → `requiresRegistration`, KHÔNG tạo gì */
-  private loginWithToken(token: string | undefined): FakeResponseInit {
+  /**
+   * `login/*`, như AuthService: có tài khoản → token; chưa có → tạo ngay (tên Google, hoặc `fullName` app gửi với Apple;
+   * trống → "Thành viên mới"; ghi điều khoản hiện hành) rồi token, `isNewAccount = true`. Không ghi đè tên tài khoản đã có.
+   */
+  private loginWithToken(token: string | undefined, appleFullName?: string): FakeResponseInit {
     const identity = this.identities.get(token ?? '');
     if (!identity) return fail(401, ErrorCode.auth.invalidToken, 'bad token');
     const user = this.findByIdentity(identity);
-    if (user) return this.signedIn(user);
-    return ok({
-      accessToken: '',
-      refreshToken: '',
-      userId: '',
-      fullName: identity.name,
-      email: identity.email,
-      requiresRegistration: true,
-      legalVersion: this.legalVersion,
-      roles: [],
-    });
-  }
-
-  /** `register/*`: gửi lại cùng token → cùng tài khoản */
-  private registerWithToken(token: string | undefined, body: Record<string, string>): FakeResponseInit {
-    const fullName = (body.fullName ?? '').trim();
-    if (!fullName) return fail(400, ErrorCode.validation.fieldRequired, 'Họ và tên là bắt buộc.');
-    const identity = this.identities.get(token ?? '');
-    if (!identity) return fail(401, ErrorCode.auth.invalidToken, 'bad token');
-    const existing = this.findByIdentity(identity);
-    if (existing) return this.signedIn(existing);
-    if (body.acceptedLegalVersion !== this.legalVersion) {
-      return fail(409, ErrorCode.business.legalVersionOutdated, 'outdated');
-    }
+    if (user) return this.signedIn(user, false);
+    const name = (identity.provider === 'apple' ? appleFullName ?? '' : identity.name).trim().slice(0, 50).trim();
     return this.signedIn(
       this.addUser({
         email: identity.email,
-        fullName,
+        fullName: name || DEFAULT_FULL_NAME,
         logins: [`${identity.provider}:${identity.sub}`],
         legalAcceptedVersion: this.legalVersion,
-      })
+      }),
+      true
     );
+  }
+
+  private fundSummaryOf(fund: FakeFund, user: FakeUser) {
+    const { id, name, type, customTypeName, imageUrl, totalIncome, totalExpense, ownerId } = fund;
+    return { id, name, type, customTypeName, imageUrl, balance: totalIncome - totalExpense, isOwner: ownerId === user.id };
+  }
+
+  private fundDetailOf(fund: FakeFund, user: FakeUser) {
+    return {
+      ...this.fundSummaryOf(fund, user),
+      description: fund.description,
+      requiresApproval: fund.requiresApproval,
+      totalIncome: fund.totalIncome,
+      totalExpense: fund.totalExpense,
+      memberCount: fund.memberIds.length,
+      ownerName: [...this.users.values()].find((u) => u.id === fund.ownerId)?.fullName ?? null,
+      isTypeLocked: fund.hasTransactions,
+      deleteBlockReason: fund.hasTransactions ? 1 : fund.memberIds.length > 1 ? 2 : 0,
+      createdAt: '2027-01-02T00:00:00Z',
+    };
+  }
+
+  /** Tìm quỹ của người gọi; `ownerOnly` → thành viên thường bị 403. Trả quỹ, hoặc phản hồi lỗi */
+  private withFund(
+    { match, user }: HandlerContext,
+    ownerOnly: boolean,
+    run: (fund: FakeFund) => FakeResponseInit
+  ): FakeResponseInit {
+    const fund = this.funds.find((f) => f.id === match[1] && f.memberIds.includes(user!.id));
+    if (!fund) return fail(404, ErrorCode.business.fundNotFound, 'not found');
+    if (ownerOnly && fund.ownerId !== user!.id) return fail(403, ErrorCode.business.fundOwnerRequired, 'owner only');
+    return run(fund);
   }
 
   private registerRoutes() {
@@ -387,14 +445,9 @@ export class FakeBackend {
 
     // ── Auth API ───────────────────────────────────────────────────────────
     add('POST', /^\/auth\/login\/google$/, ({ body }) => this.loginWithToken((body as Record<string, string>).token), false);
-    add('POST', /^\/auth\/login\/apple$/, ({ body }) => this.loginWithToken((body as Record<string, string>).identityToken), false);
-    add('POST', /^\/auth\/register\/google$/, ({ body }) => {
-      const input = body as Record<string, string>;
-      return this.registerWithToken(input.token, input);
-    }, false);
-    add('POST', /^\/auth\/register\/apple$/, ({ body }) => {
-      const input = body as Record<string, string>;
-      return this.registerWithToken(input.identityToken, input);
+    add('POST', /^\/auth\/login\/apple$/, ({ body }) => {
+      const input = body as Record<string, string | undefined>;
+      return this.loginWithToken(input.identityToken, input.fullName);
     }, false);
 
     add(
@@ -458,6 +511,49 @@ export class FakeBackend {
       user!.legalAcceptedVersion = version;
       return ok(this.profileOf(user!));
     });
+
+    // ── Business API: quỹ (theo mô tả Swagger của /api/Funds) ────────────────
+    type FundBody = Pick<FakeFund, 'requestId' | 'name' | 'type' | 'customTypeName' | 'description' | 'requiresApproval'>;
+    add('GET', /^\/Funds$/, ({ user }) =>
+      ok(this.funds.filter((f) => f.memberIds.includes(user!.id)).map((f) => this.fundSummaryOf(f, user!)))
+    );
+    add('POST', /^\/Funds$/, ({ user, body }) => {
+      const input = body as FundBody;
+      const existing = this.funds.find((f) => f.requestId === input.requestId);
+      if (existing) return ok(this.fundDetailOf(existing, user!));
+      return ok(this.fundDetailOf(this.addFund({ ...input, ownerId: user!.id }), user!), 201);
+    });
+    add('GET', /^\/Funds\/([^/]+)$/, (ctx) => this.withFund(ctx, false, (fund) => ok(this.fundDetailOf(fund, ctx.user!))));
+    add('PUT', /^\/Funds\/([^/]+)$/, (ctx) =>
+      this.withFund(ctx, true, (fund) => {
+        const { name, type, customTypeName, description, requiresApproval } = ctx.body as FundBody;
+        if (fund.hasTransactions && (type !== fund.type || customTypeName !== fund.customTypeName)) {
+          return fail(409, ErrorCode.business.fundTypeLocked, 'type locked');
+        }
+        Object.assign(fund, { name, type, customTypeName, description, requiresApproval });
+        return ok(this.fundDetailOf(fund, ctx.user!));
+      })
+    );
+    add('DELETE', /^\/Funds\/([^/]+)$/, (ctx) =>
+      this.withFund(ctx, true, (fund) => {
+        if (fund.hasTransactions) return fail(409, ErrorCode.business.fundHasTransactions, 'has transactions');
+        if (fund.memberIds.length > 1) return fail(409, ErrorCode.business.fundHasOtherMembers, 'has members');
+        this.funds = this.funds.filter((f) => f !== fund);
+        return noContent();
+      })
+    );
+    add('PUT', /^\/Funds\/([^/]+)\/image$/, (ctx) =>
+      this.withFund(ctx, true, (fund) => {
+        fund.imageUrl = `/media/funds/${fund.id}/${Date.now()}.jpg`;
+        return ok(this.fundDetailOf(fund, ctx.user!));
+      })
+    );
+    add('DELETE', /^\/Funds\/([^/]+)\/image$/, (ctx) =>
+      this.withFund(ctx, true, (fund) => {
+        fund.imageUrl = null;
+        return ok(this.fundDetailOf(fund, ctx.user!));
+      })
+    );
 
     // Đổi ảnh đại diện — bám UserService.UpdateAvatarAsync: lưu vào avatars/<userId>/, trả đường dẫn tương đối
     add('PUT', /^\/User\/avatar$/, ({ user }) => {

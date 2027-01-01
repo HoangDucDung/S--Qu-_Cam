@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 
 import { registerForceLogoutHandler } from '@/lib/apiClient';
 import { useAuthStore } from '@/store/auths/authStore';
+import { useNewAccountNoticeStore } from '@/store/auths/newAccountNoticeStore';
 import { t } from '@/lib/i18n';
 
 /**
@@ -25,6 +26,7 @@ export function useForceLogout(): void {
   useEffect(() => {
     registerForceLogoutHandler(() => {
       clearAuth();
+      useNewAccountNoticeStore.getState().dismiss();
       const msg = t('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
       if (Platform.OS === 'android') {
         ToastAndroid.show(msg, ToastAndroid.LONG);

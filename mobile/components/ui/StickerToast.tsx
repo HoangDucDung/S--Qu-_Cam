@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Spacing, Typography } from '@/design/tokens';
-import { STICKER_BORDER, stickerShadow } from '@/theme/controls';
+import { Radius, Spacing, Typography } from '@/design/tokens';
+import { stickerShadow } from '@/theme/controls';
 import { makeStyles } from '@/theme/makeStyles';
 import { useTheme } from '@/theme/useTheme';
 import { t } from '@/lib/i18n';
@@ -16,7 +16,7 @@ interface StickerToastProps {
 }
 
 /**
- * Thông báo nổi (thẻ trắng, bóng mềm) trượt xuống từ trên — thay popup hệ thống.
+ * Thông báo nổi (thẻ màu mực, bóng mềm) trượt xuống từ trên — thay popup hệ thống.
  * Chạm để ẩn. Không chặn chạm phần còn lại của màn (chỉ chiếm đúng vùng thẻ).
  */
 export function StickerToast({ message, icon = 'checkmark', top, onDismiss }: StickerToastProps) {
@@ -44,9 +44,7 @@ export function StickerToast({ message, icon = 'checkmark', top, onDismiss }: St
         accessibilityLiveRegion="polite"
         testID="app-toast"
       >
-        <View style={styles.iconBox}>
-          <Ionicons name={icon} size={16} color={colors.brand.onAccent} />
-        </View>
+        <Ionicons name={icon} size={22} color={colors.brand.primary} />
         <Text style={styles.text} numberOfLines={3}>
           {message}
         </Text>
@@ -67,33 +65,20 @@ const useStyles = makeStyles((c) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing[3],
+    gap: 10,
     minHeight: 52,
     maxWidth: 420,
-    paddingVertical: Spacing[2],
-    paddingLeft: Spacing[2],
-    paddingRight: Spacing[4],
-    borderRadius: 18,
-    borderWidth: STICKER_BORDER,
-    borderColor: c.brand.line,
-    backgroundColor: c.brand.surface,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: Radius.xl,
+    backgroundColor: c.brand.ink,
     ...stickerShadow(c),
-  },
-  iconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    borderWidth: STICKER_BORDER,
-    borderColor: c.brand.line,
-    backgroundColor: c.brand.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   text: {
     flexShrink: 1,
-    color: c.brand.textOnDark,
+    color: c.brand.onInk,
     fontFamily: 'BeVietnamPro_600SemiBold',
-    fontSize: Typography.size.sm,
+    fontSize: Typography.size.icon,
     lineHeight: Typography.lineHeight.sm + 2,
   },
 }));

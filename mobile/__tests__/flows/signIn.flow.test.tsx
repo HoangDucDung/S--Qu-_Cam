@@ -46,7 +46,7 @@ describe('Mở app', () => {
     const tokens = await signedInAs(env.backend);
     env.backend.goOffline();
     renderApp('/');
-    expect(await screen.findByTestId('home-empty-state')).toBeTruthy();
+    expect(await screen.findByText(/Không tải được danh sách quỹ/, {}, { timeout: 5000 })).toBeTruthy();
     await flushTimers();
     expect(screen).toHavePathname('/');
     expect(await storedTokens()).toEqual(tokens);
@@ -62,7 +62,8 @@ describe('Người đã có tài khoản', () => {
 
     await waitForPath('/');
     expect(await screen.findByText('Trần Bình')).toBeTruthy();
-    expect(env.backend.callsTo('POST', /register/)).toHaveLength(0);
+    expect(env.backend.users.size).toBe(1);
+    expect(screen.queryByTestId('new-account-notice')).toBeNull();
     expect(router.canGoBack()).toBe(false);
     const { GoogleSignin } = jest.requireMock('@react-native-google-signin/google-signin');
     expect(GoogleSignin.signOut.mock.invocationCallOrder.at(-1)).toBeLessThan(GoogleSignin.signIn.mock.invocationCallOrder.at(-1));
@@ -93,19 +94,35 @@ describe('Người đã có tài khoản', () => {
     expect(user.logins).toEqual(['google:g-9', 'apple:a-9']);
   });
 
-  it('Apple ẩn email → sang bước xác nhận; quay lại rồi vào bằng Google được', async () => {
+  it('(US2.4) Apple ẩn email → tạo tài khoản mới, báo rõ là tài khoản mới bằng Apple', async () => {
     env.backend.addUser({ email: 'google.user@gmail.com', fullName: 'Trần Bình', logins: ['google:g-1'] });
     renderApp('/auth/login');
     appleAccountChosen();
     await tap('Apple');
-    await waitForPath('/auth/confirm-account');
-    fireEvent.press(screen.getByRole('button', { name: 'Chọn cách đăng nhập khác' }));
+
+    await waitForPath('/');
+    expect(env.backend.users.size).toBe(2);
+    expect(await screen.findByText('Đã tạo tài khoản mới bằng Apple')).toBeTruthy();
+    expect(screen.queryByText('Trần Bình')).toBeNull();
+  });
+
+  it('đăng nhập tài khoản cũ → không báo "tài khoản mới"; đăng xuất thì báo của lần trước biến mất', async () => {
+    env.backend.addUser({ email: 'google.user@gmail.com', fullName: 'Trần Bình', logins: ['google:g-1'] });
+    renderApp('/auth/login');
+    appleAccountChosen();
+    await tap('Apple');
+    expect(await screen.findByTestId('new-account-notice')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Chào Thành viên mới, mở hồ sơ'));
+    fireEvent.press(await screen.findByTestId('profile-logout'));
+    await pressConfirmButton('Đăng xuất');
     await waitForPath('/auth/login');
 
     googleAccountChosen();
     await tap('Google');
     await waitForPath('/');
-    expect(env.backend.users.size).toBe(1);
+    expect(await screen.findByText('Trần Bình')).toBeTruthy();
+    expect(screen.queryByTestId('new-account-notice')).toBeNull();
   });
 });
 
