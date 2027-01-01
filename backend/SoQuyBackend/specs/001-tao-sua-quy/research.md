@@ -130,6 +130,9 @@
 | FR-020 | Trả `type` của quỹ | Danh sách theo loại: CHI-01 |
 | FR-021 – FR-024, FR-030, FR-031 | Lưu và trả `requiresApproval`; quy tắc dùng chung ở [fund-domain.md](./contracts/fund-domain.md) | CHI-01, THU, MB-04, CHI-04, MB-02 |
 | FR-026 – FR-029 | Danh sách quỹ và chi tiết theo `fundId` | Điều hướng: mobile. Nội dung từng mục: SO-01, THU-02, TB-01, BC-01, TB-03 |
+| FR-032 | Không có | Mobile |
+| FR-033 | Trả `isOwner` ở danh sách và chi tiết | Nút sửa: mobile |
+| FR-034 | Chi tiết trả thông tin quỹ, số dư, số người; tổng thu và tổng chi là 0 | Trang chi tiết: mobile. Tổng thu, tổng chi thật: CHI-01, THU. Giao dịch gần nhất: SO-01 |
 
 FR-015 "chỉ áp dụng cho khoản ghi sau đó": 001 chỉ lưu giá trị mới. CHI-01 phải chốt trạng thái vào từng khoản **lúc ghi** và không xét lại
 các khoản đang chờ khi quy tắc đổi.

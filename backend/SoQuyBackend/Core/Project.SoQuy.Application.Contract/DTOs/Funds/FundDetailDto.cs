@@ -45,6 +45,21 @@ namespace Project.SoQuy.Application.Contract.DTOs.Funds
         public decimal Balance { get; set; }
 
         /// <summary>
+        /// Tổng thu đã có hiệu lực, đơn vị đồng. Luôn là 0 cho tới khi có tính năng ghi thu chi
+        /// </summary>
+        public decimal TotalIncome { get; set; }
+
+        /// <summary>
+        /// Tổng chi đã có hiệu lực, đơn vị đồng. Luôn là 0 cho tới khi có tính năng ghi thu chi
+        /// </summary>
+        public decimal TotalExpense { get; set; }
+
+        /// <summary>
+        /// Số người trong quỹ, gồm chủ quỹ và người chỉ thêm bằng tên. Người đã xóa tài khoản không tính
+        /// </summary>
+        public int MemberCount { get; set; }
+
+        /// <summary>
         /// Họ tên hiện tại của chủ quỹ, cũng là người giữ tiền
         /// </summary>
         public string OwnerName { get; set; } = string.Empty;

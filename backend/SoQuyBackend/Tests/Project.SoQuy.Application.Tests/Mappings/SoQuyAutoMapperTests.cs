@@ -63,10 +63,16 @@ namespace Project.SoQuy.Application.Tests.Mappings
             // DB trả về Kind = Unspecified
             var fund = new FundEntity { Name = "Đà Lạt", CreatedAt = new DateTime(2027, 1, 1, 8, 30, 0, DateTimeKind.Unspecified) };
 
-            var dto = Mapper.Map<FundDetailDto>(new FundOverview { Fund = fund, OwnerName = "An" });
+            var dto = Mapper.Map<FundDetailDto>(new FundOverview
+            {
+                Fund = fund, OwnerName = "An", MemberCount = 3, TotalIncome = 500_000m, TotalExpense = 200_000m
+            });
 
             Assert.Equal(fund.Id, dto.Id);
             Assert.Equal("An", dto.OwnerName);
+            Assert.Equal(3, dto.MemberCount);
+            Assert.Equal(500_000m, dto.TotalIncome);
+            Assert.Equal(200_000m, dto.TotalExpense);
             Assert.Contains("\"2027-01-01T08:30:00Z\"", System.Text.Json.JsonSerializer.Serialize(dto));
         }
     }

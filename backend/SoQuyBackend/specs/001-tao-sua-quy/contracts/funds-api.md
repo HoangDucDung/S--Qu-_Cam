@@ -24,8 +24,8 @@ Người dùng hiện tại lấy từ token. Không endpoint nào nhận mã ng
 {
   "id": "6f0c…", "name": "Đà Lạt tháng 3", "type": 1, "customTypeName": null,
   "description": "Chuyến đi 3 ngày", "imageUrl": "/media/funds/6f0c…/1b7e….jpg",
-  "requiresApproval": true, "balance": 0,
-  "ownerName": "Nguyễn An", "isOwner": true,
+  "requiresApproval": true, "balance": 0, "totalIncome": 0, "totalExpense": 0,
+  "memberCount": 1, "ownerName": "Nguyễn An", "isOwner": true,
   "isTypeLocked": false, "deleteBlockReason": 0,
   "createdAt": "2027-01-01T08:30:00Z"
 }
@@ -35,6 +35,9 @@ Người dùng hiện tại lấy từ token. Không endpoint nào nhận mã ng
 - `imageUrl`: đường dẫn tương đối, `null` → app dùng biểu tượng của loại. Màu nền luôn theo `type`, kể cả khi có ảnh.
 - `ownerName`: chủ quỹ, cũng là người giữ tiền.
 - `balance`: số nguyên, đơn vị đồng.
+- `totalIncome`, `totalExpense`: tổng thu, tổng chi đã có hiệu lực, đơn vị đồng. **Luôn là 0** tới khi có CHI-01 và THU.
+- `memberCount`: số người trong quỹ, gồm chủ quỹ và người chỉ thêm bằng tên. Người đã xóa tài khoản không tính.
+- Chưa có trường giao dịch gần nhất (FR-034): SO-01 thêm khi có bảng giao dịch. Trước đó app hiện "chưa có giao dịch".
 - `isTypeLocked`: quỹ đã từng có giao dịch, khóa cả `type` và `customTypeName`.
 - `deleteBlockReason`: 0 xóa được, 1 đã có giao dịch, 2 còn người khác đang có tài khoản trong quỹ (người đã xóa tài khoản không tính). Chỉ nói về trạng thái quỹ; quyền xem ở `isOwner`.
 
@@ -127,4 +130,6 @@ Thứ tự kiểm: đầu vào (400) → có phải thành viên (404) → có p
 - `constants/fieldLimits.ts`: tên 60, tên loại 30, mô tả 300, ảnh quỹ 10 MB.
 - Tính độ dài bằng `String.length` như máy chủ (biểu tượng cảm xúc tính là 2).
 - Ảnh HEIC của iPhone phải chuyển sang JPEG trước khi gửi.
+- Trang chi tiết quỹ (FR-034) đọc `GET /{fundId}`. Nút sửa chỉ hiện khi `isOwner = true` (FR-033).
+- "Tính năng đang phát triển" (FR-032) nằm hoàn toàn ở app.
 - Chọn sẵn Du lịch, chọn sẵn Có, biểu tượng, màu nền, lời nhắc khi chọn Không và bước mời sau khi tạo đều nằm ở app.

@@ -28,7 +28,12 @@ namespace Project.SoQuy.Infrastructure.MySql.Repositories.Funds
         {
             return await GetAll()
                 .Where(f => f.Id == fundId && Context.FundMembers.Any(m => m.FundId == f.Id && m.UserId == userId))
-                .Join(Context.Users, f => f.OwnerUserId, u => u.Id, (f, u) => new FundOverview { Fund = f, OwnerName = u.FullName })
+                .Join(Context.Users, f => f.OwnerUserId, u => u.Id, (f, u) => new FundOverview
+                {
+                    Fund = f,
+                    OwnerName = u.FullName,
+                    MemberCount = Context.FundMembers.Count(m => m.FundId == f.Id && m.AccountDeletedAt == null)
+                })
                 .FirstOrDefaultAsync(cancellationToken);
         }
 

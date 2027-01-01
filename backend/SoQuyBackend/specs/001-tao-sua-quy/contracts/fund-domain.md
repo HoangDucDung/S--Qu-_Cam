@@ -34,6 +34,8 @@ Sprint 1 chỉ có hai vai trò. Chủ quỹ cũng là người giữ tiền.
 | CHI-01, THU, MB-04, CHI-04 | Không bao giờ đưa `FirstTransactionAt` về `null`, kể cả khi từ chối, hủy hoặc xóa khoản | FR-014 |
 | CHI-01, THU | Chốt trạng thái của khoản theo `RequiresApproval` **lúc ghi**. Khoản của chủ quỹ luôn có hiệu lực ngay | FR-015, FR-022 – FR-024 |
 | Mọi tính năng đổi số dư | Chỉ sửa `Balance` dưới khóa, trong cùng transaction với khoản thu chi | FR-030 |
+| CHI-01, THU | Điền `TotalIncome`, `TotalExpense` ở `GetOverviewAsync`, chỉ tính khoản đã có hiệu lực | FR-034 |
+| SO-01 | Thêm tối đa 3 giao dịch gần nhất vào chi tiết quỹ; khoản chờ duyệt, bị từ chối chỉ trả cho chủ quỹ và người ghi | FR-031, FR-034 |
 | CHI-01 | Danh sách hạng mục lấy theo `Type` lúc ghi; thêm bảng hạng mục của spec vào mã | FR-020 |
 | CHI-01, THU, CHI-04 | Người ghi, người đóng, người trả hộ trỏ tới `FundMembers.Id`, không trỏ tới tài khoản | TK-05 giữ lịch sử |
 | Mọi bảng mới thuộc quỹ | Khóa ngoại tới `Funds` và tới `FundMembers` đều `CASCADE` | Xóa tài khoản xóa cứng quỹ không còn ai; thiếu `CASCADE` thì việc xóa bị lỗi |

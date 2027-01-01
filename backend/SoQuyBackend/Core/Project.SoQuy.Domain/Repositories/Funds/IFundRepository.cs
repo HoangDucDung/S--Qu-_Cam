@@ -28,7 +28,7 @@ namespace Project.SoQuy.Domain.Repositories.Funds
         Task<FundEntity?> GetAsync(Guid fundId, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Lấy quỹ kèm tên chủ quỹ, chỉ khi người gọi là thành viên đang có tài khoản. Một truy vấn, không theo dõi thay đổi
+        /// Lấy quỹ kèm tên chủ quỹ và số người, chỉ khi người gọi là thành viên đang có tài khoản. Một truy vấn, không theo dõi thay đổi
         /// </summary>
         /// <param name="fundId">Quỹ</param>
         /// <param name="userId">Người gọi</param>

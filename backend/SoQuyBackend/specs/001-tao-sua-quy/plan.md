@@ -12,6 +12,9 @@ Máy chủ có quỹ lần đầu tiên: tạo, xem, sửa, đặt ảnh và xó
 - Mọi lịch sử trỏ tới **thành viên** chứ không trỏ tới tài khoản, để TK-05 xóa tài khoản mà sổ không đổi.
 - API xóa tài khoản đang có được sửa tối thiểu để không để lại quỹ thiếu chủ.
 
+- **Cập nhật 2027-01-01 (lần 6)**: chi tiết quỹ trả thêm số người, tổng thu, tổng chi cho trang chi tiết (FR-034). Không có migration. Tổng
+  thu, tổng chi là 0 vì chưa có bảng giao dịch.
+
 Ghi thu chi, duyệt, mời thành viên, đọc nhật ký và luồng xóa tài khoản đầy đủ thuộc tính năng khác; kế hoạch này chỉ đặt nền và chốt quy
 tắc dùng chung ở [contracts/fund-domain.md](./contracts/fund-domain.md).
 

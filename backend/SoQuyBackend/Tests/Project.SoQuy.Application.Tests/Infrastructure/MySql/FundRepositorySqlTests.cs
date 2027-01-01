@@ -54,6 +54,9 @@ namespace Project.SoQuy.Application.Tests.Infrastructure.MySql
             var sql = Assert.Single(_sql.Commands);
             Assert.Contains("`FundMembers`", sql);
             Assert.Contains("`AspNetUsers`", sql);
+            // Số người nằm trong cùng câu lệnh, bỏ người đã xóa tài khoản
+            Assert.Contains("COUNT(*)", sql);
+            Assert.Contains("`AccountDeletedAt` IS NULL", sql);
             Assert.Contains(_fundId, _sql.Parameters.Single());
             Assert.Contains(_userId, _sql.Parameters.Single());
         }
