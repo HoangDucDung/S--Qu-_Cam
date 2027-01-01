@@ -3,7 +3,7 @@ import { useConfirmDialogStore, type ConfirmRequest } from '@/store/business/con
 import { resolveErrorMessage } from '@/lib/errors/resolveErrorMessage';
 import { t } from '@/lib/i18n';
 
-interface ConfirmDestructiveOptions extends Pick<ConfirmRequest, 'tone' | 'icon'> {
+interface ConfirmDestructiveOptions extends Pick<ConfirmRequest, 'tone' | 'art'> {
   title: string;
   message: string;
   /** Nhãn nút làm tiếp — VD "Xoá", "Chặn", "Bỏ nháp" */
@@ -26,9 +26,21 @@ export function confirmDestructive({
   cancelLabel = t('Huỷ'),
   onCancel,
   tone,
-  icon,
+  art,
 }: ConfirmDestructiveOptions): void {
-  useConfirmDialogStore.getState().open({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, tone, icon });
+  useConfirmDialogStore.getState().open({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, tone, art });
+}
+
+/** Bảng trượt chỉ báo tin, một nút "Đã hiểu" */
+export function showNotice({ title, message, art }: Pick<ConfirmRequest, 'title' | 'message' | 'art'>): void {
+  useConfirmDialogStore
+    .getState()
+    .open({ title, message, art, confirmLabel: t('Đã hiểu'), onConfirm: () => {}, tone: 'info' });
+}
+
+/** Bảng "Tính năng đang phát triển" cho mục đã có chỗ trên giao diện nhưng chưa làm. `featureName`: tên tính năng đã dịch. */
+export function showComingSoon(featureName: string): void {
+  showNotice({ title: t('Tính năng đang phát triển'), message: featureName, art: 'cone' });
 }
 
 /**

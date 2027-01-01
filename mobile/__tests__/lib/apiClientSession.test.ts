@@ -47,7 +47,7 @@ describe('apiClient — 401 khi không còn phiên (vừa đăng xuất)', () =>
     expect(forceLogout).not.toHaveBeenCalled();
   });
 
-  it.each(['/auth/login/google', '/auth/login/apple', '/auth/register/google', '/auth/register/apple'])(
+  it.each(['/auth/login/google', '/auth/login/apple'])(
     '%s trả 401 / 1002 → lỗi nghiệp vụ: không làm mới phiên, không đăng xuất',
     async (endpoint) => {
       await AsyncStorage.multiSet([

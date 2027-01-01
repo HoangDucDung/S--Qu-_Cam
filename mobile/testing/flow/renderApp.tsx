@@ -47,12 +47,15 @@ function appRoutes() {
     _layout: TestRootLayout,
     index: require('@/app/index').default,
     'auth/login': require('@/app/auth/login').default,
-    'auth/confirm-account': require('@/app/auth/confirm-account').default,
     'auth/apple': require('@/app/auth/apple').default,
     '(tabs)/_layout': require('@/app/(tabs)/_layout').default,
     '(tabs)/index': require('@/app/(tabs)/index').default,
     '(tabs)/profile': require('@/app/(tabs)/profile').default,
     'profile-info': require('@/app/profile-info').default,
+    'funds/create': require('@/app/funds/create').default,
+    'funds/[id]/index': require('@/app/funds/[id]/index').default,
+    'funds/[id]/edit': require('@/app/funds/[id]/edit').default,
+    'funds/[id]/invite': require('@/app/funds/[id]/invite').default,
   };
 }
 

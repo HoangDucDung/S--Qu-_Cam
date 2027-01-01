@@ -7,30 +7,35 @@ thêm.
 
 | Hàm (`lib/api/auths/auth.ts`) | Endpoint | Gửi | Lưu token |
 |---|---|---|---|
-| `loginWithGoogle` | POST `/auth/login/google` | `token` | Chỉ khi `requiresRegistration = false` |
-| `loginWithApple` | POST `/auth/login/apple` | `identityToken`, `nonce` | Như trên |
-| `registerWithGoogle` | POST `/auth/register/google` | `token`, `fullName`, `acceptedLegalVersion` | Có |
-| `registerWithApple` | POST `/auth/register/apple` | `identityToken`, `nonce`, `fullName`, `acceptedLegalVersion` | Có |
+| `loginWithGoogle` | POST `/auth/login/google` | `token` | Có |
+| `loginWithApple` | POST `/auth/login/apple` | `identityToken`, `nonce`, `fullName` nếu có | Có |
 | `logout` | POST `/auth/logout` | `refreshToken` | Xóa, kể cả khi lỗi |
 
-- `fullName` gửi bản đã bỏ dấu cách hai đầu.
-- Không gửi `acceptedLegalVersion` hay tên ở `login/*`. `acceptedLegalVersion` của `register/*` là `legalVersion` nhận từ `login/*`.
-- Cả năm đường dẫn và `/auth/refresh-token` nằm trong `PUBLIC_AUTH_ENDPOINTS`.
+**Cập nhật 2027-01-01 (lần 2)**: không còn bước xác nhận. `login/*` tạo tài khoản khi chưa có và luôn trả token; `registerWithGoogle`,
+`registerWithApple` bị xóa.
+
+- `fullName` của Apple: tên Apple đưa cho app ở lần cấp quyền đầu (iOS: `fullName` của `expo-apple-authentication`, ghép tên và họ;
+  Android: `name` nhận từ callback). Không có thì không gửi. Máy chủ tự đặt "Thành viên mới" khi thiếu.
+- `fullName` gửi lên tối đa 200 ký tự (app tự cắt); dài hơn thì máy chủ trả 400 / 108 và không đăng nhập được.
+- Phản hồi có thể có `fullName`, `email`, `roles` là `null` → app đổi thành rỗng.
+- Không gửi `acceptedLegalVersion`. Máy chủ ghi phiên bản hiện hành, vì hai link ở màn đăng nhập mở trang của chính máy chủ.
+- `isNewAccount = true` trong phản hồi → báo tài khoản mới sau khi vào app (FR-010, US2.4), xem `ui-screens.md`.
+- `login/google`, `login/apple`, `logout`, `refresh-token` nằm trong `PUBLIC_AUTH_ENDPOINTS`.
 - Không ghi token, nonce hoặc nội dung body vào log.
 
 ## Xử lý lỗi
 
-| Lỗi | Màn đăng nhập | Màn xác nhận |
-|---|---|---|
-| Người dùng hủy | Không hiện gì | — |
-| Mất mạng | "Chưa đăng nhập được" và "Kiểm tra mạng rồi thử lại." | "Chưa tạo được tài khoản" và câu như bên trái; nút đổi thành "Thử lại", **giữ nguyên** tên và dấu đồng ý |
-| 503 / 1025 | "{Google/Apple} đang gặp sự cố. Hãy thử lại sau ít phút." | Như bên trái, giữ dữ liệu, cho thử lại |
-| 401 / 1002 | "Không xác nhận được tài khoản {Google/Apple}. Hãy thử lại." | Về màn đăng nhập: "Phiên xác nhận đã hết hạn. Hãy chọn lại cách đăng nhập." |
-| 401 / 1024 | Câu tài khoản bị khóa đang có | Về màn đăng nhập với câu đó |
-| 409 / 3131 | — | Gọi lại `login/*` với cùng token để lấy `legalVersion` mới, bỏ dấu đồng ý: "Điều khoản vừa được cập nhật. Hãy đọc và đồng ý lại." |
-| 400 / 107, 108 | `resolveErrorMessage` | Câu máy chủ gửi, hiện ở khối lỗi |
-| Khác | `resolveErrorMessage` | `resolveErrorMessage` |
-| Chưa cấu hình client ID, Expo Go | Nói rõ lý do, không nhắc email hay mật khẩu | — |
+Mọi lỗi hiện ở màn đăng nhập.
+
+| Lỗi | Màn đăng nhập |
+|---|---|
+| Người dùng hủy | Không hiện gì |
+| Mất mạng | "Chưa đăng nhập được" và "Kiểm tra mạng rồi thử lại." |
+| 503 / 1025 | "{Google/Apple} đang gặp sự cố. Hãy thử lại sau ít phút." |
+| 401 / 1002 | "Không xác nhận được tài khoản {Google/Apple}. Hãy thử lại." |
+| 401 / 1024 | Câu tài khoản bị khóa đang có |
+| 422 / 1007, 400 / 107, 108, khác | `resolveErrorMessage` |
+| Chưa cấu hình client ID, Expo Go | Nói rõ lý do, không nhắc email hay mật khẩu |
 
 ## Apple trên Android
 
@@ -50,7 +55,7 @@ Nhận về `soquy://auth/apple#…`:
 
 | Nhận được | App làm |
 |---|---|
-| `state` khớp, có `id_token` | Gọi `login/apple` với nonce gốc; giữ `name` cho bước xác nhận |
+| `state` khớp, có `id_token` | Gọi `login/apple` với nonce gốc, gửi `name` làm `fullName` nếu có |
 | `state` khớp, `error=canceled` | Về màn đăng nhập, không báo lỗi |
 | `state` khớp, `error=failed` | Về màn đăng nhập, báo lỗi Apple |
 | `state` sai, thiếu hoặc quá 10 phút | Về màn đăng nhập, báo thử lại. **Không** gọi máy chủ |

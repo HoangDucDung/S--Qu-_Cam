@@ -4,6 +4,13 @@ import { ErrorMessage } from '@/constants/errorMessage';
 import { confirmDestructive } from '@/lib/feedback';
 import { t } from '@/lib/i18n';
 
+/** Câu hỏi riêng của màn; bỏ trống → câu chung */
+export interface DiscardCopy {
+  title: string;
+  message: string;
+  confirmLabel: string;
+}
+
 /**
  * Hỏi xác nhận khi người dùng rời màn hình còn dữ liệu chưa lưu (Hiến pháp IV — discard).
  * Gọi `allowLeave()` ngay trước khi tự điều hướng sau khi lưu thành công.
@@ -13,7 +20,7 @@ import { t } from '@/lib/i18n';
  * (vòng lặp vô hạn). Nên: tắt chặn bằng state → render lại → effect mới `dispatch` hành động chờ.
  * Nhờ vậy `allowLeave(); router.back()` trong cùng một lượt vẫn rời được, không hỏi.
  */
-export function useConfirmDiscard(isDirty: boolean) {
+export function useConfirmDiscard(isDirty: boolean, copy?: DiscardCopy) {
   const navigation = useNavigation<{ dispatch: (action: object) => void }>();
   const allowLeaveRef = useRef(false);
   const [isLeaveAllowed, setLeaveAllowed] = useState(false);
@@ -31,10 +38,11 @@ export function useConfirmDiscard(isDirty: boolean) {
       return;
     }
     confirmDestructive({
-      title: ErrorMessage.discard.title,
-      message: ErrorMessage.discard.message,
-      confirmLabel: t('Bỏ thay đổi'),
+      title: copy?.title ?? ErrorMessage.discard.title,
+      message: copy?.message ?? ErrorMessage.discard.message,
+      confirmLabel: copy?.confirmLabel ?? t('Bỏ thay đổi'),
       cancelLabel: t('Ở lại'),
+      art: 'warn',
       onConfirm: () => leaveWith(data.action),
     });
   });

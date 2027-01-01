@@ -1,7 +1,7 @@
 /**
  * TEST LUỒNG — Màn Cá nhân (app/(tabs)/profile.tsx)
  *
- * Dưới avatar: họ tên (chưa có → email); Cài đặt → Thông tin chung: họ tên một ô + số điện thoại, sửa (validate,
+ * Dưới avatar: họ tên (chưa có → email); Cài đặt → Hồ sơ cá nhân: họ tên một ô + số điện thoại, sửa (validate,
  * số trùng tài khoản khác, đồng bộ sang Home), đổi ảnh đại diện (quyền, huỷ, lỗi), đổi ngôn ngữ,
  * quay về Home, tải hồ sơ lỗi + thử lại.
  */
@@ -43,12 +43,12 @@ afterEach(teardownFlowEnv);
 
 async function openProfileFromHome() {
   renderApp('/');
-  fireEvent.press(await screen.findByLabelText('Mở hồ sơ'));
+  fireEvent.press(await screen.findByLabelText(/mở hồ sơ/));
   await waitForPath('/profile');
   await screen.findByTestId('profile-info-row');
 }
 
-/** Hồ sơ → Cài đặt → "Thông tin chung" (Họ và tên / Số điện thoại) */
+/** Hồ sơ → Cài đặt → "Hồ sơ cá nhân" (Họ và tên / Số điện thoại) */
 async function openInfoFromHome() {
   await openProfileFromHome();
   fireEvent.press(screen.getByTestId('profile-info-row'));
@@ -62,14 +62,14 @@ const PHONE_TITLE = 'Sửa số điện thoại';
 const putInfoCalls = () => env.backend.callsTo('PUT', /^\/User$/);
 
 describe('Hiển thị hồ sơ', () => {
-  it('Hồ sơ: họ tên dưới avatar; Thông tin chung: họ tên một ô, số điện thoại "Chưa cập nhật"', async () => {
+  it('Hồ sơ: họ tên dưới avatar; Hồ sơ cá nhân: họ tên một ô, số điện thoại "Chưa cập nhật"', async () => {
     await openProfileFromHome();
 
     expect(screen.getByTestId('profile-identity-card')).toBeTruthy();
     expect(screen.getByTestId('profile-display-name').props.children).toBe('Nguyễn Thị Minh Anh');
 
     fireEvent.press(screen.getByTestId('profile-info-row'));
-    await screen.findByRole('header', { name: 'Thông tin chung' });
+    await screen.findByRole('header', { name: 'Hồ sơ cá nhân' });
     expect(screen.getByText('Nguyễn Thị Minh Anh')).toBeTruthy();
     expect(screen.getAllByText('Chưa cập nhật')).toHaveLength(1);
     expect(screen.queryByText('Giới tính')).toBeNull();
@@ -77,7 +77,7 @@ describe('Hiển thị hồ sơ', () => {
     expect(screen.queryByText('Địa chỉ của bạn')).toBeNull();
   });
 
-  it('chưa có họ tên → Cá nhân hiện email; Thông tin chung để trống, không điền username', async () => {
+  it('chưa có họ tên → Cá nhân hiện email; Hồ sơ cá nhân để trống, không điền username', async () => {
     env.backend.users.get(EMAIL)!.fullName = '';
     await openProfileFromHome();
     expect(screen.getByTestId('profile-display-name').props.children).toBe(EMAIL);
@@ -129,7 +129,7 @@ describe('Sửa thông tin chung', () => {
     expect(await screen.findByText('0912 345 678')).toBeTruthy();
   });
 
-  it('thẻ Họ và tên → popup CHỈ có ô họ tên → lưu → cập nhật ở Thông tin chung, Hồ sơ VÀ Home', async () => {
+  it('thẻ Họ và tên → popup CHỈ có ô họ tên → lưu → cập nhật ở Hồ sơ cá nhân, Hồ sơ VÀ Home', async () => {
     env.backend.users.get(EMAIL)!.phoneNumber = '0987654321';
     await openInfoFromHome();
 
@@ -146,7 +146,7 @@ describe('Sửa thông tin chung', () => {
     expect(putInfoCalls()[0].body).toEqual({ fullName: 'Trần Thị Bình', phoneNumber: '0987654321' });
     expect(await screen.findByText('Trần Thị Bình')).toBeTruthy();
 
-    // Thông tin chung → Hồ sơ (tên mới dưới avatar) → Home
+    // Hồ sơ cá nhân → Hồ sơ (tên mới dưới avatar) → Home
     fireEvent.press(screen.getByLabelText('Quay lại'));
     await waitForPath('/profile');
     await waitFor(() => expect(screen.getByTestId('profile-display-name').props.children).toBe('Trần Thị Bình'));
@@ -266,13 +266,13 @@ describe('Cài đặt → Ngôn ngữ', () => {
     fireEvent.press(screen.getByRole('button', { name: 'English' }));
     fireEvent.press(screen.getByRole('button', { name: 'Xong' }));
 
-    expect(await screen.findByText('Settings')).toBeTruthy();
+    expect(await screen.findByText('Settings and help')).toBeTruthy();
     expect(useLanguageStore.getState().language).toBe('en');
 
     // Thanh tab nổi + Trang chủ
     fireEvent.press(screen.getByLabelText('Funds'));
     await waitForPath('/');
-    expect(await screen.findByLabelText('Open profile')).toBeTruthy();
+    expect(await screen.findByLabelText(/open profile/)).toBeTruthy();
     expect(screen.getAllByText('Funds').length).toBeGreaterThan(0);
     expect(screen.queryByText('Quỹ')).toBeNull();
   });
@@ -379,13 +379,13 @@ describe('Xoá tài khoản', () => {
     await waitFor(() => expect(JSON.stringify(env.alertSpy.mock.calls)).toContain('Apple'));
   });
 
-  it('nút "Xoá tài khoản" đứng ngay TRÊN nút Đăng xuất', async () => {
+  it('nút "Xoá tài khoản" đứng ngay DƯỚI nút Đăng xuất', async () => {
     await openProfileFromHome();
 
     const buttons = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
     const deleteIndex = buttons.indexOf('Xoá tài khoản');
     expect(deleteIndex).toBeGreaterThanOrEqual(0);
-    expect(buttons[deleteIndex + 1]).toBe('Đăng xuất');
+    expect(buttons[deleteIndex - 1]).toBe('Đăng xuất');
   });
 
   it('bấm → hỏi lại; "Huỷ" giữ nguyên tài khoản, không gọi máy chủ', async () => {

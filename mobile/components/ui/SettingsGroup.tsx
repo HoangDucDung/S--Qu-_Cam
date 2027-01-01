@@ -1,7 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
 import { makeStyles } from '@/theme/makeStyles';
-import { surfaceCard } from '@/theme/controls';
 
 interface SettingsGroupProps {
   children: React.ReactNode;
@@ -9,13 +8,13 @@ interface SettingsGroupProps {
 }
 
 /**
- * Nhóm dòng cài đặt: MỘT thẻ chứa các dòng `grouped`, giữa các dòng là đường kẻ mảnh.
+ * Nhóm dòng cài đặt: các dòng `grouped` nằm phẳng trên nền màn, giữa các dòng là đường kẻ mảnh.
  */
 export function SettingsGroup({ children, testID }: SettingsGroupProps) {
   const styles = useStyles();
   const items = React.Children.toArray(children).filter(Boolean);
   return (
-    <View style={styles.card} testID={testID}>
+    <View testID={testID}>
       {items.map((child, index) => (
         <View key={index} style={index > 0 ? styles.divided : undefined}>
           {child}
@@ -26,11 +25,6 @@ export function SettingsGroup({ children, testID }: SettingsGroupProps) {
 }
 
 const useStyles = makeStyles((c) => ({
-  card: {
-    ...surfaceCard(c),
-    paddingVertical: 2,
-    overflow: 'hidden',
-  },
   divided: {
     borderTopWidth: 1,
     borderTopColor: c.dividerOnDark,

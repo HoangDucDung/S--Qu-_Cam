@@ -101,10 +101,13 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="auth/login" />
-            <Stack.Screen name="auth/confirm-account" />
             <Stack.Screen name="auth/apple" options={{ animation: 'none' }} />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="profile-info" />
+            <Stack.Screen name="funds/create" />
+            <Stack.Screen name="funds/[id]/index" />
+            <Stack.Screen name="funds/[id]/edit" />
+            <Stack.Screen name="funds/[id]/invite" />
           </Stack>
           {/* Thông báo kiểu app (thay popup hệ thống cho xác nhận nhẹ) */}
           <AppToastHost />

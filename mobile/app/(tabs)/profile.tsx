@@ -6,7 +6,6 @@ import { router } from 'expo-router';
 import { ProfileAvatar } from '@/components/business/ProfileAvatar';
 import { Button } from '@/components/ui/Button';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
-import { SettingsExpandRow } from '@/components/ui/SettingsExpandRow';
 import { SettingsGroup } from '@/components/ui/SettingsGroup';
 import { SettingsRow } from '@/components/ui/SettingsRow';
 import { WheelPickerSheet } from '@/components/ui/WheelPickerSheet';
@@ -20,7 +19,7 @@ import { useAvatarPicker } from '@/hooks/business/useAvatarPicker';
 import { openLegalDocument } from '@/hooks/business/useLegalDocument';
 import { useProfile } from '@/hooks/business/useProfile';
 import { PROVIDER_NAMES } from '@/lib/errors/resolveSignInError';
-import { confirmDestructive } from '@/lib/feedback';
+import { confirmDestructive, showComingSoon } from '@/lib/feedback';
 import { accountEmailLabel } from '@/lib/format/accountEmail';
 import { nameInitial } from '@/lib/format/fullName';
 import { t } from '@/lib/i18n';
@@ -32,7 +31,7 @@ const AVATAR_SIZE = 68;
 /** Thân trắng đè lên phần cam */
 const SHEET_OVERLAP = 30;
 
-/** Màn "Cá nhân": đầu cam (ảnh, tên, email, cách đăng nhập) → cài đặt → Xoá tài khoản, Đăng xuất */
+/** Màn "Cá nhân": đầu cam (ảnh, tên, email, cách đăng nhập) → Tài khoản → Cài đặt và trợ giúp → Đăng xuất, Xoá tài khoản */
 export default function ProfileScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -54,7 +53,7 @@ export default function ProfileScreen() {
       confirmLabel: t('Đăng xuất'),
       cancelLabel: t('Ở lại'),
       tone: 'neutral',
-      icon: 'log-out-outline',
+      art: 'lock',
       onConfirm: () => void logout(),
     });
   };
@@ -65,7 +64,7 @@ export default function ProfileScreen() {
       title: t('Xoá tài khoản'),
       message: ErrorMessage.profile.deleteAccountConfirm,
       confirmLabel: t('Xoá tài khoản'),
-      icon: 'trash-outline',
+      art: 'bin',
       onConfirm: () => void deleteAccount(),
     });
   };
@@ -101,16 +100,20 @@ export default function ProfileScreen() {
                   {name || email || t('Khách')}
                 </Text>
                 {name && email ? (
-                  <Text style={styles.email} numberOfLines={1}>
+                  <Text style={styles.email} numberOfLines={2}>
                     {email}
                   </Text>
                 ) : null}
-                {providers.length > 0 ? (
-                  <View style={styles.tag}>
-                    <Text style={styles.tagText}>{t('Đăng nhập bằng {provider}', { provider: providers.join(', ') })}</Text>
-                  </View>
-                ) : null}
               </View>
+            </View>
+          ) : null}
+          {providers.length > 0 ? (
+            <View style={styles.tags}>
+              {providers.map((provider) => (
+                <View key={provider} style={styles.tag}>
+                  <Text style={styles.tagText}>{t('Đăng nhập bằng {provider}', { provider })}</Text>
+                </View>
+              ))}
             </View>
           ) : null}
         </View>
@@ -125,27 +128,32 @@ export default function ProfileScreen() {
             <Button title={t('Thử lại')} accessibilityLabel={t('Thử lại')} onPress={() => profile.refetch()} />
           ) : (
             <>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                {t('Cài đặt')}
-              </Text>
-              <SettingsGroup>
-                <SettingsRow
-                  grouped
-                  icon="person-outline"
-                  label={t('Thông tin chung')}
-                  onPress={() => router.push('/profile-info')}
-                  testID="profile-info-row"
-                />
-                {/* Lưu trên máy, đổi là áp dụng ngay */}
-                <SettingsRow
-                  grouped
-                  icon="globe-outline"
-                  label={t('Ngôn ngữ')}
-                  value={LANGUAGE_NAMES[language]}
-                  onPress={() => setLanguageSheetOpen(true)}
-                  testID="profile-language"
-                />
-                <SettingsExpandRow icon="document-text-outline" label={t('Điều khoản & quyền riêng tư')} testID="profile-legal-row">
+              <View>
+                <Text style={styles.sectionTitle} accessibilityRole="header">
+                  {t('Tài khoản')}
+                </Text>
+                <SettingsGroup>
+                  <SettingsRow
+                    grouped
+                    icon="person-outline"
+                    label={t('Hồ sơ cá nhân')}
+                    description={t('Họ tên, số điện thoại')}
+                    onPress={() => router.push('/profile-info')}
+                    testID="profile-info-row"
+                  />
+                  <SettingsRow
+                    grouped
+                    icon="wallet-outline"
+                    label={t('Tài khoản ngân hàng nhận tiền')}
+                    onPress={() => showComingSoon(t('Tài khoản ngân hàng nhận tiền'))}
+                  />
+                  <SettingsRow
+                    grouped
+                    icon="list-outline"
+                    label={legalDocumentTitle('terms')}
+                    onPress={() => openLegalDocument('terms')}
+                    testID="profile-legal-terms"
+                  />
                   <SettingsRow
                     grouped
                     icon="shield-checkmark-outline"
@@ -153,27 +161,55 @@ export default function ProfileScreen() {
                     onPress={() => openLegalDocument('privacy')}
                     testID="profile-legal-privacy"
                   />
+                </SettingsGroup>
+              </View>
+
+              <View>
+                <Text style={styles.sectionTitle} accessibilityRole="header">
+                  {t('Cài đặt và trợ giúp')}
+                </Text>
+                <SettingsGroup>
+                  {/* Lưu trên máy, đổi là áp dụng ngay */}
                   <SettingsRow
                     grouped
-                    icon="reader-outline"
-                    label={legalDocumentTitle('terms')}
-                    onPress={() => openLegalDocument('terms')}
-                    testID="profile-legal-terms"
+                    icon="globe-outline"
+                    label={t('Ngôn ngữ')}
+                    value={LANGUAGE_NAMES[language]}
+                    onPress={() => setLanguageSheetOpen(true)}
+                    testID="profile-language"
                   />
-                </SettingsExpandRow>
-              </SettingsGroup>
+                  <SettingsRow
+                    grouped
+                    icon="notifications-outline"
+                    label={t('Cài đặt thông báo')}
+                    description={t('Chọn loại thông báo muốn nhận theo từng quỹ')}
+                    onPress={() => showComingSoon(t('Cài đặt thông báo'))}
+                  />
+                  <SettingsRow
+                    grouped
+                    icon="lock-closed-outline"
+                    label={t('Khóa ứng dụng')}
+                    description={t('Mở bằng mã PIN, vân tay hoặc khuôn mặt')}
+                    onPress={() => showComingSoon(t('Khóa ứng dụng'))}
+                  />
+                  <SettingsRow
+                    grouped
+                    icon="help-circle-outline"
+                    label={t('Hướng dẫn người mới')}
+                    description={t('Chỉ cách tạo quỹ và đợt thu đầu tiên')}
+                    onPress={() => showComingSoon(t('Hướng dẫn người mới'))}
+                  />
+                  <SettingsRow
+                    grouped
+                    icon="chatbox-ellipses-outline"
+                    label={t('Góp ý và báo lỗi')}
+                    description={t('Gửi phản hồi ngay trong ứng dụng')}
+                    onPress={() => showComingSoon(t('Góp ý và báo lỗi'))}
+                  />
+                </SettingsGroup>
+              </View>
 
               <SettingsGroup>
-                <SettingsRow
-                  grouped
-                  danger
-                  icon="trash-outline"
-                  label={t('Xoá tài khoản')}
-                  onPress={handleDeleteAccount}
-                  busy={isDeleting}
-                  disabled={isLoggingOut}
-                  testID="profile-delete-account"
-                />
                 <SettingsRow
                   grouped
                   icon="log-out-outline"
@@ -183,6 +219,16 @@ export default function ProfileScreen() {
                   busy={isLoggingOut}
                   disabled={isDeleting}
                   testID="profile-logout"
+                />
+                <SettingsRow
+                  grouped
+                  danger
+                  icon="trash-outline"
+                  label={t('Xoá tài khoản')}
+                  onPress={handleDeleteAccount}
+                  busy={isDeleting}
+                  disabled={isLoggingOut}
+                  testID="profile-delete-account"
                 />
               </SettingsGroup>
             </>
@@ -233,7 +279,7 @@ const useStyles = makeStyles((c) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing[4],
-    marginTop: Spacing[5],
+    marginTop: Spacing[6],
   },
   identity: {
     flex: 1,
@@ -241,9 +287,9 @@ const useStyles = makeStyles((c) => ({
   },
   displayName: {
     color: c.brand.onPrimary,
-    fontFamily: 'BeVietnamPro_700Bold',
-    fontSize: Typography.size.lg,
-    lineHeight: Typography.lineHeight.lg,
+    fontFamily: FontFamily.display,
+    fontSize: Typography.size.xl,
+    lineHeight: displayLineHeight(Typography.size.xl),
   },
   email: {
     color: c.brand.onPrimary,
@@ -251,26 +297,30 @@ const useStyles = makeStyles((c) => ({
     fontSize: Typography.size.base,
     lineHeight: Typography.lineHeight.base,
   },
+  tags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing[2],
+    marginTop: Spacing[4],
+  },
   tag: {
-    alignSelf: 'flex-start',
-    marginTop: Spacing[2],
-    paddingHorizontal: Spacing[3],
+    paddingHorizontal: 10,
     paddingVertical: Spacing[1],
     borderRadius: Radius.full,
-    backgroundColor: c.brand.accentSoft,
+    backgroundColor: c.brand.glass,
   },
   tagText: {
     color: c.brand.onPrimary,
     fontFamily: 'BeVietnamPro_600SemiBold',
-    fontSize: Typography.size.sm,
-    lineHeight: Typography.lineHeight.sm,
+    fontSize: Typography.size.xs,
+    lineHeight: Typography.lineHeight.xs,
   },
   sheet: {
     flexGrow: 1,
     marginTop: -SHEET_OVERLAP,
     paddingTop: Spacing[6],
     paddingHorizontal: Spacing[5],
-    gap: Spacing[4],
+    gap: 26,
     backgroundColor: c.brand.background,
     borderTopLeftRadius: Radius.sheet,
     borderTopRightRadius: Radius.sheet,

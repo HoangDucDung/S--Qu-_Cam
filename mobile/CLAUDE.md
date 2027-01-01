@@ -29,7 +29,7 @@ Zustand (trạng thái UI) · `lib/apiClient.ts` trên Fetch · `design/tokens.t
 ## Cấu trúc
 
 ```
-app/                      Màn Expo Router: auth/*, (tabs)/index + profile, profile-info; +native-intent nhận link Apple
+app/                      Màn Expo Router: auth/*, (tabs)/index + profile, profile-info, funds/*; +native-intent nhận link Apple
 components/ui/            Component nền tảng — không import hooks / store / API
 components/business/, components/auths/
 hooks/<auths|business>/   Tầng service: TanStack Query + Zustand
@@ -48,7 +48,14 @@ Một chiều: **API (`lib/api`) → Service (`hooks`) → UI (`app`, `component
 3. Test: route vào `testing/flow/fakeBackend.ts`, màn vào `testing/flow/renderApp.tsx`.
 4. Chuỗi mới: bọc `t('…')`, thêm bản tiếng Anh vào `lib/i18n/en.ts`.
 
-Danh sách quỹ (`app/(tabs)/index.tsx`) hiện chỉ có đầu màn và trạng thái trống — tính năng quỹ thêm danh sách, nút tạo quỹ.
+## Quỹ (Q-01)
+
+Đặc tả và kế hoạch: `specs/001-tao-sua-quy/`. Màn ở `app/funds/`: `create` → `[id]/invite` → `[id]/index`; `[id]/edit` (chỉ chủ quỹ).
+
+- `FundForm` dùng chung cho tạo và sửa. Ảnh gửi SAU khi lưu thông tin; ảnh lỗi không làm mất quỹ (`useFundMutations.ts`).
+- Tạo quỹ: một lần mở màn dùng một `requestId`, thử lại KHÔNG sinh mã mới (trừ lỗi 3137).
+- Loại quỹ đã khóa (`isTypeLocked`) luôn lấy từ máy chủ. Số quy đổi loại quỹ chỉ nằm ở `lib/api/business/funds.ts`.
+- Chưa làm (chỉ có khung, `showComingSoon`): mời, ghi thu chi, duyệt, giao dịch, đóng tiền, báo cáo, thành viên.
 
 ## Cấu hình
 
@@ -60,11 +67,15 @@ Danh sách quỹ (`app/(tabs)/index.tsx`) hiện chỉ có đầu màn và trạ
 
 CHỈ Google và Apple, không có mật khẩu. Đặc tả: `specs/002-dang-ky-dang-nhap/`.
 
-- `app/auth/login.tsx` → `useSocialSignIn` → `login/*`. Đã có tài khoản → `useEnterApp` (nơi DUY NHẤT vào app) → `/(tabs)`.
-- Chưa có (`requiresRegistration`) → `pendingSignUpStore` (chỉ trong bộ nhớ, có token) → `app/auth/confirm-account.tsx` → `useConfirmAccount` → `register/*`.
+- Một bước, không có màn xác nhận: `app/auth/login.tsx` → `useSocialSignIn` → `login/*` (chưa có tài khoản thì máy chủ tạo
+  ngay) → `useEnterApp` (nơi DUY NHẤT vào app) → `/(tabs)`. `isNewAccount` → `newAccountNoticeStore` (chỉ trong bộ nhớ) →
+  `NewAccountNotice` ở trang chủ; đăng xuất / hết phiên xoá cờ.
+- Đồng ý điều khoản = bấm tiếp tục: `LegalAgreementText` dưới hai nút, hai link mở `LegalDocumentSheet`. Máy chủ ghi phiên
+  bản hiện hành khi tạo tài khoản; app không gửi phiên bản. Apple: gửi `fullName` khi Apple đưa (chỉ lần cấp quyền đầu).
 - Lấy token: `lib/auth/googleAuthentication.ts`, `appleAuthentication.ts` (iOS), `appleWebSignIn.ts` (Android: trình duyệt →
   `soquy://auth/apple#…` → `app/+native-intent.ts` → `app/auth/apple.tsx`).
 - Câu lỗi: `resolveSignInError` (nêu tên nhà cung cấp). KHÔNG ghi log token, nonce, body.
 - Mở lại app: `app/index.tsx` khôi phục phiên qua `useHasSession`. Hết phiên: `useForceLogout` gắn ở `app/_layout.tsx`.
 - Làm mới phiên (`lib/apiClient.ts`): chỉ 4xx (trừ 408, 429) mới xoá phiên; mất mạng / 5xx giữ phiên.
+- Nút "Vào thử (dữ liệu giả)" ở màn đăng nhập chỉ có khi `__DEV__`: dữ liệu trong bộ nhớ, không gọi mạng (`lib/dev/demoSession.ts`, đầu tệp ghi cách gỡ).
 - KHÔNG hiện `username` (mã máy chủ sinh). Email hiện qua `accountEmailLabel` (Apple có thể ẩn email).

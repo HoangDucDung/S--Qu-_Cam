@@ -5,12 +5,13 @@
 **Status**: Draft
 **Input**: User description: "TK-01", cùng câu trả lời 1A, 2A, 3A, 4A của Vân ngày 2027-01-01.
 **Cập nhật 2027-01-01**: Theo góp ý của Vân, bỏ ô xác nhận đủ 16 tuổi ở màn hình đăng ký (FR-005).
+**Cập nhật 2027-01-01 (lần 2)**: Theo góp ý của Vân, bỏ bước xác nhận sau Google và Apple. Xác nhận xong là vào thẳng ứng dụng. Việc đồng ý điều khoản chuyển thành dòng chữ có link ở màn hình đăng nhập.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Tạo tài khoản lần đầu (Priority: P1)
 
-Một người mới mở ứng dụng, chọn tài khoản Google hoặc Apple đang có, xác nhận tên hiển thị rồi vào thẳng danh sách quỹ. Họ không phải đặt hay nhớ mật khẩu nào.
+Một người mới mở ứng dụng, chọn Google hoặc Apple, xác nhận trên trang của họ rồi vào thẳng danh sách quỹ. Họ không phải đặt hay nhớ mật khẩu nào.
 
 **Why this priority**: Chưa có tài khoản thì không tạo hoặc tham gia quỹ được.
 
@@ -18,10 +19,10 @@ Một người mới mở ứng dụng, chọn tài khoản Google hoặc Apple 
 
 **Acceptance Scenarios**:
 
-1. **Given** người dùng chưa có tài khoản, **When** họ chọn Google hoặc Apple và cho phép, **Then** bước xác nhận mở ra với tên hiển thị điền sẵn nếu Google hoặc Apple có cung cấp tên.
-2. **Given** người dùng đang ở bước xác nhận, **When** họ có tên hiển thị, tự đánh dấu đồng ý điều khoản và bấm tiếp tục, **Then** tài khoản được tạo và danh sách quỹ trống mở ra.
-3. **Given** người dùng đang ở bước xác nhận, **When** họ để trống tên hoặc chưa đánh dấu đồng ý điều khoản, **Then** tài khoản không được tạo và mục còn thiếu được chỉ rõ.
-4. **Given** người dùng đang ở bước xác nhận, **When** họ thoát ra, **Then** không có tài khoản nào được tạo và thông tin của họ không được lưu lại.
+1. **Given** người dùng đang ở màn hình đăng nhập, **When** họ bấm Tiếp tục với Google hoặc Tiếp tục với Apple, **Then** trang xác nhận của Google hoặc Apple mở ra.
+2. **Given** người dùng chưa có tài khoản, **When** họ xác nhận xong ở Google hoặc Apple, **Then** tài khoản được tạo và danh sách quỹ trống mở ra ngay, không qua bước nào khác.
+3. **Given** người dùng đang ở trang của Google hoặc Apple, **When** họ quay lại mà chưa xác nhận, **Then** màn hình đăng nhập hiện lại, không có tài khoản nào được tạo và thông tin của họ không được lưu.
+4. **Given** người dùng đang ở màn hình đăng nhập, **When** họ bấm Điều khoản sử dụng hoặc Chính sách quyền riêng tư, **Then** trang tương ứng mở ra, và nút quay lại đưa họ về màn hình đăng nhập.
 
 ---
 
@@ -36,9 +37,9 @@ Người đã có tài khoản mở ứng dụng là dùng được ngay. Khi đ
 **Acceptance Scenarios**:
 
 1. **Given** người dùng đã đăng nhập trước đó, **When** họ đóng rồi mở lại ứng dụng, **Then** họ vào thẳng danh sách quỹ mà không phải đăng nhập lại.
-2. **Given** người dùng đã có tài khoản, **When** họ đăng nhập trên máy khác, **Then** họ thấy đúng các quỹ và vai trò của mình, không phải qua bước xác nhận lần đầu, và máy cũ vẫn đăng nhập.
+2. **Given** người dùng đã có tài khoản, **When** họ đăng nhập trên máy khác, **Then** họ thấy đúng các quỹ và vai trò của mình, và máy cũ vẫn đăng nhập.
 3. **Given** người dùng đã tạo tài khoản bằng Google, **When** họ đăng nhập bằng Apple có cùng email đã xác minh, **Then** họ vào đúng tài khoản cũ.
-4. **Given** người dùng đã tạo tài khoản bằng Google, **When** họ chọn Apple với email khác hoặc email được ẩn, **Then** bước xác nhận nói rõ đây sẽ là tài khoản mới và cho quay lại để chọn cách đăng nhập khác.
+4. **Given** người dùng đã tạo tài khoản bằng Google, **When** họ chọn Apple với email khác hoặc email được ẩn, **Then** một tài khoản mới được tạo, và ứng dụng báo rõ đó là tài khoản mới tạo bằng Apple.
 
 ---
 
@@ -76,10 +77,10 @@ Người dùng đăng xuất khỏi máy đang dùng, ví dụ khi dùng chung m
 
 - Người dùng hủy giữa chừng ở màn hình của Google hoặc Apple thì quay về màn hình đăng nhập, không hiện lỗi.
 - Mất mạng hoặc Google, Apple đang gặp sự cố thì có thông báo dễ hiểu và nút thử lại.
-- Google hoặc Apple không cung cấp tên thì người dùng phải tự nhập tên hiển thị.
+- Google hoặc Apple không cung cấp tên thì tên hiển thị là "Thành viên mới". Người dùng đổi được khi có Hồ sơ cá nhân (TK-03, sprint 2).
 - Người dùng chọn ẩn email với Apple vẫn tạo được tài khoản.
 - Email chưa được xác minh thì không được dùng để nối vào tài khoản đã có.
-- Bấm tiếp tục nhiều lần liên tiếp chỉ tạo ra một tài khoản.
+- Bấm xác nhận nhiều lần liên tiếp chỉ tạo ra một tài khoản.
 - Hai người trùng tên hiển thị là hợp lệ.
 - Người dùng đổi email ở Google hoặc Apple sau khi đã tạo tài khoản thì vẫn vào đúng tài khoản cũ bằng cách đăng nhập đó.
 - Link mời hết hiệu lực trong lúc người dùng đang đăng nhập thì họ vẫn có tài khoản, thấy thông báo và về danh sách quỹ.
@@ -94,16 +95,16 @@ Người dùng đăng xuất khỏi máy đang dùng, ví dụ khi dùng chung m
 - **FR-001**: Người dùng MUST đăng ký và đăng nhập được bằng tài khoản Google hoặc tài khoản Apple, và cả hai cách đều có trên mọi loại điện thoại được hỗ trợ.
 - **FR-002**: Hệ thống MUST dùng chung một luồng cho đăng ký và đăng nhập. Người dùng không phải tự chọn mình là người mới hay người cũ.
 - **FR-003**: Hệ thống MUST NOT yêu cầu người dùng đặt mật khẩu riêng cho ứng dụng.
-- **FR-004**: Khi tạo tài khoản, người dùng MUST có tên hiển thị từ 1 đến 50 ký tự, sửa được trước khi tiếp tục. Tên chỉ gồm dấu cách được coi là trống.
+- **FR-004**: Hệ thống MUST lấy tên hiển thị từ Google hoặc Apple, tối đa 50 ký tự. Nếu không có tên, hệ thống MUST dùng tên tạm "Thành viên mới".
 - **FR-005**: Đã bỏ. Màn hình đăng ký không hỏi và không yêu cầu xác nhận tuổi.
-- **FR-006**: Người dùng MUST tự đánh dấu đồng ý điều khoản sử dụng và chính sách quyền riêng tư, và đọc được cả hai trước khi đồng ý. Ô này không được đánh dấu sẵn.
+- **FR-006**: Màn hình đăng nhập MUST hiện dòng "Bằng cách tiếp tục bạn đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư". Hai cụm từ này MUST là link mở hai trang tương ứng, đọc được khi chưa đăng nhập.
 - **FR-007**: Hệ thống MUST lưu thời điểm đồng ý và phiên bản điều khoản mà người dùng đã đồng ý.
 - **FR-008**: Hệ thống MUST chỉ lấy tên và email từ Google hoặc Apple, không lấy danh bạ hoặc dữ liệu khác.
 
 **Một người, một tài khoản**
 
 - **FR-009**: Khi hai cách đăng nhập có cùng email đã xác minh, hệ thống MUST đưa người dùng vào cùng một tài khoản.
-- **FR-010**: Khi chưa tìm thấy tài khoản phù hợp, hệ thống MUST nói rõ là sắp tạo tài khoản mới và cho quay lại chọn cách đăng nhập khác.
+- **FR-010**: Khi chưa có tài khoản phù hợp, hệ thống MUST tạo tài khoản mới ngay sau khi Google hoặc Apple xác nhận, đưa người dùng vào thẳng ứng dụng và báo rằng đó là tài khoản mới.
 
 **Duy trì đăng nhập**
 
@@ -140,6 +141,7 @@ Người dùng đăng xuất khỏi máy đang dùng, ví dụ khi dùng chung m
 - Ứng dụng là ứng dụng điện thoại, giống prototype. Việc chọn điện thoại hay web trước vẫn chưa được chốt chính thức.
 - **Độ tuổi (Vân chốt ngày 2027-01-01)**: bỏ ô xác nhận đủ 16 tuổi khi đăng ký. Mức tuổi tối thiểu, nếu có, ghi trong điều khoản sử dụng. Người dưới 16 tuổi vẫn được thêm vào quỹ bằng tên (TV-02). Cần người có chuyên môn pháp lý xem cách làm này có đủ với quy định về dữ liệu trẻ em trước khi phát hành.
 - Mất quyền vào tài khoản Google hoặc Apple thì khôi phục qua Google hoặc Apple. Các cách khác thuộc TK-02 (sprint 2).
+- **Cách đồng ý điều khoản (Vân chốt ngày 2027-01-01)**: người dùng đồng ý bằng cách bấm tiếp tục, không có ô đánh dấu. Luật Bảo vệ dữ liệu cá nhân yêu cầu sự đồng ý rõ ràng và riêng cho từng mục đích, nên cần người có chuyên môn pháp lý xác nhận cách này là đủ trước khi phát hành.
 - Giới hạn 50 ký tự và các mức trong Success Criteria là đề xuất ban đầu, chỉnh được sau khi dùng thử.
 - Ngoài phạm vi: gộp hai tài khoản khác email, khôi phục tài khoản (TK-02), sửa hồ sơ và ảnh đại diện (TK-03), xóa tài khoản (TK-05), khóa ứng dụng (BM-02), xem và đăng xuất máy khác (BM-04), nối tài khoản mới với tên đã có trong quỹ (TV-01, TV-02), xem quỹ qua link không cần đăng nhập (MB-01).
 - Phụ thuộc: nội dung điều khoản và chính sách quyền riêng tư, mời thành viên (TV-01), phân quyền (TV-04), lưu dữ liệu trên máy chủ (BM-01).

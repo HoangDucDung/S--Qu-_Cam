@@ -35,7 +35,6 @@ function realAppRoutes() {
     _layout: require('@/app/_layout').default,
     index: require('@/app/index').default,
     'auth/login': require('@/app/auth/login').default,
-    'auth/confirm-account': require('@/app/auth/confirm-account').default,
     'auth/apple': require('@/app/auth/apple').default,
     '(tabs)/_layout': require('@/app/(tabs)/_layout').default,
     '(tabs)/index': require('@/app/(tabs)/index').default,

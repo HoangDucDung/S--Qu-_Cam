@@ -22,6 +22,7 @@ export const ErrorMessageVi = {
     refreshTokenRevoked: 'Refresh token không hợp lệ hoặc đã bị thu hồi.',
     refreshTokenReuseDetected: 'Phát hiện tái sử dụng token. Toàn bộ phiên đăng nhập đã bị thu hồi.',
     refreshTokenUserMismatch: 'Thông tin xác thực không khớp.',
+    refreshTokenAccessTokenMismatch: 'Thông tin xác thực không khớp.',
     invalidPhoneNumber: 'Số điện thoại không hợp lệ (VD: 0912345678).',
     phoneNumberAlreadyExists: 'Số điện thoại đã được tài khoản khác sử dụng.',
     emailSendFailed: 'Không gửi được mã xác thực tới email của bạn. Vui lòng thử lại sau.',
@@ -40,16 +41,7 @@ export const ErrorMessageVi = {
     missingModule: 'Máy hoặc bản cài này chưa hỗ trợ đăng nhập bằng {provider}.',
     notConfigured: 'Đăng nhập bằng {provider} chưa được cấu hình ở bản này.',
     playServices: 'Máy này thiếu Google Play Services nên chưa đăng nhập bằng {provider} được.',
-    expired: 'Phiên xác nhận đã hết hạn. Hãy chọn lại cách đăng nhập.',
     appleRetry: 'Lần đăng nhập Apple này không còn dùng được. Hãy thử lại.',
-  },
-
-  // Tạo tài khoản mới (app/auth/confirm-account.tsx)
-  confirmAccount: {
-    titleFailed: 'Chưa tạo được tài khoản',
-    nameRequired: 'Bạn chưa nhập tên hiển thị',
-    termsRequired: 'Bạn cần đồng ý để tạo tài khoản',
-    termsChanged: 'Điều khoản vừa được cập nhật. Hãy đọc và đồng ý lại.',
   },
 
   // Business (3000–3999)
@@ -59,6 +51,25 @@ export const ErrorMessageVi = {
     imageTooLarge: 'Mỗi ảnh tối đa 5 MB.',
     imageEmpty: 'Chưa chọn ảnh nào để tải lên.',
     legalVersionOutdated: 'Điều khoản đã được cập nhật, vui lòng xem và đồng ý bản mới.',
+    fundNotFound: 'Không tìm thấy quỹ. Quỹ có thể đã bị xóa hoặc bạn không còn trong quỹ.',
+    fundOwnerRequired: 'Chỉ chủ quỹ sửa hoặc xóa được quỹ này.',
+    fundTypeLocked: 'Quỹ đã có giao dịch nên không đổi được loại quỹ.',
+    fundHasTransactions: 'Quỹ đã có giao dịch. Khoản chờ duyệt, bị từ chối hoặc đã hủy vẫn được tính.',
+    fundHasOtherMembers: 'Đã có người khác tham gia quỹ.',
+    fundCreateConflict: 'Lần tạo này không dùng được nữa. Hãy bấm Thử lại.',
+  },
+
+  // Màn hình quỹ
+  fund: {
+    nameRequired: 'Bạn chưa nhập tên quỹ',
+    listFailed: 'Không tải được danh sách quỹ.',
+    createFailed: 'Chưa tạo được quỹ',
+    saveFailed: 'Chưa lưu được thay đổi',
+    createdWithoutImage: 'Quỹ đã tạo nhưng chưa tải được ảnh. Hãy thêm lại ảnh ở phần sửa quỹ.',
+    savedWithoutImage: 'Đã lưu thông tin nhưng chưa lưu được ảnh',
+    imagePermissionDenied: 'Cần quyền truy cập thư viện ảnh để thêm ảnh quỹ.',
+    imageUnreadable: 'Không đọc được ảnh này. Hãy chọn ảnh JPG, PNG hoặc WebP khác.',
+    imageTooLarge: 'Ảnh vượt mức 10 MB. Hãy chọn ảnh nhẹ hơn.',
   },
 
   // Lỗi hệ thống chung (không gắn với mã nghiệp vụ)

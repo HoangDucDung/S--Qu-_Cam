@@ -8,10 +8,9 @@
 
 | Trường | Kiểu | Ghi chú |
 |---|---|---|
-| `accessToken`, `refreshToken` | `string` | Rỗng khi `requiresRegistration` |
-| `userId`, `fullName`, `email` | `string` | `fullName`, `email` có thể rỗng |
-| `requiresRegistration` | `boolean` | Thay cho `requiresTwoFactor` |
-| `legalVersion` | `string`, có thể thiếu | Phiên bản điều khoản hiện hành, để hỏi đồng ý |
+| `accessToken`, `refreshToken` | `string` | Luôn có |
+| `userId`, `fullName`, `email` | `string` | `email` có thể rỗng |
+| `isNewAccount` | `boolean` | `true` khi yêu cầu này vừa tạo tài khoản. Thay cho `requiresRegistration` và `legalVersion` (lần 2) |
 | `roles` | `string[]` | — |
 
 ### `UserProfile` — `types/auths/UserProfile.ts` (sửa)
@@ -30,27 +29,19 @@
 | Nhánh | Trường |
 |---|---|
 | `google` | `token` |
-| `apple` | `identityToken`, `nonce`, `fullName` (chỉ có ở lần đầu) |
+| `apple` | `identityToken`, `nonce`, `fullName` (chỉ có ở lần đầu; gửi lên `login/apple` nếu có) |
 
-### `PendingSignUp` — `store/auths/pendingSignUpStore.ts` (mới)
+### `PendingSignUp`, `ConfirmAccountForm` — xóa (lần 2)
 
-Chỉ nằm trong bộ nhớ. Không persist, không ghi log, không đưa vào tham số route.
+Không còn bước xác nhận nên không còn dữ liệu chờ hay biểu mẫu tên và điều khoản.
 
-| Trường | Kiểu | Nguồn |
+### `NewAccountNotice` — `store/auths/newAccountNoticeStore.ts` (mới, lần 2)
+
+Chỉ nằm trong bộ nhớ. Không persist, không đưa vào tham số route.
+
+| Trường | Kiểu | Quy tắc |
 |---|---|---|
-| `credential` | `ProviderCredential` | Google hoặc Apple |
-| `suggestedName` | `string` | `fullName` của phản hồi; rỗng thì lấy tên Apple. Cắt còn 50 ký tự |
-| `email` | `string` | Phản hồi |
-| `legalVersion` | `string` | Phản hồi; thiếu thì hằng `LEGAL_VERSION` |
-
-### `ConfirmAccountForm`
-
-| Trường | Quy tắc | Câu lỗi |
-|---|---|---|
-| `fullName` | 1–50 ký tự sau khi bỏ dấu cách hai đầu (`FULL_NAME_MAX_LENGTH`) | "Bạn chưa nhập tên hiển thị" |
-| `acceptedTerms` | Phải là `true`. **Mặc định `false`** | "Bạn cần đồng ý để tạo tài khoản" |
-
-Báo cả hai lỗi cùng lúc. Sửa ô nào thì xóa lỗi của ô đó.
+| `provider` | `AuthProvider \| null` | Đặt khi `login/*` trả `isNewAccount = true`; `null` khi đã đóng, đăng xuất hoặc đăng nhập lại |
 
 ### `PendingAppleWebSignIn` — AsyncStorage `soquy_apple_pending` (chỉ Android)
 
@@ -73,13 +64,12 @@ Hai khóa đang có: `soquy_jwt_token`, `soquy_refresh_token`. Không đổi tê
 ```text
 [Nghỉ] ─bấm nút─► [Chờ nhà cung cấp] ─có token─► [Gọi login/*]
    ▲                  │ hủy: không báo lỗi          │
-   ├──────────────────┘                             ├─ có tài khoản ─► lưu token ─► [Trong app]
+   ├──────────────────┘                             ├─ isNewAccount = false ─► lưu token ─► [Trong app]
    ├──────────── lỗi: khối đỏ, bấm lại ◄────────────┤
-   │                                                └─ requiresRegistration ─► [Xác nhận]
-   │                                                                              │
-   ├─ quay lại / chọn cách khác / token hết hạn: xóa PendingSignUp ◄──────────────┤
-   │                                                                              └─ register/* ─► lưu token ─► [Trong app]
+                                                    └─ isNewAccount = true ─► lưu token, đặt NewAccountNotice ─► [Trong app]
 ```
+
+`[Nghỉ]` có hai link điều khoản: mở `LegalDocumentSheet`, đóng thì về `[Nghỉ]`.
 
 Apple trên Android: mở trình duyệt xong là về [Nghỉ] ngay, để người dùng tự đóng trình duyệt vẫn bấm lại được. Kết quả đi vào qua
 `/auth/apple`.

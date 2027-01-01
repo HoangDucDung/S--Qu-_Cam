@@ -26,4 +26,4 @@
 ## Notes
 
 - Đạt 14/14 mục.
-- Trước khi phát hành, cần người có chuyên môn pháp lý xem việc không hỏi tuổi khi đăng ký.
+- Trước khi phát hành, cần người có chuyên môn pháp lý xem việc không hỏi tuổi khi đăng ký và cách đồng ý điều khoản bằng cách bấm tiếp tục.

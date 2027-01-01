@@ -7,7 +7,8 @@
 Người dùng đăng ký và đăng nhập bằng Google hoặc Apple qua cùng hai nút, không có mật khẩu. Backend đã có mã cho phần này (chưa commit), nên
 kế hoạch chỉ gồm việc ở app:
 
-- Thêm bước xác nhận tên và điều khoản. Chưa bấm tạo thì không lưu gì.
+- **Cập nhật 2027-01-01 (lần 2)**: không có bước xác nhận. Xác nhận ở Google / Apple là vào thẳng danh sách quỹ; đồng ý điều khoản là dòng
+  chữ có hai link ở màn đăng nhập; tài khoản vừa tạo được báo ở trang chủ. Màn `auth/confirm-account` đã làm bị xóa.
 - Apple chạy được cả trên Android, qua trình duyệt.
 - Mất mạng lúc làm mới phiên không còn làm người dùng bị đăng xuất.
 - Xóa hẳn màn và mã mật khẩu, OTP, 2 lớp.
@@ -23,7 +24,7 @@ Link mời (US3) chỉ chốt giao diện, vì API quỹ và lời mời chưa c
 `expo-apple-authentication`, `expo-crypto`, `expo-linking`. Thêm hai gói chữ `@expo-google-fonts/unbounded` và
 `@expo-google-fonts/be-vietnam-pro`; bỏ `inter` và `baloo-2`. Không thêm thư viện native
 
-**Storage**: AsyncStorage (token phiên; `state` và `nonce` Apple tối đa 10 phút). Bước xác nhận chỉ nằm trong bộ nhớ
+**Storage**: AsyncStorage (token phiên; `state` và `nonce` Apple tối đa 10 phút). Cờ báo tài khoản mới chỉ nằm trong bộ nhớ
 
 **Testing**: Jest + React Native Testing Library; test luồng với `testing/flow/fakeBackend.ts`
 
@@ -33,9 +34,9 @@ Link mời (US3) chỉ chốt giao diện, vì API quỹ và lời mời chưa c
 
 **Performance Goals**: Mở lại app không chờ mạng để vào danh sách quỹ. Đăng nhập xong vào app ngay, không chờ hồ sơ
 
-**Constraints**: Không lưu thông tin người dùng trước khi họ xác nhận. Không ghi token vào log. Chữ đạt tương phản 4,5:1
+**Constraints**: Không lưu thông tin người dùng khi họ hủy ở Google / Apple. Không ghi token vào log. Chữ đạt tương phản 4,5:1
 
-**Scale/Scope**: 2 màn mới, 3 màn dựng lại, 4 màn xóa, đổi token giao diện cho cả app, 2 đề nghị bổ sung cho backend
+**Scale/Scope**: 1 màn mới (`auth/apple`), 3 màn dựng lại, 5 màn xóa (gồm `auth/confirm-account`), đổi token giao diện cho cả app, 2 đề nghị bổ sung cho backend
 
 Không còn mục NEEDS CLARIFICATION. Các giả định kỹ thuật chưa thử trên máy nằm ở phần Rủi ro.
 
@@ -47,9 +48,9 @@ cổng thay thế, giống kế hoạch backend.
 | Cổng | Trước thiết kế | Sau thiết kế |
 |---|---|---|
 | Một chiều API → hook → UI | Lệch: nút Google chứa mã SDK | Đạt: SDK chuyển vào `lib/auth/` |
-| Không chép dữ liệu máy chủ vào Zustand | Đạt | Đạt: `pendingSignUpStore` là bản nháp, không persist |
+| Không chép dữ liệu máy chủ vào Zustand | Đạt | Đạt: `newAccountNoticeStore` chỉ giữ cờ giao diện, không persist |
 | Lỗi qua `ErrorCode` và `resolveErrorMessage` | Thiếu mã 1025 | Đạt |
-| Ô nhập có `maxLength` khớp backend | Đạt | Đạt: dùng lại `FULL_NAME_MAX_LENGTH` = 50 |
+| Ô nhập có `maxLength` khớp backend | Đạt | Đạt: không còn ô nhập mới (lần 2) |
 | Chuỗi bọc `t('…')`, có tiếng Anh | Đạt | Đạt |
 | Nút gọi API dùng `GuardedPressable` | Đạt | Đạt |
 | Không thêm thư viện native khi chưa hỏi | Đạt | Đạt |
@@ -83,18 +84,18 @@ specs/002-dang-ky-dang-nhap/
 app/
 ├── _layout.tsx                            # sửa: font, khai báo màn
 ├── +native-intent.ts                      # mới: nhận kết quả Apple trên Android
-├── auth/login.tsx                         # dựng lại: hai nút
-├── auth/confirm-account.tsx               # mới: tên và điều khoản
+├── auth/login.tsx                         # dựng lại: hai nút, dòng đồng ý có hai link (lần 2)
 ├── auth/apple.tsx                         # mới: màn chờ khi từ trình duyệt về
-├── (tabs)/index.tsx, (tabs)/profile.tsx   # dựng lại
+├── (tabs)/index.tsx, (tabs)/profile.tsx   # dựng lại; index báo tài khoản mới (lần 2)
 └── profile-info.tsx                       # sửa: không hiện username
 components/
 ├── auths/ProviderButton.tsx               # mới: thay GoogleLoginButton, AppleLoginButton, SocialLoginRow
+├── auths/LegalAgreementText.tsx           # mới (lần 2): dòng đồng ý, hai link mở LegalDocumentSheet
+├── auths/NewAccountNotice.tsx             # mới (lần 2): khối báo tài khoản mới ở trang chủ
 ├── business/ConfirmDialogHost.tsx         # sửa: bảng trượt, nút không phải màu đỏ
 └── ui/Checkbox.tsx, FundCardsArt.tsx      # mới; ErrorBanner, Button, Input sửa
 hooks/auths/
 ├── useSocialSignIn.ts                     # mới: một luồng cho cả hai nhà cung cấp, gọi useEnterApp
-├── useConfirmAccount.ts                   # mới: gọi register/*
 ├── useEnterApp.ts, useAppleReturn.ts      # mới: vào app; hoàn tất Apple trên Android
 └── useLogout.ts, useForceLogout.ts        # giữ; nơi duy nhất đăng ký force logout
 lib/
@@ -103,9 +104,9 @@ lib/
 ├── auth/googleAuthentication.ts           # mới
 ├── auth/appleAuthentication.ts            # sửa; auth/appleWebSignIn.ts mới (Android)
 ├── errors/resolveErrorMessage.ts          # sửa: 1025 trước 5xx
-├── format/accountEmail.ts, confirmAccountForm.ts            # mới
+├── format/accountEmail.ts                 # mới
 └── i18n/en.ts
-store/auths/pendingSignUpStore.ts          # mới
+store/auths/newAccountNoticeStore.ts       # mới (lần 2), thay pendingSignUpStore
 types/auths/                               # AuthResponse, UserProfile sửa; AuthProvider, ProviderCredential mới
 design/palettes.ts, design/tokens.ts, theme/controls.ts      # giá trị màu cam
 constants/errorCode.ts, errorMessage.ts, legalDocuments.ts, fieldLimits.ts
@@ -123,6 +124,9 @@ testing/flow/fakeBackend.ts, renderApp.tsx, flowMocks.ts; __tests__/ cây giốn
 - Hook: `useAuth` (thay bằng hai hook mới), `useChangePassword`, `useForgotPassword`, `useVerify2FALogin`, `useAppleSignInAvailable`.
 - Hàm và type: `registerForm`, `changePasswordForm`, các `*Input` của mật khẩu, OTP, 2 lớp, `RegisterFieldErrors`.
 - Test đi kèm các tệp trên. Kiểm nơi dùng trước khi xóa `lib/format/email.ts` và hình gà con (`ChickScene`, `Awning`).
+- Lần 2 (bỏ bước xác nhận): `app/auth/confirm-account.tsx`, `hooks/auths/useConfirmAccount.ts`, `store/auths/pendingSignUpStore.ts`,
+  `lib/format/confirmAccountForm.ts`, `registerWithGoogle`, `registerWithApple` và test đi kèm. `components/ui/Checkbox.tsx` và
+  `LEGAL_VERSION` chỉ xóa khi `git grep` không còn nơi dùng.
 
 ## Thứ tự làm
 
@@ -130,7 +134,8 @@ Mỗi bước phải sạch `tsc` và pass test trước khi sang bước sau.
 
 1. **Chuẩn bị**: `npm ci`, chạy test để có mốc ban đầu.
 2. **Nền giao diện** (R9): màu, chữ, nút, ô nhập; cập nhật `ui-theme.md`.
-3. **Tạo tài khoản** (US1): type, API, store, hai hook, màn đăng nhập, màn xác nhận, trang chủ trống, backend giả.
+3. **Tạo tài khoản** (US1): type, API, store, hai hook, màn đăng nhập, màn xác nhận, trang chủ trống, backend giả. Lần 2: bỏ màn xác
+   nhận, thêm dòng đồng ý và báo tài khoản mới (Phase 8 của `tasks.md`).
 4. **Xóa mã mật khẩu** (R8) và test cũ, làm ngay trong US1 vì màn đăng nhập mới không còn dùng tới. **Hết bước này là MVP.**
 5. **Apple trên Android** (R3), thử trên máy thật ngay khi có Services ID và tên miền, vì kết quả có thể buộc sửa backend.
 6. **Đăng nhập lại** (US2): giữ phiên (R4, R5), tên và email hiển thị. Phần giữ phiên tách rời được, có thể làm sớm hơn.
@@ -143,7 +148,8 @@ Mỗi bước phải sạch `tsc` và pass test trước khi sang bước sau.
 
 - **Apple trên Android chưa thử**: Chrome có thể chặn đường quay về app. Cách lùi: callback trả trang có nút "Mở Sổ Quỹ".
 - **Phát hành cùng backend**: app cũ không đăng nhập được với backend mới và ngược lại.
-- **Điều khoản**: phiên bản lấy từ `legalVersion` của `login/*`, nên đổi điều khoản không chặn đăng ký ở app cũ (R10).
+- **Điều khoản**: máy chủ ghi phiên bản hiện hành khi tạo tài khoản, nên đổi điều khoản không chặn đăng ký ở app cũ (R10). Đồng ý bằng
+  cách bấm tiếp tục cần người có chuyên môn pháp lý xác nhận (theo spec).
 - **Cấu hình ngoài mã nguồn**: Google client ID, Apple Services ID, tên miền HTTPS, Apple Developer Program.
 - **Đổi giao diện ảnh hưởng cả app**: test so màu theo `lightColors` tự đổi theo; test so chữ hoặc hình gà con phải sửa.
 - **Pháp lý**: nội dung điều khoản còn nhắc mật khẩu; việc không hỏi tuổi cần người có chuyên môn xem (theo spec).

@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import type { ComponentProps } from 'react';
-import type { Ionicons } from '@expo/vector-icons';
+import type { IllustrationName } from '@/components/ui/Illustration';
 
 /**
  * Hộp xác nhận (Xoá tài khoản, Đăng xuất, Bỏ thay đổi…) — bảng trượt chung của app
@@ -12,11 +11,12 @@ export interface ConfirmRequest {
   message: string;
   /** Nhãn nút làm tiếp */
   confirmLabel: string;
-  cancelLabel: string;
-  /** `destructive` (mặc định): nút đỏ — không khôi phục được; `neutral`: nút mực (VD Đăng xuất) */
-  tone?: 'destructive' | 'neutral';
-  /** Icon lớn trên đầu bảng */
-  icon?: ComponentProps<typeof Ionicons>['name'];
+  /** Bỏ trống → bảng chỉ báo tin, một nút */
+  cancelLabel?: string;
+  /** `destructive` (mặc định): nút đỏ — không khôi phục được; `neutral`: nút mực (VD Đăng xuất); `info`: nút cam, chỉ báo tin */
+  tone?: 'destructive' | 'neutral' | 'info';
+  /** Hình minh hoạ trên đầu bảng */
+  art?: IllustrationName;
   onConfirm: () => void;
   onCancel?: () => void;
   key: number;

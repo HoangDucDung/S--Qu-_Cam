@@ -1,11 +1,12 @@
 import { useCallback, useRef } from 'react';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 
+import { FUND_KEYS } from '@/hooks/business/fundKeys';
 import { PROFILE_KEYS } from '@/hooks/business/useProfile';
 
 /** Dữ liệu cần làm mới khi quay lại từng tab chính (tên route trong `app/(tabs)`) */
 export const TAB_REFRESH_KEYS: Readonly<Record<string, readonly QueryKey[]>> = {
-  index: [PROFILE_KEYS.myProfile],
+  index: [PROFILE_KEYS.myProfile, FUND_KEYS.list],
   profile: [PROFILE_KEYS.myProfile],
 };
 

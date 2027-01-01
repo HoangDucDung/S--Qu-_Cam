@@ -6,6 +6,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '@/testing/flow/renderApp';
 import {
   DEFAULT_EMAIL,
+  expectConfirmDialog,
   flushTimers,
   setupFlowEnv,
   signedInAs,
@@ -31,10 +32,29 @@ describe('Trang chủ', () => {
     await openHome();
 
     expect(await screen.findByText('Nguyễn Văn An')).toBeTruthy();
-    expect(screen.getByTestId('home-empty-state')).toBeTruthy();
+    expect(await screen.findByTestId('home-empty-state')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Tạo quỹ đầu tiên' })).toBeTruthy();
-    // Chưa có tính năng quỹ → không có nút tạo giả
-    expect(screen.queryByRole('button', { name: /tạo quỹ/i })).toBeNull();
+    expect(screen.getByText('Tổng số dư')).toBeTruthy();
+    expect(screen.getByText('Chưa có quỹ nào')).toBeTruthy();
+    expect(screen.getByText('0 đ')).toBeTruthy();
+  });
+
+  it.each([
+    ['mục "Thông báo"', 'tab-notifications', 'Thông báo giao dịch'],
+  ])('%s chưa làm → bảng "Tính năng đang phát triển", ở lại màn này', async (_name, testID, feature) => {
+    await openHome();
+    fireEvent.press(await screen.findByTestId(testID));
+
+    await expectConfirmDialog('Tính năng đang phát triển', feature);
+    expect(screen.queryByTestId('confirm-dialog-cancel')).toBeNull();
+    fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
+    await waitForPath('/');
+  });
+
+  it('mở lại app với phiên đã lưu → không có khối "tài khoản mới" (chỉ hiện ngay sau lần tạo)', async () => {
+    await openHome();
+    expect(await screen.findByText('Nguyễn Văn An')).toBeTruthy();
+    expect(screen.queryByTestId('new-account-notice')).toBeNull();
   });
 
   it('hồ sơ chưa có họ tên → hiển thị email, KHÔNG hiện username (mã máy)', async () => {
@@ -56,10 +76,10 @@ describe('Trang chủ', () => {
     expect(screen.queryByText('Nguyễn Văn An')).toBeNull();
   });
 
-  it('bấm avatar → chuyển sang tab Cá nhân', async () => {
+  it('bấm lời chào → chuyển sang tab Cá nhân', async () => {
     await openHome();
 
-    fireEvent.press(await screen.findByLabelText('Mở hồ sơ'));
+    fireEvent.press(await screen.findByLabelText(/mở hồ sơ/));
 
     await waitForPath('/profile');
   });

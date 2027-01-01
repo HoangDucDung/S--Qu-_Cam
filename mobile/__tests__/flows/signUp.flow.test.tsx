@@ -1,9 +1,9 @@
 /**
- * TEST LUỒNG — Tạo tài khoản lần đầu (US1): Google / Apple → xác nhận tên + điều khoản → danh sách quỹ trống.
- * Số trong ngoặc là kịch bản ở specs/002-dang-ky-dang-nhap/quickstart.md.
+ * TEST LUỒNG — Tạo tài khoản lần đầu (US1): Google / Apple → máy chủ tạo tài khoản ngay → danh sách quỹ trống, có báo
+ * "tài khoản mới". Không có bước xác nhận. Số trong ngoặc là kịch bản ở specs/002-dang-ky-dang-nhap/quickstart.md.
  */
 import '@/testing/flow/flowMocks';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderApp } from '@/testing/flow/renderApp';
 import {
@@ -13,15 +13,14 @@ import {
   findBanner,
   googleAccountChosen,
   googleSignInReturns,
-  queryBanner,
   setupFlowEnv,
   storedTokens,
   teardownFlowEnv,
   waitForPath,
   type FlowEnv,
 } from '@/testing/flow/flowHelpers';
-import { LEGAL_VERSION, VALID_APPLE_TOKEN, VALID_GOOGLE_TOKEN } from '@/testing/flow/fakeBackend';
-import { usePendingSignUpStore } from '@/store/auths/pendingSignUpStore';
+import { DEFAULT_FULL_NAME, LEGAL_VERSION, VALID_APPLE_TOKEN, VALID_GOOGLE_TOKEN } from '@/testing/flow/fakeBackend';
+import { useNewAccountNoticeStore } from '@/store/auths/newAccountNoticeStore';
 import { useLegalDocumentStore } from '@/store/business/legalDocumentStore';
 
 let env: FlowEnv;
@@ -30,17 +29,15 @@ beforeEach(async () => {
 });
 afterEach(teardownFlowEnv);
 
-const registerCalls = () => env.backend.callsTo('POST', /^\/auth\/register\/(google|apple)$/);
 const loginCalls = () => env.backend.callsTo('POST', /^\/auth\/login\/(google|apple)$/);
-const nameInput = () => screen.getByLabelText('Tên hiển thị');
-const termsBox = () => screen.getByRole('checkbox');
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const notice = () => screen.findByTestId('new-account-notice');
 
-async function openConfirm(provider: 'Google' | 'Apple' = 'Google') {
+async function signInWith(provider: 'Google' | 'Apple' = 'Google') {
   renderApp('/auth/login');
   if (provider === 'Google') googleAccountChosen();
   fireEvent.press(await screen.findByRole('button', { name: `Tiếp tục với ${provider}` }));
-  await waitForPath('/auth/confirm-account');
+  await waitForPath('/');
 }
 
 describe('Màn đăng nhập', () => {
@@ -50,214 +47,114 @@ describe('Màn đăng nhập', () => {
     expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
       'Tiếp tục với Google',
       'Tiếp tục với Apple',
+      // Chỉ có ở bản phát triển (`__DEV__`), xem demoSignIn.flow.test.tsx
+      'Vào thử (dữ liệu giả)',
     ]);
     expect(screen.queryByText(/mật khẩu\?/i)).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('(US1.4) dòng đồng ý có hai link mở đúng trang; đóng bảng là về lại màn đăng nhập', async () => {
+    renderApp('/auth/login');
+    const line = await screen.findByTestId('legal-agreement-text');
+    expect(line).toHaveTextContent(
+      'Bằng cách tiếp tục bạn đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư'
+    );
+
+    fireEvent.press(within(line).getByRole('link', { name: 'Điều khoản sử dụng' }));
+    expect(useLegalDocumentStore.getState().doc).toBe('terms');
+    act(() => useLegalDocumentStore.getState().close());
+
+    fireEvent.press(within(line).getByRole('link', { name: 'Chính sách quyền riêng tư' }));
+    expect(useLegalDocumentStore.getState().doc).toBe('privacy');
+    act(() => useLegalDocumentStore.getState().close());
+
+    expect(screen).toHavePathname('/auth/login');
+    // Đọc văn bản không gọi đăng nhập, không tạo gì
+    expect(loginCalls()).toHaveLength(0);
+    expect(env.backend.users.size).toBe(0);
   });
 });
 
 describe('Tạo tài khoản bằng Google', () => {
-  it('(1) tên điền sẵn, ô điều khoản trống → tạo → vào danh sách quỹ trống, lưu phiên và bản điều khoản', async () => {
-    await openConfirm();
+  it('(1) chọn tài khoản → tạo ngay, vào danh sách quỹ trống, lưu phiên và bản điều khoản hiện hành', async () => {
+    await signInWith('Google');
 
-    expect(screen.getByText('Đang dùng Google')).toBeTruthy();
-    expect(screen.getByText('google.user@gmail.com')).toBeTruthy();
-    expect(nameInput().props.value).toBe('Người Dùng Google');
-    expect(termsBox().props.accessibilityState).toMatchObject({ checked: false });
-    // Chưa tạo gì, chưa lưu gì trước khi người dùng xác nhận
-    expect(env.backend.users.size).toBe(0);
-    expect(await storedTokens()).toEqual({ accessToken: null, refreshToken: null });
-
-    fireEvent.changeText(nameInput(), '  Minh Anh ');
-    fireEvent.press(termsBox());
-    press('Tạo tài khoản');
-
-    await waitForPath('/');
-    expect(registerCalls().map((c) => c.body)).toEqual([
-      { token: VALID_GOOGLE_TOKEN, fullName: 'Minh Anh', acceptedLegalVersion: LEGAL_VERSION },
-    ]);
-    expect(loginCalls()[0].body).toEqual({ token: VALID_GOOGLE_TOKEN });
+    expect(loginCalls().map((c) => c.body)).toEqual([{ token: VALID_GOOGLE_TOKEN }]);
+    expect(env.backend.callsTo('POST', /^\/auth\/register\//)).toHaveLength(0);
     expect((await storedTokens()).accessToken).toBeTruthy();
-    expect(await screen.findByText('Minh Anh')).toBeTruthy();
-    expect(screen.getByText('Tạo quỹ đầu tiên')).toBeTruthy();
+    const [user] = [...env.backend.users.values()];
+    expect(user).toMatchObject({ fullName: 'Người Dùng Google', legalAcceptedVersion: LEGAL_VERSION });
+
+    expect(await screen.findByText('Người Dùng Google')).toBeTruthy();
+    expect(await screen.findByText('Tạo quỹ đầu tiên')).toBeTruthy();
     expect(screen.queryByTestId('legal-consent-gate')).toBeNull();
-    expect(usePendingSignUpStore.getState().pending).toBeNull();
-    // Back không đưa về đăng nhập hay bước xác nhận
+    // Back không đưa về màn đăng nhập
     expect(router.canGoBack()).toBe(false);
   });
 
-  it('(2) tên toàn dấu cách + chưa đồng ý → hai câu lỗi cùng lúc, không gọi máy chủ; sửa ô nào hết lỗi ô đó', async () => {
-    await openConfirm();
-    fireEvent.changeText(nameInput(), '   ');
-    press('Tạo tài khoản');
+  it('(FR-010) báo "tài khoản mới" ở trang chủ; đóng thì mất', async () => {
+    await signInWith('Google');
 
-    expect(await screen.findByText('Bạn chưa nhập tên hiển thị')).toBeTruthy();
-    expect(screen.getByText('Bạn cần đồng ý để tạo tài khoản')).toBeTruthy();
-    expect(registerCalls()).toHaveLength(0);
+    const box = await notice();
+    expect(within(box).getByText('Đã tạo tài khoản mới bằng Google')).toBeTruthy();
+    expect(
+      within(box).getByText(
+        'Nếu bạn từng dùng Sổ Quỹ bằng cách khác, hãy đăng xuất rồi chọn lại cách cũ để thấy các quỹ của mình.'
+      )
+    ).toBeTruthy();
 
-    fireEvent.changeText(nameInput(), 'An');
-    expect(screen.queryByText('Bạn chưa nhập tên hiển thị')).toBeNull();
-    expect(screen.getByText('Bạn cần đồng ý để tạo tài khoản')).toBeTruthy();
-    fireEvent.press(termsBox());
-    expect(screen.queryByText('Bạn cần đồng ý để tạo tài khoản')).toBeNull();
+    press('Đóng thông báo');
+    await waitFor(() => expect(screen.queryByTestId('new-account-notice')).toBeNull());
+    expect(useNewAccountNoticeStore.getState().provider).toBeNull();
   });
 
-  it.each(['Quay lại', 'Chọn cách đăng nhập khác'])('(3) "%s" → về đăng nhập, không tạo, quên thông tin đang chờ', async (button) => {
-    await openConfirm();
-    expect(usePendingSignUpStore.getState().pending).not.toBeNull();
-    press(button);
-
-    await waitForPath('/auth/login');
-    await waitFor(() => expect(usePendingSignUpStore.getState().pending).toBeNull());
-    expect(registerCalls()).toHaveLength(0);
-    expect(env.backend.users.size).toBe(0);
-  });
-
-  it('(5) bấm "Tạo tài khoản" liên tục → một lần gọi', async () => {
-    await openConfirm();
-    fireEvent.press(termsBox());
-    const button = screen.getByRole('button', { name: 'Tạo tài khoản' });
+  it('(5) bấm "Tiếp tục với Google" liên tục → một lần gọi, một tài khoản', async () => {
+    renderApp('/auth/login');
+    googleAccountChosen();
+    const button = await screen.findByRole('button', { name: 'Tiếp tục với Google' });
     fireEvent.press(button);
     fireEvent.press(button);
     fireEvent.press(button);
 
     await waitForPath('/');
-    expect(registerCalls()).toHaveLength(1);
-  });
-
-  it('(6) mất mạng → giữ tên và dấu đồng ý, nút thành "Thử lại"; có mạng thì tạo được', async () => {
-    await openConfirm();
-    fireEvent.changeText(nameInput(), 'Minh Anh');
-    fireEvent.press(termsBox());
-    env.backend.goOffline();
-    press('Tạo tài khoản');
-
-    expect(await findBanner('Kiểm tra mạng rồi thử lại.')).toBeTruthy();
-    expect(screen.getByText('Chưa tạo được tài khoản')).toBeTruthy();
-    expect(nameInput().props.value).toBe('Minh Anh');
-    expect(termsBox().props.accessibilityState).toMatchObject({ checked: true });
-
-    env.backend.goOnline();
-    press('Thử lại');
-    await waitForPath('/');
+    expect(loginCalls()).toHaveLength(1);
     expect(env.backend.users.size).toBe(1);
   });
 
-  it('(15) điều khoản vừa đổi (3131) → bỏ dấu đồng ý, hỏi lại, lần sau gửi phiên bản mới', async () => {
-    await openConfirm();
-    fireEvent.changeText(nameInput(), 'Minh Anh');
-    fireEvent.press(termsBox());
-    env.backend.legalVersion = '2027-06-01';
-    press('Tạo tài khoản');
-
-    expect(await findBanner('Điều khoản vừa được cập nhật. Hãy đọc và đồng ý lại.')).toBeTruthy();
-    expect(termsBox().props.accessibilityState).toMatchObject({ checked: false });
-    expect(nameInput().props.value).toBe('Minh Anh');
-    expect(env.backend.users.size).toBe(0);
-
-    fireEvent.press(termsBox());
-    press('Tạo tài khoản');
-    await waitForPath('/');
-    expect(registerCalls()[1].body).toMatchObject({ acceptedLegalVersion: '2027-06-01' });
-    expect(screen.queryByTestId('legal-consent-gate')).toBeNull();
-  });
-
-  it('(16) Google gặp sự cố (503 / 1025) → nêu tên Google, giữ dữ liệu, cho thử lại', async () => {
-    await openConfirm();
-    fireEvent.press(termsBox());
-    env.backend.failNext('POST', /^\/auth\/register\/google$/, { status: 503, errorCode: 1025 });
-    press('Tạo tài khoản');
-
-    expect(await findBanner('Google đang gặp sự cố. Hãy thử lại sau ít phút.')).toBeTruthy();
-    press('Thử lại');
-    await waitForPath('/');
-  });
-
-  it('token hết hạn (1002) ở bước xác nhận → về đăng nhập kèm câu báo; bấm lại thì câu báo biến mất', async () => {
-    await openConfirm();
-    fireEvent.press(termsBox());
-    env.backend.identities.delete(VALID_GOOGLE_TOKEN);
-    press('Tạo tài khoản');
-
-    await waitForPath('/auth/login');
-    const message = 'Phiên xác nhận đã hết hạn. Hãy chọn lại cách đăng nhập.';
-    expect(await findBanner(message)).toBeTruthy();
-    expect(usePendingSignUpStore.getState().pending).toBeNull();
-    expect(env.backend.callsTo('POST', /refresh-token/)).toHaveLength(0);
-
-    googleSignInReturns({ type: 'cancelled' });
-    press('Tiếp tục với Google');
-    await waitFor(() => expect(queryBanner(message)).toBeNull());
-  });
-
-  it('tài khoản bị khoá (1024) ở bước xác nhận → về đăng nhập với câu đó', async () => {
-    await openConfirm();
-    fireEvent.press(termsBox());
-    env.backend.failNext('POST', /^\/auth\/register\/google$/, { status: 401, errorCode: 1024 });
-    press('Tạo tài khoản');
-
-    await waitForPath('/auth/login');
-    expect(await findBanner('Tài khoản đã bị khoá do vi phạm Điều khoản Sổ Quỹ. Liên hệ support@soquy.example nếu cần hỗ trợ.')).toBeTruthy();
-  });
-
-  it('đọc điều khoản rồi quay lại → tên và dấu đồng ý còn nguyên', async () => {
-    await openConfirm();
-    fireEvent.changeText(nameInput(), 'Minh Anh');
-    fireEvent.press(termsBox());
-    press('Đọc điều khoản');
-    expect(useLegalDocumentStore.getState().doc).toBe('terms');
-    act(() => useLegalDocumentStore.getState().close());
-
-    expect(nameInput().props.value).toBe('Minh Anh');
-    expect(termsBox().props.accessibilityState).toMatchObject({ checked: true });
-  });
-
-  it('mở thẳng màn xác nhận khi không có gì đang chờ → về đăng nhập', async () => {
-    renderApp('/auth/confirm-account');
-    await waitForPath('/auth/login');
+  it('Google không có tên → tên tạm "Thành viên mới"', async () => {
+    env.backend.identities.set(VALID_GOOGLE_TOKEN, { provider: 'google', sub: 'g-2', email: 'lan@gmail.com', name: '  ' });
+    await signInWith('Google');
+    expect(await screen.findByText(DEFAULT_FULL_NAME)).toBeTruthy();
   });
 });
 
 describe('Tạo tài khoản bằng Apple (iOS)', () => {
-  it('(4) Apple ẩn email, có tên → điền sẵn tên, ghi "Email được Apple ẩn"; gửi cả nonce', async () => {
+  it('(4) Apple ẩn email, có tên → gửi tên và nonce, tài khoản mang tên đó', async () => {
     appleAccountChosen({ fullName: { givenName: 'Anh', familyName: 'Minh' } });
-    await openConfirm('Apple');
+    await signInWith('Apple');
 
-    expect(screen.getByText('Đang dùng Apple')).toBeTruthy();
-    expect(screen.getByText('Email được Apple ẩn')).toBeTruthy();
-    expect(screen.queryByText(/privaterelay/)).toBeNull();
-    expect(nameInput().props.value).toBe('Minh Anh');
-
-    fireEvent.press(termsBox());
-    press('Tạo tài khoản');
-    await waitForPath('/');
-    const body = registerCalls()[0].body as Record<string, string>;
-    expect(body).toEqual({
+    expect(loginCalls()[0].body).toEqual({
       identityToken: VALID_APPLE_TOKEN,
       nonce: expect.any(String),
       fullName: 'Minh Anh',
-      acceptedLegalVersion: LEGAL_VERSION,
     });
-    expect(body.nonce).toBe((loginCalls()[0].body as Record<string, string>).nonce);
+    expect(await screen.findByText('Minh Anh')).toBeTruthy();
+    expect(within(await notice()).getByText('Đã tạo tài khoản mới bằng Apple')).toBeTruthy();
   });
 
-  it('(4) không có tên và email → ô tên trống, tự nhập được', async () => {
+  it('(4) Apple không đưa tên (đã cấp quyền từ trước) → không gửi fullName, tên tạm "Thành viên mới"', async () => {
     env.backend.identities.set(VALID_APPLE_TOKEN, { provider: 'apple', sub: 'a-2', email: '', name: '' });
     appleAccountChosen();
-    await openConfirm('Apple');
-    expect(nameInput().props.value).toBe('');
-    expect(screen.getByText('0/50')).toBeTruthy();
-    expect(screen.getByText('Email được Apple ẩn')).toBeTruthy();
+    await signInWith('Apple');
 
-    fireEvent.changeText(nameInput(), 'Lan');
-    fireEvent.press(termsBox());
-    press('Tạo tài khoản');
-    await waitForPath('/');
-    expect(await screen.findByText('Lan')).toBeTruthy();
+    expect(loginCalls()[0].body).not.toHaveProperty('fullName');
+    expect(await screen.findByText(DEFAULT_FULL_NAME)).toBeTruthy();
   });
 });
 
 describe('Lỗi ở bước chọn tài khoản', () => {
-  it('(7) huỷ ở bảng Google, Apple → không báo lỗi, không gọi máy chủ, bấm lại được', async () => {
+  it('(7) huỷ ở bảng Google, Apple → không báo lỗi, không gọi máy chủ, không tạo gì, bấm lại được', async () => {
     renderApp('/auth/login');
     googleSignInReturns({ type: 'cancelled' });
     fireEvent.press(await screen.findByRole('button', { name: 'Tiếp tục với Google' }));
@@ -271,9 +168,11 @@ describe('Lỗi ở bước chọn tài khoản', () => {
     expect(screen.queryByTestId('error-banner')).toBeNull();
     expect(env.alertSpy).not.toHaveBeenCalled();
     expect(loginCalls()).toHaveLength(0);
+    expect(env.backend.users.size).toBe(0);
+    expect(await storedTokens()).toEqual({ accessToken: null, refreshToken: null });
   });
 
-  it('mất mạng khi đăng nhập → khối lỗi trên màn, không Alert; thử lại được', async () => {
+  it('(6) mất mạng khi đăng nhập → khối lỗi trên màn, không Alert, không tạo gì; có mạng thì vào được', async () => {
     renderApp('/auth/login');
     env.backend.goOffline();
     googleAccountChosen();
@@ -282,11 +181,12 @@ describe('Lỗi ở bước chọn tài khoản', () => {
     expect(await findBanner('Kiểm tra mạng rồi thử lại.')).toBeTruthy();
     expect(screen.getByText('Chưa đăng nhập được')).toBeTruthy();
     expect(env.alertSpy).not.toHaveBeenCalled();
+    expect(env.backend.users.size).toBe(0);
 
     env.backend.goOnline();
     googleAccountChosen();
     press('Tiếp tục với Google');
-    await waitForPath('/auth/confirm-account');
+    await waitForPath('/');
   });
 
   it('(16) 1002 và 1025 ở bước đăng nhập nêu đúng tên nhà cung cấp', async () => {
@@ -301,10 +201,28 @@ describe('Lỗi ở bước chọn tài khoản', () => {
     expect(await findBanner('Apple đang gặp sự cố. Hãy thử lại sau ít phút.')).toBeTruthy();
   });
 
+  it('không tạo được tài khoản (422 / 1007) → báo lỗi trên màn, thử lại được', async () => {
+    env.backend.failNext('POST', /^\/auth\/login\/google$/, { status: 422, errorCode: 1007 });
+    renderApp('/auth/login');
+    googleAccountChosen();
+    fireEvent.press(await screen.findByRole('button', { name: 'Tiếp tục với Google' }));
+    expect(await findBanner('Đăng ký tài khoản thất bại.')).toBeTruthy();
+
+    googleAccountChosen();
+    press('Tiếp tục với Google');
+    await waitForPath('/');
+  });
+
   it('tham số notice lạ → bỏ qua, không hiện chữ từ bên ngoài', async () => {
     renderApp('/auth/login?notice=Ban+da+trung+thuong');
     expect(await screen.findByRole('button', { name: 'Tiếp tục với Google' })).toBeTruthy();
     expect(screen.queryByTestId('error-banner')).toBeNull();
     expect(screen.queryByText(/trung thuong/)).toBeNull();
+  });
+
+  it('màn xác nhận cũ không còn: notice=expired cũ bị bỏ qua', async () => {
+    renderApp('/auth/login?notice=expired');
+    expect(await screen.findByRole('button', { name: 'Tiếp tục với Google' })).toBeTruthy();
+    expect(screen.queryByTestId('error-banner')).toBeNull();
   });
 });

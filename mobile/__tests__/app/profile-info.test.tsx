@@ -1,5 +1,5 @@
 /**
- * Hồ sơ → Cài đặt → "Thông tin chung" (`app/profile-info.tsx`): Họ và tên (một ô) + Số điện thoại, cả hai
+ * Hồ sơ → Cài đặt → "Hồ sơ cá nhân" (`app/profile-info.tsx`): Họ và tên (một ô) + Số điện thoại, cả hai
  * sửa được. Không còn Địa chỉ / Giới tính / Ngày sinh.
  */
 import React from 'react';
@@ -75,16 +75,16 @@ beforeEach(() => {
   mockUpdate();
 });
 
-describe('Thông tin chung — tiêu đề & quay lại', () => {
-  it('tiêu đề "Thông tin chung"; "Quay lại" → router.back()', () => {
+describe('Hồ sơ cá nhân — tiêu đề & quay lại', () => {
+  it('tiêu đề "Hồ sơ cá nhân"; "Quay lại" → router.back()', () => {
     render(<ProfileInfoScreen />);
-    expect(screen.getByText('Thông tin chung')).toBeTruthy();
+    expect(screen.getByText('Hồ sơ cá nhân')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Quay lại'));
     expect(router.back).toHaveBeenCalled();
   });
 });
 
-describe('Thông tin chung — hiển thị', () => {
+describe('Hồ sơ cá nhân — hiển thị', () => {
   it('họ tên trong MỘT ô; số điện thoại định dạng "0912 345 678"', () => {
     mockProfile({ data: { ...baseProfile, phoneNumber: '0912345678' } });
     render(<ProfileInfoScreen />);
@@ -135,7 +135,7 @@ describe('Thông tin chung — hiển thị', () => {
   });
 });
 
-describe('Thông tin chung — sửa', () => {
+describe('Hồ sơ cá nhân — sửa', () => {
   it('bấm thẻ Họ và tên → popup CHỈ có ô họ tên (điền sẵn)', () => {
     mockProfile({ data: { ...baseProfile, phoneNumber: '0912345678' } });
     render(<ProfileInfoScreen />);

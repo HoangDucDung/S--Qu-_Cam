@@ -1,115 +1,123 @@
 import React from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { CoinsArt } from '@/components/ui/Illustration';
 import { FontFamily, Radius, Spacing, Typography, displayLineHeight } from '@/design/tokens';
-import { nameInitial } from '@/lib/format/fullName';
-import { resolveMediaUrl } from '@/lib/format/mediaUrl';
 import { t } from '@/lib/i18n';
 import { makeStyles } from '@/theme/makeStyles';
 
 interface HomeHeaderProps {
   name: string;
-  avatarUrl?: string | null;
-  /** Có thì ô avatar VÀ khối lời chào bấm được — mở màn Cá nhân */
-  onAvatarPress?: () => void;
+  /** Bấm lời chào — mở màn Cá nhân */
+  onGreetingPress: () => void;
+  /** Tổng số dư đã định dạng (VD "0 đ") */
+  totalBalance: string;
+  /** Nhãn dưới số dư (VD "Chưa có quỹ nào"); null = chưa biết, đang tải */
+  fundSummary: string | null;
   /** Chiều cao vùng thanh trạng thái / tai thỏ (`insets.top`): nền cam tràn lên dưới nó, chữ nằm dưới nó */
   topInset?: number;
 }
 
-const AVATAR_SIZE = 46;
+/** Cạnh khung hình (khung vẽ 300, tỉ lệ 1.25) và vị trí: khớp hình 250 × 250 đặt ở right -46, top 14 của bản thiết kế */
+const ART_SIZE = 375;
+const ART_OFFSET = { right: -158.5, top: -78.5 } as const;
+const HERO_SIZE = 34;
 
-/** Đầu màn danh sách quỹ: nền cam, "Xin chào," + tên, ảnh đại diện. Nhận data qua props. */
-export function HomeHeader({ name, avatarUrl, onAvatarPress, topInset = 0 }: HomeHeaderProps) {
+/** Đầu màn danh sách quỹ: nền cam, hình đồng xu, lời chào, tổng số dư, nhãn số quỹ. Nhận data qua props. */
+export function HomeHeader({ name, onGreetingPress, totalBalance, fundSummary, topInset = 0 }: HomeHeaderProps) {
   const styles = useStyles();
-  const avatarUri = resolveMediaUrl(avatarUrl);
-  const avatar = avatarUri ? (
-    <Image source={{ uri: avatarUri }} style={styles.avatar} />
-  ) : (
-    <View style={[styles.avatar, styles.avatarFallback]}>
-      <Text style={styles.initial}>{nameInitial(name)}</Text>
-    </View>
-  );
-  const greeting = (
-    <>
-      <Text style={styles.hello}>{t('Xin chào,')}</Text>
-      <Text style={styles.name} numberOfLines={1}>
-        {name}
-      </Text>
-    </>
-  );
-
   return (
-    <View testID="home-header-panel" style={[styles.panel, { paddingTop: topInset + Spacing[4] }]}>
-      {onAvatarPress ? (
-        <>
-          <Pressable
-            onPress={onAvatarPress}
-            accessibilityRole="button"
-            accessibilityLabel={t('Chào {name}, mở hồ sơ', { name })}
-            style={({ pressed }) => [styles.greeting, pressed && styles.pressed]}
-          >
-            {greeting}
-          </Pressable>
-          <Pressable
-            testID="home-avatar"
-            onPress={onAvatarPress}
-            accessibilityRole="button"
-            accessibilityLabel={t('Mở hồ sơ')}
-            style={({ pressed }) => (pressed ? styles.pressed : undefined)}
-          >
-            {avatar}
-          </Pressable>
-        </>
-      ) : (
-        <>
-          <View style={styles.greeting}>{greeting}</View>
-          {avatar}
-        </>
-      )}
+    <View testID="home-header-panel" style={[styles.panel, { paddingTop: topInset + Spacing[5] }]}>
+      <View
+        style={[styles.art, { top: topInset + ART_OFFSET.top }]}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <CoinsArt size={ART_SIZE} />
+      </View>
+      <Pressable
+        onPress={onGreetingPress}
+        accessibilityRole="button"
+        accessibilityLabel={t('Chào {name}, mở hồ sơ', { name })}
+        style={({ pressed }) => [styles.greeting, pressed && styles.pressed]}
+      >
+        <Text style={styles.hello}>{t('Xin chào,')}</Text>
+        <Text style={styles.name} numberOfLines={1}>
+          {name}
+        </Text>
+      </Pressable>
+      <Text style={styles.balanceLabel}>{t('Tổng số dư')}</Text>
+      <Text style={styles.balance} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
+        {totalBalance}
+      </Text>
+      {/* Chưa có chữ vẫn giữ chỗ để thân màn không nhảy */}
+      <View style={[styles.tag, !fundSummary && styles.hidden]}>
+        <Text style={styles.tagText}>{fundSummary ?? ' '}</Text>
+      </View>
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   panel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing[3],
+    overflow: 'hidden',
     paddingHorizontal: Spacing[5],
     // Thân trắng của màn đè lên 30
-    paddingBottom: 30 + Spacing[5],
+    paddingBottom: 30 + Spacing[6],
     backgroundColor: c.brand.primary,
   },
+  art: {
+    position: 'absolute',
+    right: ART_OFFSET.right,
+  },
   greeting: {
-    flex: 1,
+    alignSelf: 'flex-start',
+    maxWidth: '70%',
     minHeight: Spacing.minTouchTarget,
     justifyContent: 'center',
   },
   hello: {
     color: c.brand.onPrimary,
-    fontFamily: 'BeVietnamPro_400Regular',
-    fontSize: Typography.size.base,
-    lineHeight: Typography.lineHeight.base,
+    fontFamily: 'BeVietnamPro_600SemiBold',
+    fontSize: Typography.size.sm,
+    lineHeight: Typography.lineHeight.sm,
   },
   name: {
     color: c.brand.onPrimary,
     fontFamily: FontFamily.display,
-    fontSize: Typography.size.xl,
-    lineHeight: displayLineHeight(Typography.size.xl),
+    fontSize: Typography.size.md,
+    lineHeight: displayLineHeight(Typography.size.md),
   },
-  avatar: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
+  balanceLabel: {
+    marginTop: 40,
+    color: c.brand.onPrimary,
+    fontFamily: 'BeVietnamPro_600SemiBold',
+    fontSize: Typography.size.base,
+    lineHeight: Typography.lineHeight.base,
+  },
+  balance: {
+    color: c.brand.onPrimary,
+    fontFamily: FontFamily.display,
+    fontSize: HERO_SIZE,
+    lineHeight: displayLineHeight(HERO_SIZE),
+    letterSpacing: -1.2,
+  },
+  tag: {
+    alignSelf: 'flex-start',
+    marginTop: Spacing[2],
+    paddingHorizontal: 10,
+    paddingVertical: Spacing[1],
     borderRadius: Radius.full,
-  },
-  avatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: c.brand.ink,
   },
-  initial: {
+  tagText: {
     color: c.brand.onInk,
-    fontFamily: 'BeVietnamPro_700Bold',
-    fontSize: Typography.size.lg,
+    fontFamily: 'BeVietnamPro_600SemiBold',
+    fontSize: Typography.size.xs,
+    lineHeight: Typography.lineHeight.xs,
+  },
+  hidden: {
+    opacity: 0,
   },
   pressed: {
     opacity: 0.7,

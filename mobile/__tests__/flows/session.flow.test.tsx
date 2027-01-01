@@ -115,7 +115,7 @@ describe('Hết phiên (refresh token hỏng) → đăng xuất bắt buộc', (
     await signedInAs(env.backend);
     renderApp(start);
     if (start === '/') {
-      fireEvent.press(await screen.findByLabelText('Mở hồ sơ'));
+      fireEvent.press(await screen.findByLabelText(/mở hồ sơ/));
       fireEvent.press(await screen.findByTestId('profile-info-row'));
     }
     fireEvent.press(await screen.findByLabelText('Sửa họ và tên'));
