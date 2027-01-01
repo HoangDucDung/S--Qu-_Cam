@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <None Include="..\..\Config\Google.json" Link="Config\Google.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\Config\Apple.json" Link="Config\Apple.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

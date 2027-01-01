@@ -25,21 +25,16 @@ namespace Project.SoQuy.Infrastructure.MySql.Configurations
         }
 
         /// <summary>
-        /// Đăng ký cấu hình sử dụng Identity với MySQL, bao gồm DbContext và các tùy chỉnh về password, user, v.v.
+        /// Đăng ký Identity với MySQL. Không có đăng nhập bằng mật khẩu nên không cấu hình luật mật khẩu.
         /// </summary>
         /// <param name="services"></param>
-        /// <param name="configuration"></param>
         public static void AddMySqlIdentity(this IServiceCollection services)
         {
             // 2. Đăng ký Identity
             services.AddIdentity<UserEntity, IdentityRole<Guid>>(options =>
             {
-                options.Password.RequireDigit = true;
-                options.Password.RequiredLength = 6;
-                options.Password.RequireNonAlphanumeric = false;
-                options.Password.RequireUppercase = true;
-                options.Password.RequireLowercase = true;
-                options.User.RequireUniqueEmail = true;
+                // true buộc phải có email, trong khi người dùng có thể không chia sẻ email. Tính duy nhất do UNIQUE EmailIndex giữ.
+                options.User.RequireUniqueEmail = false;
             })
             .AddEntityFrameworkStores<SoQuyDbContext>()
             .AddDefaultTokenProviders();

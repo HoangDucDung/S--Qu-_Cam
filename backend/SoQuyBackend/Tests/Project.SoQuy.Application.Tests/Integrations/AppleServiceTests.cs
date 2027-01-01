@@ -2,20 +2,17 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Logging;
-using Microsoft.IdentityModel.Tokens;
 using Moq;
-using Project.SoQuy.Domain.Models.Integrations.Apple;
+using Project.SoQuy.Application.Tests.TestSupport;
 using Project.SoQuy.Domain.Share.Config;
 using Project.SoQuy.Integration.Apple.Services;
-using Project.SoQuy.Libs.DependencyInjection;
-using Project.SoQuy.Libs.Http.Clients;
 
 namespace Project.SoQuy.Application.Tests.Integrations
 {
     /// <summary>
     /// Kiểm tra xác thực danh tính và thu hồi quyền Apple theo cấu hình.
     /// </summary>
+    [Collection(IdentityTokenCollection.Name)]
     public class AppleServiceTests
     {
         private const string Issuer = "https://identity.example.test";
@@ -24,19 +21,15 @@ namespace Project.SoQuy.Application.Tests.Integrations
         private const string RevokeUrl = Issuer + "/test/revoke";
         private static readonly TimeSpan SecretLifetime = TimeSpan.FromMinutes(7);
         private const string BundleId = "vn.com.soquy";
-        private const string Kid = "test-kid";
         private const string RawNonce = "raw-nonce-123";
 
-        private readonly RSA _rsa = RSA.Create(2048);
-        private readonly Mock<IBaseHttpClient> _http = new();
+        private readonly IdentityTokenIssuer _issuer = new(KeysUrl);
         private readonly AppleService _service;
         private readonly Mock<IHttpClientFactory> _clients = new();
         private readonly Mock<IAppleConfig> _config = new();
 
         public AppleServiceTests()
         {
-            AppleService.ResetKeyCacheForTests();
-
             var config = _config;
             config.SetupGet(x => x.Url).Returns(Issuer + "/");
             config.SetupGet(x => x.KeysUrl).Returns(KeysUrl);
@@ -47,20 +40,9 @@ namespace Project.SoQuy.Application.Tests.Integrations
             config.SetupGet(x => x.ClockSkew).Returns(TimeSpan.FromSeconds(15));
             config.SetupGet(x => x.ClientIds).Returns([BundleId]);
 
-            var p = _rsa.ExportParameters(false);
-            _http.Setup(x => x.GetAsync<AppleJsonWebKeySet>(KeysUrl, It.IsAny<Dictionary<string, string>?>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new AppleJsonWebKeySet
-                {
-                    Keys = [new AppleJsonWebKey { Kty = "RSA", Kid = Kid, Alg = "RS256", Use = "sig", N = Base64UrlEncoder.Encode(p.Modulus), E = Base64UrlEncoder.Encode(p.Exponent) }],
-                });
-
-            var loggerFactory = new Mock<ILoggerFactory>();
-            loggerFactory.Setup(x => x.CreateLogger(It.IsAny<string>())).Returns(Mock.Of<ILogger>());
-            var provider = new Mock<ILazyloadProvider>();
+            var provider = _issuer.Provider;
             provider.Setup(x => x.LazyGetRequiredService<IAppleConfig>()).Returns(config.Object);
             provider.Setup(x => x.LazyGetRequiredService<IHttpClientFactory>()).Returns(_clients.Object);
-            provider.Setup(x => x.LazyGetRequiredService<IBaseHttpClient>()).Returns(_http.Object);
-            provider.Setup(x => x.LazyGetRequiredService<ILoggerFactory>()).Returns(loggerFactory.Object);
             _service = new AppleService(provider.Object);
         }
 
@@ -172,14 +154,7 @@ namespace Project.SoQuy.Application.Tests.Integrations
             if (nonce is not null)
                 claims.Add(new Claim("nonce", nonce));
 
-            var key = new RsaSecurityKey(signWith ?? _rsa) { KeyId = Kid };
-            var exp = expires ?? DateTime.UtcNow.AddMinutes(10);
-            var token = new JwtSecurityToken(
-                issuer, audience, claims,
-                notBefore: exp.AddMinutes(-20),
-                expires: exp,
-                signingCredentials: new SigningCredentials(key, SecurityAlgorithms.RsaSha256));
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            return _issuer.Sign(issuer, audience, claims, expires, signWith);
         }
 
         [Fact]
@@ -249,15 +224,6 @@ namespace Project.SoQuy.Application.Tests.Integrations
         public async Task ChuoiKhongPhaiJwt_TraNull()
         {
             Assert.Null(await _service.ValidateIdentityTokenAsync("khong-phai-jwt", null));
-        }
-
-        [Fact]
-        public async Task KhoaDuocCache_KhongTaiLaiMoiLan()
-        {
-            await _service.ValidateIdentityTokenAsync(CreateToken(), null);
-            await _service.ValidateIdentityTokenAsync(CreateToken(), null);
-
-            _http.Verify(x => x.GetAsync<AppleJsonWebKeySet>(It.IsAny<string>(), It.IsAny<Dictionary<string, string>?>(), It.IsAny<CancellationToken>()), Times.Once);
         }
     }
 }

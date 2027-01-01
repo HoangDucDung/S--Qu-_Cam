@@ -5,7 +5,7 @@ using Project.SoQuy.Libs.Exceptions;
 namespace Project.SoQuy.Application.Tests.Services.Auths
 {
     /// <summary>
-    /// Chuẩn hoá số di động Việt Nam trước khi lưu (để sau này lấy lại mật khẩu / đăng nhập bằng số điện thoại)
+    /// Chuẩn hoá số di động Việt Nam trước khi lưu (để sau này đăng nhập bằng số điện thoại)
     /// </summary>
     public class UserSoQuyManagerPhoneNumberTests
     {

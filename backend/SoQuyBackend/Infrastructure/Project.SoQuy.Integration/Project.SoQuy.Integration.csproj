@@ -10,4 +10,8 @@
     <ProjectReference Include="..\..\Core\Project.SoQuy.Domain\Project.SoQuy.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Project.SoQuy.Application.Tests" />
+  </ItemGroup>
+
 </Project>

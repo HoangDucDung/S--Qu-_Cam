@@ -1,7 +1,7 @@
 namespace Project.SoQuy.Domain.Entities.Auths
 {
     /// <summary>
-    /// Entity lưu trữ Refresh Token của người dùng, hỗ trợ Token Rotation và Reuse Attack Detection.
+    /// Refresh token của người dùng. Các dòng cùng <see cref="SessionId"/> là một phiên: một lần đăng nhập trên một máy.
     /// </summary>
     public class RefreshTokenEntity
     {
@@ -16,6 +16,11 @@ namespace Project.SoQuy.Domain.Entities.Auths
         public Guid UserId { get; set; }
 
         /// <summary>
+        /// Phiên đăng nhập — sinh khi đăng nhập, giữ nguyên qua các lần làm mới. Là claim <c>sid</c> của access token
+        /// </summary>
+        public Guid SessionId { get; set; }
+
+        /// <summary>
         /// Giá trị refresh token (random 64 bytes → Base64Url, unique)
         /// </summary>
         public string RefreshToken { get; set; } = string.Empty;
@@ -26,7 +31,7 @@ namespace Project.SoQuy.Domain.Entities.Auths
         public string AccessToken { get; set; } = string.Empty;
 
         /// <summary>
-        /// Thời điểm hết hạn (CreatedAt + <c>AuthConfig:RefreshTokenTime</c> giây, mặc định 30 ngày)
+        /// Thời điểm hết hạn (CreatedAt + <c>AuthConfig:RefreshTokenTime</c> giây, mặc định 10 năm)
         /// </summary>
         public DateTime ExpiresAt { get; set; }
 
@@ -39,6 +44,11 @@ namespace Project.SoQuy.Domain.Entities.Auths
         /// true nếu đã dùng hoặc bị thu hồi
         /// </summary>
         public bool IsRevoked { get; set; }
+
+        /// <summary>
+        /// Token thay thế khi làm mới — null = chưa bị thay (đang dùng, hoặc bị thu hồi khi đăng xuất)
+        /// </summary>
+        public Guid? ReplacedByTokenId { get; set; }
 
         /// <summary>
         /// Tên thiết bị gửi request (dùng để trace)

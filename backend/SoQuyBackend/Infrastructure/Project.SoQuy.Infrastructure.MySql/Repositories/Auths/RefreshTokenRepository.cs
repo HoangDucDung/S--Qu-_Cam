@@ -13,10 +13,10 @@ namespace Project.SoQuy.Infrastructure.MySql.Repositories.Auths
             return await GetSet().FirstOrDefaultAsync(x => x.RefreshToken == token, cancellationToken);
         }
 
-        public async Task RevokeAllByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+        public async Task RevokeBySessionIdAsync(Guid sessionId, CancellationToken cancellationToken = default)
         {
             await GetSet()
-                .Where(x => x.UserId == userId && !x.IsRevoked)
+                .Where(x => x.SessionId == sessionId && !x.IsRevoked)
                 .ExecuteUpdateAsync(
                     setters => setters.SetProperty(x => x.IsRevoked, true),
                     cancellationToken);

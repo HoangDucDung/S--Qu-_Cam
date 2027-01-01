@@ -6,6 +6,6 @@ namespace Project.SoQuy.Libs.Emails
     /// <param name="Subject">Tiêu đề email</param>
     /// <param name="Heading">Tiêu đề lớn trong thân email</param>
     /// <param name="Intro">Câu dẫn: vì sao người dùng nhận email này</param>
-    /// <param name="Warning">Câu cảnh báo cuối (bỏ qua / đổi mật khẩu)</param>
+    /// <param name="Warning">Câu cảnh báo cuối</param>
     public sealed record EmailTemplateContent(string Subject, string Heading, string Intro, string Warning);
 }

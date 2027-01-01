@@ -28,7 +28,19 @@ namespace Project.SoQuy.Application
         private void AuthMapping()
         {
             CreateMap<InfoToken, AuthResponseDto>()
-                .ForMember(d => d.RequiresTwoFactor, o => o.Ignore());
+                .ForMember(d => d.RequiresRegistration, o => o.Ignore())
+                .ForMember(d => d.LegalVersion, o => o.Ignore());
+
+            // Chưa có tài khoản: chỉ trả tên, email gợi ý và phiên bản điều khoản cần đồng ý, không có token
+            CreateMap<ExternalIdentity, AuthResponseDto>()
+                .ForMember(d => d.FullName, o => o.MapFrom(s => s.Name))
+                .ForMember(d => d.Email, o => o.MapFrom(s => s.VerifiedEmail ?? string.Empty))
+                .ForMember(d => d.RequiresRegistration, o => o.MapFrom(_ => true))
+                .ForMember(d => d.LegalVersion, o => o.MapFrom(_ => LegalConstants.CurrentVersion))
+                .ForMember(d => d.AccessToken, o => o.Ignore())
+                .ForMember(d => d.RefreshToken, o => o.Ignore())
+                .ForMember(d => d.UserId, o => o.Ignore())
+                .ForMember(d => d.Roles, o => o.Ignore());
         }
 
         /// <summary>
@@ -39,7 +51,6 @@ namespace Project.SoQuy.Application
             CreateMap<UserEntity, UserInfoDto>()
                 .ForMember(d => d.UserId, o => o.MapFrom(s => s.Id))
                 .ForMember(d => d.UserName, o => o.MapFrom(s => s.UserName ?? string.Empty))
-                .ForMember(d => d.HasPassword, o => o.MapFrom(s => !string.IsNullOrEmpty(s.PasswordHash)))
                 // phiên bản hiện hành do máy chủ quyết định (hằng), phiên bản đã đồng ý lấy từ entity
                 .ForMember(d => d.LegalVersion, o => o.MapFrom(_ => LegalConstants.CurrentVersion));
 

@@ -25,7 +25,7 @@ namespace Project.SoQuy.Domain.Entities
 
         /// <summary>
         /// Khoá tệp ảnh đại diện người dùng TỰ tải lên (<c>avatars/&lt;userId&gt;/&lt;tệp&gt;</c>).
-        /// Null = chưa tải lên / đang dùng ảnh Google (khi đó <see cref="AvatarUrl"/> là URL ngoài, không phải tệp của máy chủ).
+        /// Null = chưa tải lên. Tài khoản Google cũ có thể còn <see cref="AvatarUrl"/> là URL ngoài; không còn lấy ảnh Google nữa.
         /// </summary>
         public string? AvatarStoredFileName { get; set; }
 

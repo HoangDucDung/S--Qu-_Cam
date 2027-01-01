@@ -46,7 +46,7 @@ namespace Project.SoQuy.Application.Tests.Validation
         [Fact]
         public void MoiAttributeKiemTraTrongDto_DeuCoMa107Den111()
         {
-            var dtoTypes = typeof(RegisterDto).Assembly.GetTypes().Where(t => t.Namespace?.Contains(".DTOs") == true);
+            var dtoTypes = typeof(RegisterGoogleDto).Assembly.GetTypes().Where(t => t.Namespace?.Contains(".DTOs") == true);
             var missing = new List<string>();
             foreach (var type in dtoTypes)
             {
@@ -73,29 +73,32 @@ namespace Project.SoQuy.Application.Tests.Validation
             Assert.Equal((ErrorCode.FieldTooLong, "Họ và tên tối đa 50 ký tự."), Error(dto));
         }
 
+        private static RegisterGoogleDto Register(string token = "token", string fullName = "An", string version = "2027-01-01") =>
+            new() { Token = token, FullName = fullName, AcceptedLegalVersion = version };
+
         [Fact]
-        public void Register_EmailSai_110_TenNguoiDungSai_110_MatKhauNgan_109()
+        public void XacNhanTaoTaiKhoan_DuThongTin_HopLe()
         {
-            Assert.Equal((ErrorCode.FieldInvalidFormat, "Email không hợp lệ."),
-                Error(new RegisterDto { Email = "khong-phai-email", Password = "Matkhau1" }));
-            Assert.Equal(ErrorCode.FieldInvalidFormat,
-                Error(new RegisterDto { Email = "minh@example.com", Password = "Matkhau1", UserName = "có dấu" })?.Code);
-            Assert.Equal((ErrorCode.FieldTooShort, "Mật khẩu phải có ít nhất 6 ký tự."),
-                Error(new RegisterDto { Email = "minh@example.com", Password = "Ab1" }));
+            Assert.Null(Error(Register()));
+            Assert.Null(Error(Register(fullName: new string('a', 50))));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void XacNhanTaoTaiKhoan_TenTrong_107(string fullName)
+        {
+            Assert.Equal((ErrorCode.FieldRequired, "Họ và tên là bắt buộc."), Error(Register(fullName: fullName)));
+            Assert.Equal(ErrorCode.FieldRequired,
+                Error(new RegisterAppleDto { IdentityToken = "token", FullName = fullName, AcceptedLegalVersion = "2027-01-01" })?.Code);
         }
 
         [Fact]
-        public void Register_HoTenTheoCungGioiHanSuaHoSo()
+        public void XacNhanTaoTaiKhoan_ThieuDongY_107_ThieuToken_107_TenQua50_108()
         {
-            var dto = new RegisterDto { Email = "minh@example.com", Password = "Matkhau1", FullName = new string('a', 51) };
-            Assert.Equal(ErrorCode.FieldTooLong, Error(dto)?.Code);
-        }
-
-        [Fact]
-        public void ChangePassword_MatKhauMoiQua128_108()
-        {
-            var dto = new ChangePasswordDto { CurrentPassword = "Matkhau1", NewPassword = new string('A', 129) };
-            Assert.Equal(ErrorCode.FieldTooLong, Error(dto)?.Code);
+            Assert.Equal((ErrorCode.FieldRequired, "Phiên bản điều khoản là bắt buộc."), Error(Register(version: "")));
+            Assert.Equal(ErrorCode.FieldRequired, Error(Register(token: ""))?.Code);
+            Assert.Equal(ErrorCode.FieldTooLong, Error(Register(fullName: new string('a', 51)))?.Code);
         }
 
         // ---------- Phản hồi 400 của framework ----------

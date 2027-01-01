@@ -15,6 +15,7 @@ namespace Project.SoQuy.Integration.Apple
         {
             services.AddHttpClient(RevocationClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+            services.AddIdentityTokenValidator();
             services.AddScoped<IAppleService, AppleService>();
             return services;
         }

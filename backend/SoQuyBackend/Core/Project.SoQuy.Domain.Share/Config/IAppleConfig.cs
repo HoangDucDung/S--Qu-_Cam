@@ -24,10 +24,17 @@ namespace Project.SoQuy.Domain.Share.Config
         public TimeSpan ClockSkew { get; set; }
 
         /// <summary>
-        /// Các <c>aud</c> được chấp nhận: bundle id của app iOS (VD vn.com.soquy) và Services ID nếu đăng nhập
-        /// qua web. Rỗng → mọi identity token đều bị từ chối.
+        /// Các <c>aud</c> được chấp nhận: bundle id của app iOS (VD vn.com.soquy) đứng đầu, rồi Services ID dùng cho
+        /// đăng nhập trên Android. Rỗng → mọi identity token đều bị từ chối.
         /// </summary>
         public string[] ClientIds { get; set; }
+
+        /// <summary>
+        /// Link mở lại app Android sau khi Apple gọi <c>login/apple/callback</c> (VD soquy://auth/apple). Chỉ lấy từ cấu hình,
+        /// không nhận từ request.
+        /// </summary>
+        public string AppReturnUrl { get; set; }
+
         /// <summary>Mã nhóm phát triển của Apple.</summary>
         public string TeamId { get; set; }
         /// <summary>Mã khoá dùng để ký client secret.</summary>

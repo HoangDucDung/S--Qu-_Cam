@@ -6,8 +6,10 @@ using Project.SoQuy.Host.Base.Base.Configs;
 using System.Text;
 using Project.SoQuy.Libs.Exceptions;
 using Project.SoQuy.Extension;
+using Project.SoQuy.Domain.Share.Enums.Auths;
 using Project.SoQuy.Domain.Share.Models.Auths;
 using Project.SoQuy.Libs.Constants.ErrorMessage;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
 namespace Project.SoQuy.Host.Base.Base.Configurations
@@ -55,14 +57,21 @@ namespace Project.SoQuy.Host.Base.Base.Configurations
                         }
                         return Task.CompletedTask;
                     },
-                    // Token còn hạn nhưng tài khoản đã bị khoá (kiểm duyệt "ban") hoặc đã xoá → 401 ngay, không chờ token hết hạn.
+                    // Token còn hạn nhưng tài khoản bị khoá / đã xoá, hoặc phiên đã đăng xuất → 401 ngay, không chờ token hết hạn.
+                    // Token cũ chưa có sid cũng bị từ chối; app tự làm mới để lấy token có sid.
                     OnTokenValidated = async context =>
                     {
-                        var checker = context.HttpContext.RequestServices.GetService<IAccountStatusChecker>();
-                        var id = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                        if (checker is null || !Guid.TryParse(id, out var userId)) return;
-                        if (await checker.IsSuspendedAsync(userId, context.HttpContext.RequestAborted))
-                            context.Fail(ErrorMessage.AccountSuspended);
+                        var checker = context.HttpContext.RequestServices.GetRequiredService<IAccountStatusChecker>();
+                        if (!Guid.TryParse(context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId)
+                            || !Guid.TryParse(context.Principal?.FindFirst(JwtRegisteredClaimNames.Sid)?.Value, out var sessionId))
+                        {
+                            context.Fail(ErrorMessage.Unauthorized);
+                            return;
+                        }
+
+                        var status = await checker.GetSessionStatusAsync(userId, sessionId, context.HttpContext.RequestAborted);
+                        if (status != SessionStatus.Active)
+                            context.Fail(status == SessionStatus.Suspended ? ErrorMessage.AccountSuspended : ErrorMessage.Unauthorized);
                     }
                 };
             });

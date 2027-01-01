@@ -5,7 +5,7 @@ namespace Project.SoQuy.Domain.Share.Config
     /// </summary>
     public interface IEmailConfig
     {
-        /// <summary>Máy chủ SMTP gửi mail (mã OTP xác thực email, mã 2FA)</summary>
+        /// <summary>Máy chủ SMTP gửi mail</summary>
         string SmtpHost { get; }
 
         /// <summary>Cổng SMTP</summary>

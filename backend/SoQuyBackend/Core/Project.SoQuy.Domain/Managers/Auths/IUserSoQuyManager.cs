@@ -4,12 +4,14 @@ using Project.SoQuy.Domain.Models.Auths;
 namespace Project.SoQuy.Domain.Managers.Auths
 {
     /// <summary>
-    /// Nghiệp vụ miền người dùng (bọc UserManager của ASP.NET Identity): tìm, tạo người dùng, kiểm / đặt mật khẩu
+    /// Nghiệp vụ miền người dùng (bọc UserManager của ASP.NET Identity): tìm, tạo người dùng, cập nhật hồ sơ
     /// </summary>
     public interface IUserSoQuyManager
     {
+        /// <summary>
+        /// <c>sub</c> Apple đã nối với tài khoản; <c>null</c> khi chưa nối. Không ghi dữ liệu.
+        /// </summary>
         Task<string?> GetAppleSubjectAsync(UserEntity user);
-
 
         /// <summary>
         /// Lấy thông tin người dùng theo ID
@@ -19,54 +21,27 @@ namespace Project.SoQuy.Domain.Managers.Auths
         public Task<UserEntity?> FindByIdAsync(Guid userId);
 
         /// <summary>
-        /// Tạo người dùng mới (email / mật khẩu hoặc Google), gán mã người dùng + role Customer, lưu qua Identity.
-        /// Email đã đăng ký → 1006; tên người dùng sai dạng → 1017, đã dùng → 1016; mật khẩu không đạt quy tắc → 1010.
-        /// <c>AcceptedLegalVersion</c> đúng phiên bản hiện hành → lưu luôn phiên bản + thời điểm đồng ý.
+        /// Tìm tài khoản của một danh tính Google / Apple: theo <c>sub</c>, rồi theo email đã xác minh khớp tài khoản đã xác thực
+        /// email và chưa có nhà cung cấp này — khi đó NỐI thêm cách đăng nhập (Identity lưu ngay).
         /// </summary>
-        /// <param name="registerUser"></param>
-        /// <param name="cancellationToken"></param>
-        /// <returns></returns>
-        Task<UserEntity?> CreateDataUser(RegisterUser registerUser, CancellationToken cancellationToken = default);
+        /// <returns>Tài khoản, hoặc <c>null</c> khi là người mới</returns>
+        /// <exception cref="Libs.Exceptions.BusinessException">1007 khi Identity từ chối nối</exception>
+        /// <exception cref="Libs.Exceptions.DuplicateKeyException">Yêu cầu khác vừa nối cùng danh tính — gọi lại là thấy</exception>
+        Task<UserEntity?> FindOrLinkAsync(ExternalIdentity identity);
 
         /// <summary>
-        /// Lấy thông tin người dùng dựa trên email.
+        /// Tạo tài khoản mới: tên, email nếu đã xác minh và chưa ai dùng, đồng ý điều khoản hiện hành (giờ máy chủ), cách đăng nhập,
+        /// role Customer. Email đang ở tài khoản cũ chưa xác thực → gỡ khỏi tài khoản đó. Identity lưu nhiều lần nên nơi gọi phải
+        /// mở transaction và kiểm phiên bản điều khoản trước.
         /// </summary>
-        /// <param name="email"></param>
-        /// <returns></returns>
-        public Task<UserEntity?> FindByEmailAsync(string email);
-
-        /// <summary>
-        /// Tìm người dùng theo email (chuỗi có '@') hoặc theo tên người dùng.
-        /// </summary>
-        public Task<UserEntity?> FindByEmailOrUserNameAsync(string identifier);
-
-        /// <summary>
-        /// Tài khoản đã có mật khẩu chưa (tài khoản tạo bằng Google thì chưa).
-        /// </summary>
-        Task<bool> HasPasswordAsync(UserEntity user);
-
-        /// <summary>
-        /// Kiểm tra mật khẩu (không đăng nhập, không khoá tài khoản).
-        /// </summary>
-        Task<bool> CheckPasswordAsync(UserEntity user, string password);
-
-        /// <summary>
-        /// Đổi mật khẩu (đã có mật khẩu) hoặc đặt mật khẩu lần đầu (<paramref name="currentPassword"/> = null).
-        /// Trả danh sách lỗi của Identity (rỗng = thành công).
-        /// </summary>
-        Task<IReadOnlyList<string>> SetPasswordAsync(UserEntity user, string? currentPassword, string newPassword);
-
-        /// <summary>
-        /// Đặt lại mật khẩu không cần mật khẩu cũ (quên mật khẩu), chạy được cả khi tài khoản chưa có mật khẩu
-        /// (Google). Đánh dấu email đã xác thực (người dùng vừa chứng minh sở hữu email). Lưu ngay qua Identity; đổi
-        /// security stamp → mã OTP vừa dùng hết hiệu lực. Trả danh sách lỗi của Identity (rỗng = thành công).
-        /// </summary>
-        Task<IReadOnlyList<string>> ResetPasswordAsync(UserEntity user, string newPassword);
+        /// <exception cref="Libs.Exceptions.BusinessException">101 tên trống; 1007 khi Identity từ chối</exception>
+        /// <exception cref="Libs.Exceptions.DuplicateKeyException">Yêu cầu khác vừa tạo cùng danh tính hoặc email</exception>
+        Task<UserEntity> CreateFromExternalAsync(ExternalIdentity identity, string fullName);
 
         /// <summary>
         /// Cập nhật thông tin chung: họ tên (bắt buộc) và số điện thoại (null / rỗng = xoá).
         /// Số điện thoại được chuẩn hoá về dạng <c>0xxxxxxxxx</c> và không được trùng tài khoản khác
-        /// (để sau này lấy lại mật khẩu / đăng nhập bằng số điện thoại).
+        /// (để sau này đăng nhập bằng số điện thoại).
         /// </summary>
         Task UpdateProfileAsync(UserEntity user, string fullName, string? phoneNumber, CancellationToken cancellationToken = default);
 

@@ -20,15 +20,14 @@ namespace Project.SoQuy.Application.Tests.Mappings
         }
 
         [Fact]
-        public void User_ToUserInfo_MapsIdAndHasPassword()
+        public void User_ToUserInfo_MapsId()
         {
-            var user = new UserEntity { Id = Guid.NewGuid(), UserName = "an", FullName = "An", PasswordHash = null };
+            var user = new UserEntity { Id = Guid.NewGuid(), UserName = "an", FullName = "An" };
 
             var dto = Mapper.Map<UserInfoDto>(user);
 
             Assert.Equal(user.Id, dto.UserId);
             Assert.Equal("an", dto.UserName);
-            Assert.False(dto.HasPassword);
         }
 
         [Fact]
