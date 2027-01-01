@@ -7,7 +7,8 @@
 Người dùng đăng ký và đăng nhập bằng Google hoặc Apple trong một luồng, không có mật khẩu. Phần lớn nền đã có; kế hoạch này sửa chỗ
 lệch với spec thay vì viết mới:
 
-- Đăng nhập không tự tạo tài khoản nữa. Người mới qua bước xác nhận tên và điều khoản, rồi mới gọi `register/google` hoặc `register/apple`.
+- **Cập nhật 2027-01-01 (lần 2)**: không có bước xác nhận. `login/google`, `login/apple` tạo tài khoản ngay khi chưa có, đặt tên tạm
+  "Thành viên mới" khi thiếu tên, ghi phiên bản điều khoản hiện hành và trả `isNewAccount`. `register/*` bị xóa (R1).
 - Nhận ra người dùng theo mã định danh của Google / Apple; email chỉ dùng để nối khi đã xác minh.
 - Kiểm ID token Google đúng ứng dụng. Hiện thiếu bước này nên **có thể bị chiếm tài khoản**.
 - Mỗi máy là một phiên riêng: đăng xuất có hiệu lực ngay và không ảnh hưởng máy khác.
@@ -33,9 +34,9 @@ Xem trước lời mời (US3) chỉ chốt hợp đồng, vì chưa có bảng 
 **Performance Goals**: Đăng nhập không gọi Google / Apple khi khóa công khai còn trong bộ nhớ. Kiểm phiên không thêm lượt truy vấn nào
 mỗi yêu cầu (gộp vào truy vấn trạng thái đang có)
 
-**Constraints**: Chờ Google / Apple tối đa 10 giây. Không lưu gì trước khi người dùng xác nhận. Không ghi ID token vào log
+**Constraints**: Chờ Google / Apple tối đa 10 giây. Không lưu gì khi người dùng hủy ở Google / Apple. Không ghi ID token vào log
 
-**Scale/Scope**: 3 endpoint mới, 4 endpoint đổi hành vi, 10 endpoint bị xóa, 1 migration. Mục tiêu số người dùng chưa có trong spec; thiết kế không phụ thuộc
+**Scale/Scope**: 1 endpoint mới (callback Apple), 4 endpoint đổi hành vi, 12 endpoint bị xóa (gồm `register/*`), 1 migration. Mục tiêu số người dùng chưa có trong spec; thiết kế không phụ thuộc
 
 Không còn mục NEEDS CLARIFICATION.
 
@@ -90,8 +91,8 @@ Core/
 │   ├── Models/Integrations/                                          # khóa công khai dùng chung; bỏ Picture
 │   └── Repositories/Auths/IRefreshTokenRepository.cs                 # sửa: thu hồi theo phiên
 ├── Project.SoQuy.Application.Contract/
-│   ├── DTOs/Auths/RegisterGoogleDto.cs, RegisterAppleDto.cs, AppleCallbackDto.cs    # mới
-│   ├── DTOs/Auths/LoginGoogleDto.cs, LoginAppleDto.cs, AuthResponseDto.cs           # sửa
+│   ├── DTOs/Auths/AppleCallbackDto.cs                                # mới; RegisterGoogleDto, RegisterAppleDto xóa (lần 2)
+│   ├── DTOs/Auths/LoginGoogleDto.cs, LoginAppleDto.cs, AuthResponseDto.cs           # sửa: `fullName` Apple, `isNewAccount`
 │   └── Services/Auths/IAuthService.cs                                # sửa
 └── Project.SoQuy.Application/Services/Auths/AuthService.cs           # sửa
 Infrastructure/
@@ -120,7 +121,7 @@ Mỗi bước build được và test pass trước khi sang bước sau.
 
 1. **Kiểm ID token** (R3): lớp chung, cấu hình Google, mã 1025. Làm trước vì bịt lỗ hổng và tách rời được.
 2. **Dữ liệu** (R2, R5, R6): entity, cấu hình EF, migration, `DuplicateKeyException`.
-3. **Tạo tài khoản và đăng nhập lại** (US1, US2): quy tắc tìm tài khoản, `register/*`, bỏ ảnh Google.
+3. **Tạo tài khoản và đăng nhập lại** (US1, US2): quy tắc tìm tài khoản, bỏ ảnh Google. Lần 2: `login/*` tạo tài khoản, xóa `register/*`.
 4. **Phiên theo máy** (US2, US4): `sid`, làm mới, đăng xuất, kiểm phiên.
 5. **Xóa mật khẩu và chỉnh quyền** (R7, R8): bỏ endpoint, mã và test cũ; `[AllowAnonymous]` từng action; test quét.
 6. **Apple trên Android** (R4): callback, cấu hình.
@@ -131,21 +132,23 @@ Test cũ cần viết lại vì hành vi đổi: `AuthServiceAppleTests`, `AuthS
 
 ## Rủi ro và phụ thuộc
 
-- **Phát hành cùng app**: app cũ gọi các endpoint đã xóa và coi `login/*` luôn có token.
+- **Phát hành cùng app**: app cũ gọi các endpoint đã xóa (gồm `register/*`) và chờ `requiresRegistration`.
 - **Không có Google / Apple thì không đăng nhập được**, kể cả trên máy phát triển.
 - **Migration tự chạy** khi Auth API khởi động: kiểm email trùng trước, xem [data-model.md](./data-model.md).
 - **Mọi máy phải làm mới token một lần** sau khi lên bản mới. App tự làm, người dùng không thấy.
 - **Cấu hình ngoài mã nguồn**: Google client ID, Apple Services ID, tên miền HTTPS. Chưa có thì không kiểm được với tài khoản thật.
-- **Pháp lý**: cần người có chuyên môn xem việc không hỏi tuổi trước khi phát hành (theo spec).
+- **Pháp lý**: cần người có chuyên môn xem việc không hỏi tuổi và cách đồng ý điều khoản bằng cách bấm tiếp tục trước khi phát hành
+  (theo spec).
 
 ## Đã chốt
 
 - Chỉ đăng nhập bằng Google và Apple, xóa hẳn mật khẩu (Vân, 2027-01-01).
 - Phiên không dùng được giữ tới 10 năm, theo FR-011 (R6).
+- Bỏ bước xác nhận; đồng ý điều khoản bằng dòng chữ có link ở màn đăng nhập (Vân, 2027-01-01, lần 2).
 
 ## Complexity Tracking
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| `login/*` đổi hành vi với app cũ | FR-010 và US1.4 cấm tạo tài khoản trước khi xác nhận | Giữ hành vi cũ làm mặc định vẫn tự tạo tài khoản. App chưa có bản phát hành nên đổi lúc này rẻ nhất |
+| `login/*` đổi phản hồi với app cũ (bỏ `requiresRegistration`, thêm `isNewAccount`) | FR-010 đòi báo tài khoản mới ngay khi vào app | Giữ `requiresRegistration` cùng `register/*` cần hai lượt gọi cho một việc. App chưa có bản phát hành nên đổi lúc này rẻ nhất |
 | Callback Apple luôn trả 302, không trả 400 | Người dùng đang ở trong trình duyệt, cần được đưa về app | Trả JSON 400 làm người dùng kẹt ở trang trắng |

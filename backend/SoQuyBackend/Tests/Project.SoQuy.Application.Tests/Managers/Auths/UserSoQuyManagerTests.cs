@@ -134,7 +134,10 @@ namespace Project.SoQuy.Application.Tests.Managers.Auths
         [Fact]
         public async Task TaoMoi_LuuTenEmailDieuKhoan_CachDangNhap_VaiTro()
         {
-            var user = await _manager.CreateFromExternalAsync(Google(), "  Nguyễn An ");
+            var identity = Google();
+            identity.Name = "  Nguyễn An ";
+
+            var user = await _manager.CreateFromExternalAsync(identity);
 
             Assert.Same(_created, user);
             Assert.Equal("Nguyễn An", user.FullName);
@@ -151,7 +154,7 @@ namespace Project.SoQuy.Application.Tests.Managers.Auths
         [Fact]
         public async Task TaoMoi_KhongCoEmail_DeTrong()
         {
-            var user = await _manager.CreateFromExternalAsync(Google(email: null), "An");
+            var user = await _manager.CreateFromExternalAsync(Google(email: null));
 
             Assert.Null(user.Email);
             Assert.False(user.EmailConfirmed);
@@ -162,7 +165,7 @@ namespace Project.SoQuy.Application.Tests.Managers.Auths
         {
             var owner = ExistingUser(emailConfirmed: true);
 
-            var user = await _manager.CreateFromExternalAsync(Google(), "An");
+            var user = await _manager.CreateFromExternalAsync(Google());
 
             Assert.Null(user.Email);
             _userManager.Verify(x => x.SetEmailAsync(owner, It.IsAny<string?>()), Times.Never);
@@ -173,20 +176,25 @@ namespace Project.SoQuy.Application.Tests.Managers.Auths
         {
             var squatter = ExistingUser(emailConfirmed: false);
 
-            var user = await _manager.CreateFromExternalAsync(Google(), "An");
+            var user = await _manager.CreateFromExternalAsync(Google());
 
             _userManager.Verify(x => x.SetEmailAsync(squatter, null), Times.Once);
             Assert.Equal(Email, user.Email);
             Assert.True(user.EmailConfirmed);
         }
 
-        [Fact]
-        public async Task TaoMoi_TenTrong_Loi101()
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task TaoMoi_KhongCoTen_DungTenTam(string name)
         {
-            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.CreateFromExternalAsync(Google(), "   "));
+            var identity = Google();
+            identity.Name = name;
 
-            Assert.Equal(ErrorCode.ContentIsEmpty, ex.ErrorCode);
-            _userManager.Verify(x => x.CreateAsync(It.IsAny<UserEntity>()), Times.Never);
+            var user = await _manager.CreateFromExternalAsync(identity);
+
+            Assert.Equal("Thành viên mới", user.FullName);
+            Assert.Equal(UserFieldConstants.DefaultFullName, user.FullName);
         }
 
         [Fact]
@@ -195,7 +203,7 @@ namespace Project.SoQuy.Application.Tests.Managers.Auths
             _userManager.Setup(x => x.CreateAsync(It.IsAny<UserEntity>()))
                 .ReturnsAsync(IdentityResult.Failed(new IdentityError { Code = "InvalidUserName" }));
 
-            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.CreateFromExternalAsync(Google(), "An"));
+            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.CreateFromExternalAsync(Google()));
 
             Assert.Equal(ErrorCode.RegistrationFailed, ex.ErrorCode);
         }

@@ -8,7 +8,7 @@
 
 | # | Hiện trạng | Vi phạm | Xử lý |
 |---|---|---|---|
-| H1 | `AuthService.LoginGoogleAsync` / `LoginAppleAsync` tự tạo tài khoản ở lần đầu | FR-004, FR-006, FR-010, US1.4 | R1 |
+| H1 | `AuthService.LoginGoogleAsync` / `LoginAppleAsync` tự tạo tài khoản ở lần đầu nhưng không đặt tên tạm, không báo tài khoản mới | FR-004, FR-010 | R1 |
 | H2 | Tìm tài khoản theo email, không theo `sub`. Đổi email ở Google là thành tài khoản khác | Edge case đổi email, SC-004 | R2 |
 | H3 | Không kiểm `email_verified`; `CreateDataUser` luôn đặt `EmailConfirmed = true` cho Google và Apple | FR-009, edge case email chưa xác minh | R2 |
 | H4 | `GoogleService` không kiểm `aud`. ID token cấp cho ứng dụng **khác** vẫn đăng nhập được vào Sổ Quỹ | Lỗ hổng chiếm tài khoản | R3 |
@@ -21,22 +21,30 @@
 | H11 | `[AllowAnonymous]` ở cấp class `AuthController` vô hiệu hóa `[Authorize]` của mọi action bên trong | FR-016, `controllers-api.md` | R8 |
 | H12 | Lưu ảnh đại diện Google, cập nhật mỗi lần đăng nhập | FR-008 | R9 |
 
-## R1. Hai bước: đăng nhập, rồi xác nhận tạo tài khoản
+## R1. Một bước: đăng nhập là tạo tài khoản khi chưa có
 
-- **Decision**: `login/google` và `login/apple` **không bao giờ tạo tài khoản**. Không tìm thấy thì trả 200 với
-  `requiresRegistration = true`, tên và email gợi ý, không có token. App mở bước xác nhận rồi gọi `register/google` hoặc
-  `register/apple`, gửi **lại chính ID token đó** kèm tên và phiên bản điều khoản.
-- **Rationale**: Máy chủ không lưu gì trước khi người dùng xác nhận (US1.4). Token được kiểm lại từ đầu nên không cần thêm
-  loại token nào. Phản hồi chỉ thêm một cờ.
-- **Hệ quả**: ID token hết hạn khi người dùng dừng lâu ở bước xác nhận → 401 / 1002, app đưa về màn đăng nhập.
+**Cập nhật 2027-01-01 (lần 2)**: spec bỏ bước xác nhận sau Google và Apple (US1.2, FR-010). Quyết định hai bước cũ
+(`requiresRegistration` rồi `register/*`) bị thay.
+
+- **Decision**: `login/google` và `login/apple` tạo tài khoản ngay khi không tìm thấy theo R2, trong cùng yêu cầu. Phản hồi luôn có
+  token và thêm cờ `isNewAccount`. Xóa `register/google`, `register/apple`.
+- Tên: tên Google, hoặc `fullName` app gửi kèm ở `login/apple` (Apple chỉ đưa tên cho app ở lần cấp quyền đầu, không có trong token).
+  Bỏ dấu cách hai đầu, cắt còn 50 ký tự; rỗng → "Thành viên mới" (FR-004). Chỉ dùng khi tạo, không ghi đè tài khoản đã có.
+- Điều khoản: ghi `LegalConstants.CurrentVersion` và giờ máy chủ (FR-007). App không gửi phiên bản.
+- **Rationale**: Người dùng đồng ý bằng cách bấm tiếp tục ở màn đăng nhập (FR-006). Hai link trên màn đó mở trang `Legal/*` của chính
+  máy chủ, nên bản họ thấy luôn là bản hiện hành, không cần app gửi phiên bản hay xử lý 3131 lúc tạo tài khoản. US1.3 vẫn đạt: hủy ở
+  Google / Apple thì app không có token để gọi máy chủ.
+- **Hệ quả**:
+  - App đặt tên "Thành viên mới" khi nhà cung cấp không có tên, hoặc khi người dùng Apple đã cấp quyền trước đó (app không còn nhận tên).
+    Đổi tên thuộc TK-03.
+  - Yêu cầu tạo bị trùng (R5) đăng nhập vào tài khoản vừa tạo với `isNewAccount = false`; chỉ yêu cầu thắng trả `true`.
 - **Alternatives considered**:
-  - Token đăng ký tạm do máy chủ ký: thêm khóa, hạn và loại token mới mà không lợi hơn.
-  - Lưu bản ghi chờ trong DB hoặc cache: trái US1.4, phải dọn.
-  - Một endpoint, gửi thêm tên thì tạo: app hiện luôn gửi `acceptedLegalVersion`, nên không phân biệt được người dùng đã tự đồng ý chưa.
+  - Giữ `register/*`, app tự gọi ngay sau `requiresRegistration`: hai lượt gọi, hai mã nguồn cho một việc, vẫn phải giữ 3131.
+  - App gửi `acceptedLegalVersion` ở `login/*`: thêm lỗi 3131 cho app cài sẵn bản cũ mà không lợi hơn, vì nội dung luôn lấy từ máy chủ.
 
 ## R2. Quy tắc tìm và nối tài khoản
 
-- **Decision**: theo thứ tự, dùng chung cho `login` và `register`:
+- **Decision**: theo thứ tự, ở `login/*`:
   1. Khớp `(nhà cung cấp, sub)` trong `AspNetUserLogins` → vào tài khoản đó, bỏ qua email.
   2. Token có email **đã xác minh**, khớp tài khoản có `EmailConfirmed = true` và tài khoản đó **chưa có** cách đăng nhập của
      cùng nhà cung cấp → nối thêm cách đăng nhập, vào tài khoản đó.
@@ -80,7 +88,7 @@
 
 - **Decision**: Tạo user, gắn đăng nhập và role trong một transaction. Trùng khóa (MySQL 1062) được `SoQuyDbContext.SaveChangesAsync`
   đổi thành `DuplicateKeyException` và xóa change tracker. Service rollback, chạy lại R2 một lần rồi đăng nhập vào tài khoản đã có.
-- `register/*` với `sub` đã có tài khoản → đăng nhập, không báo lỗi, **không** ghi đè tên hay điều khoản.
+- Yêu cầu thua đăng nhập vào tài khoản đã có, `isNewAccount = false`, không báo lỗi, **không** ghi đè tên hay điều khoản.
 - **Rationale**: Ràng buộc DB là chốt duy nhất đúng khi nhiều yêu cầu chạy song song. Đặt ở DbContext vì Identity tự lưu, và
   Application không được tham chiếu EF Core.
 - **Alternatives considered**: khóa trong bộ nhớ (hỏng khi chạy nhiều bản); idempotency key (thừa, `sub` đã là khóa tự nhiên).

@@ -1,4 +1,3 @@
-using System.Net;
 using AutoMapper;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -15,7 +14,6 @@ using Project.SoQuy.Domain.Models.Integrations.Apple;
 using Project.SoQuy.Domain.Models.Integrations.Google;
 using Project.SoQuy.Domain.Repositories.Base;
 using Project.SoQuy.Domain.Share.Config;
-using Project.SoQuy.Domain.Share.Constants.Base;
 using Project.SoQuy.Domain.Share.Enums.Auths;
 using Project.SoQuy.Libs.Constants.ErrorCode;
 using Project.SoQuy.Libs.DependencyInjection;
@@ -24,7 +22,7 @@ using Project.SoQuy.Libs.Exceptions;
 namespace Project.SoQuy.Application.Tests.Services.Auths
 {
     /// <summary>
-    /// Đăng nhập và tạo tài khoản bằng Google / Apple, làm mới token, đăng xuất, chuyển kết quả Apple về app Android
+    /// Đăng nhập (tạo tài khoản khi chưa có) bằng Google / Apple, làm mới token, đăng xuất, chuyển kết quả Apple về app Android
     /// </summary>
     public class AuthServiceTests
     {
@@ -65,45 +63,17 @@ namespace Project.SoQuy.Application.Tests.Services.Auths
 
         private void AccountExists() => _users.Setup(x => x.FindOrLinkAsync(It.IsAny<ExternalIdentity>())).ReturnsAsync(_user);
 
-        private static RegisterGoogleDto Register(string? version = null) =>
-            new() { Token = "token", FullName = "Nguyễn An", AcceptedLegalVersion = version ?? LegalConstants.CurrentVersion };
+        private static LoginGoogleDto Google() => new() { Token = "token" };
 
-        private void VerifyNothingWritten()
-        {
-            _users.Verify(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>(), It.IsAny<string>()), Times.Never);
-            _unitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
-            _unitOfWork.Verify(x => x.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
-        }
+        private static LoginAppleDto Apple(string? fullName = null) => new() { IdentityToken = "token", Nonce = "nonce", FullName = fullName };
 
-        // ---------- Đăng nhập ----------
+        private void CreateReturnsUser() =>
+            _users.Setup(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>())).ReturnsAsync(_user);
+
+        // ---------- Đăng nhập: đã có tài khoản ----------
 
         [Fact]
-        public async Task Google_ChuaCoTaiKhoan_YeuCauXacNhan_KhongLuuGi()
-        {
-            var result = await _service.LoginGoogleAsync(new LoginGoogleDto { Token = "token" });
-
-            Assert.True(result.RequiresRegistration);
-            Assert.Equal("Nguyễn An", result.FullName);
-            Assert.Equal(Email, result.Email);
-            Assert.Equal(string.Empty, result.AccessToken);
-            Assert.Equal(string.Empty, result.RefreshToken);
-            Assert.Equal(Guid.Empty, result.UserId);
-            Assert.Equal(LegalConstants.CurrentVersion, result.LegalVersion);
-            VerifyNothingWritten();
-        }
-
-        [Fact]
-        public async Task Apple_ChuaCoTaiKhoan_YeuCauXacNhan_TenRong()
-        {
-            var result = await _service.LoginAppleAsync(new LoginAppleDto { IdentityToken = "token", Nonce = "nonce" });
-
-            Assert.True(result.RequiresRegistration);
-            Assert.Equal(string.Empty, result.FullName);
-            VerifyNothingWritten();
-        }
-
-        [Fact]
-        public async Task CoTaiKhoan_CapToken_PhienMoiMoiLanDangNhap()
+        public async Task CoTaiKhoan_CapToken_PhienMoiMoiLanDangNhap_KhongTaoMoi()
         {
             AccountExists();
             var sessions = new List<Guid>();
@@ -111,38 +81,42 @@ namespace Project.SoQuy.Application.Tests.Services.Auths
                 .Callback<Guid, Guid, string, string, string?, RefreshTokenEntity?, CancellationToken>((_, s, _, _, _, _, _) => sessions.Add(s))
                 .Returns(Task.CompletedTask);
 
-            var result = await _service.LoginGoogleAsync(new LoginGoogleDto { Token = "token" });
-            await _service.LoginAppleAsync(new LoginAppleDto { IdentityToken = "token", Nonce = "nonce" });
+            var result = await _service.LoginGoogleAsync(Google());
+            var apple = await _service.LoginAppleAsync(Apple("Tên khác"));
 
-            Assert.False(result.RequiresRegistration);
-            Assert.Equal(string.Empty, result.LegalVersion);
+            Assert.False(result.IsNewAccount);
+            Assert.False(apple.IsNewAccount);
             Assert.Equal("a", result.AccessToken);
             Assert.Equal(_user.Id, result.UserId);
             Assert.Equal(2, sessions.Distinct().Count());
             _auth.Verify(x => x.GenerateJwtToken(_user, sessions[0]), Times.Once);
+            _users.Verify(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>()), Times.Never);
+            _unitOfWork.Verify(x => x.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
+            Assert.Equal("An", _user.FullName);
         }
 
         [Fact]
-        public async Task EmailChuaXacMinh_KhongDuaChoBuocTim_KhongTraVeApp()
+        public async Task EmailChuaXacMinh_KhongDuaChoBuocTim()
         {
+            AccountExists();
             _google.Setup(x => x.ValidateIdTokenAsync("token", It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new GoogleUserInfo { Sub = "google-1", Email = Email, EmailVerified = false, Name = "An" });
 
-            var result = await _service.LoginGoogleAsync(new LoginGoogleDto { Token = "token" });
+            await _service.LoginGoogleAsync(Google());
 
-            Assert.Equal(string.Empty, result.Email);
             _users.Verify(x => x.FindOrLinkAsync(It.Is<ExternalIdentity>(i =>
                 i.VerifiedEmail == null && i.Subject == "google-1" && i.Provider == ProviderLogin.Google)), Times.Once);
         }
 
         [Fact]
-        public async Task TokenSai_Loi1002()
+        public async Task TokenSai_Loi1002_KhongTaoGi()
         {
             var google = await Assert.ThrowsAsync<AuthException>(() => _service.LoginGoogleAsync(new LoginGoogleDto { Token = "sai" }));
-            var apple = await Assert.ThrowsAsync<AuthException>(() => _service.LoginAppleAsync(new LoginAppleDto { IdentityToken = "sai" }));
+            var apple = await Assert.ThrowsAsync<AuthException>(() => _service.LoginAppleAsync(new LoginAppleDto { IdentityToken = "token", Nonce = "sai" }));
 
             Assert.Equal(ErrorCode.InvalidToken, google.ErrorCode);
             Assert.Equal(ErrorCode.InvalidToken, apple.ErrorCode);
+            _users.Verify(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>()), Times.Never);
         }
 
         [Fact]
@@ -152,99 +126,96 @@ namespace Project.SoQuy.Application.Tests.Services.Auths
                 .ThrowsAsync(new DuplicateKeyException("trùng"))
                 .ReturnsAsync(_user);
 
-            Assert.Equal("a", (await _service.LoginGoogleAsync(new LoginGoogleDto { Token = "token" })).AccessToken);
-        }
-
-        // ---------- Xác nhận tạo tài khoản ----------
-
-        [Fact]
-        public async Task XacNhan_TaoTrongTransaction_DangNhapLuon()
-        {
-            _users.Setup(x => x.CreateFromExternalAsync(It.Is<ExternalIdentity>(i => i.Subject == "google-1"), "Nguyễn An")).ReturnsAsync(_user);
-
-            var result = await _service.RegisterGoogleAsync(Register());
+            var result = await _service.LoginGoogleAsync(Google());
 
             Assert.Equal("a", result.AccessToken);
+            Assert.False(result.IsNewAccount);
+        }
+
+        // ---------- Đăng nhập: chưa có tài khoản → tạo ngay ----------
+
+        [Fact]
+        public async Task Google_ChuaCoTaiKhoan_TaoTrongTransaction_DangNhapLuon()
+        {
+            CreateReturnsUser();
+
+            var result = await _service.LoginGoogleAsync(Google());
+
+            Assert.True(result.IsNewAccount);
+            Assert.Equal("a", result.AccessToken);
+            Assert.Equal(_user.Id, result.UserId);
+            _users.Verify(x => x.CreateFromExternalAsync(It.Is<ExternalIdentity>(i =>
+                i.Provider == ProviderLogin.Google && i.Subject == "google-1" && i.Name == "Nguyễn An" && i.VerifiedEmail == Email)), Times.Once);
             _unitOfWork.Verify(x => x.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
             _unitOfWork.Verify(x => x.CommitTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
-        [Fact]
-        public async Task XacNhanApple_KiemLaiTokenVaNonce()
+        [Theory]
+        [InlineData(null, "")]
+        [InlineData("   ", "")]
+        [InlineData("  Nguyễn An ", "Nguyễn An")]
+        public async Task Apple_ChuaCoTaiKhoan_DungTenAppGui(string? fullName, string expectedName)
         {
-            _users.Setup(x => x.CreateFromExternalAsync(It.Is<ExternalIdentity>(i => i.Provider == ProviderLogin.Apple && i.Subject == "apple-1"), "An"))
-                .ReturnsAsync(_user);
+            CreateReturnsUser();
 
-            var result = await _service.RegisterAppleAsync(new RegisterAppleDto
-            {
-                IdentityToken = "token", Nonce = "nonce", FullName = "An", AcceptedLegalVersion = LegalConstants.CurrentVersion,
-            });
+            var result = await _service.LoginAppleAsync(Apple(fullName));
 
-            Assert.Equal("a", result.AccessToken);
-            await Assert.ThrowsAsync<AuthException>(() => _service.RegisterAppleAsync(new RegisterAppleDto
-            {
-                IdentityToken = "token", Nonce = "sai", FullName = "An", AcceptedLegalVersion = LegalConstants.CurrentVersion,
-            }));
+            Assert.True(result.IsNewAccount);
+            _users.Verify(x => x.CreateFromExternalAsync(It.Is<ExternalIdentity>(i =>
+                i.Provider == ProviderLogin.Apple && i.Subject == "apple-1" && i.Name == expectedName)), Times.Once);
         }
 
         [Fact]
-        public async Task XacNhan_DaCoTaiKhoan_DangNhap_KhongTaoThem()
+        public async Task TenDaiQua50_CatCon50()
         {
-            AccountExists();
+            CreateReturnsUser();
 
-            var result = await _service.RegisterGoogleAsync(Register(version: "ban-cu"));
+            await _service.LoginAppleAsync(Apple(new string('a', 60)));
 
-            Assert.Equal(_user.Id, result.UserId);
-            _users.Verify(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>(), It.IsAny<string>()), Times.Never);
-            Assert.Equal("An", _user.FullName);
-        }
-
-        [Fact]
-        public async Task XacNhan_DieuKhoanDaDoi_409_3131_KhongLuuGi()
-        {
-            var ex = await Assert.ThrowsAsync<BusinessException>(() => _service.RegisterGoogleAsync(Register(version: "2020-01-01")));
-
-            Assert.Equal(ErrorCode.LegalVersionOutdated, ex.ErrorCode);
-            Assert.Equal(HttpStatusCode.Conflict, ex.StatusCode);
-            VerifyNothingWritten();
+            _users.Verify(x => x.CreateFromExternalAsync(It.Is<ExternalIdentity>(i => i.Name == new string('a', 50))), Times.Once);
         }
 
         [Theory]
         [InlineData(true)]  // trùng khi Identity lưu
         [InlineData(false)] // trùng khi commit
-        public async Task BamNhieuLan_TrungKhoa_Rollback_VaoTaiKhoanDaCo(bool failOnCreate)
+        public async Task BamNhieuLan_TrungKhoa_Rollback_VaoTaiKhoanDaCo_KhongBaoTaiKhoanMoi(bool failOnCreate)
         {
             _users.SetupSequence(x => x.FindOrLinkAsync(It.IsAny<ExternalIdentity>())).ReturnsAsync((UserEntity?)null).ReturnsAsync(_user);
             if (failOnCreate)
-                _users.Setup(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>(), It.IsAny<string>())).ThrowsAsync(new DuplicateKeyException("trùng"));
+                _users.Setup(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>())).ThrowsAsync(new DuplicateKeyException("trùng"));
             else
+            {
+                CreateReturnsUser();
                 _unitOfWork.Setup(x => x.CommitTransactionAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new DuplicateKeyException("trùng"));
+            }
 
-            var result = await _service.RegisterGoogleAsync(Register());
+            var result = await _service.LoginGoogleAsync(Google());
 
             Assert.Equal(_user.Id, result.UserId);
+            Assert.False(result.IsNewAccount);
             _unitOfWork.Verify(x => x.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
         public async Task TrungKhoa_NhungKhongTimThayTaiKhoan_1007()
         {
-            _users.Setup(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>(), It.IsAny<string>())).ThrowsAsync(new DuplicateKeyException("trùng"));
+            _users.Setup(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>())).ThrowsAsync(new DuplicateKeyException("trùng"));
 
-            var ex = await Assert.ThrowsAsync<BusinessException>(() => _service.RegisterGoogleAsync(Register()));
+            var ex = await Assert.ThrowsAsync<BusinessException>(() => _service.LoginGoogleAsync(Google()));
 
             Assert.Equal(ErrorCode.RegistrationFailed, ex.ErrorCode);
         }
 
         [Fact]
-        public async Task TaoLoiKhac_Rollback_NemLai()
+        public async Task TaoLoiKhac_Rollback_NemLai_KhongCapToken()
         {
-            _users.Setup(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>(), It.IsAny<string>())).ThrowsAsync(new InvalidOperationException());
+            _users.Setup(x => x.CreateFromExternalAsync(It.IsAny<ExternalIdentity>())).ThrowsAsync(new InvalidOperationException());
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => _service.RegisterGoogleAsync(Register()));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _service.LoginGoogleAsync(Google()));
 
             _unitOfWork.Verify(x => x.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
             _unitOfWork.Verify(x => x.CommitTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
+            _unitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
         }
 
         // ---------- Làm mới, đăng xuất ----------

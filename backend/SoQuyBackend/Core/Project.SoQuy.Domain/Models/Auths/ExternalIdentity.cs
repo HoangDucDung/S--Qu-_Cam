@@ -16,7 +16,7 @@ namespace Project.SoQuy.Domain.Models.Auths
         /// <summary>Email ĐÃ được nhà cung cấp xác minh; <c>null</c> khi không có hoặc chưa xác minh</summary>
         public string? VerifiedEmail { get; set; }
 
-        /// <summary>Tên gợi ý cho bước xác nhận; rỗng khi nhà cung cấp không trả</summary>
+        /// <summary>Tên từ nhà cung cấp, đã bỏ dấu cách hai đầu và cắt còn 50 ký tự; rỗng khi không có. Chỉ dùng khi tạo tài khoản</summary>
         public string Name { get; set; } = string.Empty;
     }
 }

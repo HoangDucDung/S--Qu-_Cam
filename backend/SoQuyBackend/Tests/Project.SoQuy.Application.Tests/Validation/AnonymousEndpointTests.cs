@@ -19,8 +19,6 @@ namespace Project.SoQuy.Application.Tests.Validation
             "AuthController.LoginGoogle",
             "AuthController.Logout",
             "AuthController.RefreshToken",
-            "AuthController.RegisterApple",
-            "AuthController.RegisterGoogle",
             "LegalController.GetAsync",
         ];
 

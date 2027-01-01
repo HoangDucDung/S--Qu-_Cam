@@ -10,7 +10,7 @@ Không có bảng mới. Một migration: `AddLoginSessions`.
 |---|---|---|
 | `Id` | — | Guid |
 | `UserName` | Giá trị | Tài khoản mới từ Google / Apple: `Id` dạng `N`. Không hiển thị |
-| `FullName` | — | Bắt buộc, 1–50 ký tự sau khi bỏ dấu cách hai đầu. Trùng tên hợp lệ |
+| `FullName` | — | Bắt buộc, 1–50 ký tự sau khi bỏ dấu cách hai đầu. Khi tạo: tên từ nhà cung cấp, cắt còn 50; rỗng → "Thành viên mới". Trùng tên hợp lệ |
 | `Email`, `NormalizedEmail` | **UNIQUE** trên `NormalizedEmail` | `null` hoặc email đã xác minh. Nhiều `null` hợp lệ |
 | `EmailConfirmed` | Giá trị | `true` khi và chỉ khi có email đã được nhà cung cấp xác minh |
 | `PasswordHash` | Không còn dùng | `null` với tài khoản mới. Cột của Identity, không xóa |
@@ -60,18 +60,19 @@ Gửi lại token [Thu hồi], không có kế nhiệm ─► thu hồi cả phi
 
 ## Xác nhận khi đăng ký
 
-Không có bảng riêng: nằm ở `LegalAcceptedVersion` và `LegalAcceptedAt`. Trước khi người dùng xác nhận, không dòng nào được ghi.
+Không có bảng riêng: nằm ở `LegalAcceptedVersion` và `LegalAcceptedAt`, ghi cùng lúc tạo tài khoản ở `login/*`. Người dùng đồng ý
+bằng cách bấm tiếp tục ở màn đăng nhập (FR-006). Hủy ở Google / Apple thì không có yêu cầu nào tới máy chủ, không dòng nào được ghi.
 
-## Quy tắc tìm tài khoản
+## Quy tắc tìm tài khoản — `login/*`
 
-| Trường hợp | `login/*` | `register/*` |
+| Trường hợp | Xử lý | `isNewAccount` |
 |---|---|---|
-| Khớp `(provider, sub)` | Đăng nhập | Đăng nhập, không ghi đè dữ liệu |
-| Email đã xác minh, khớp tài khoản `EmailConfirmed`, chưa có provider này | Nối và đăng nhập | Nối và đăng nhập |
-| Như trên, nhưng tài khoản đã có provider này với `sub` khác | `requiresRegistration` | Tạo mới, `Email = null` |
-| Email đã xác minh, chỉ khớp tài khoản **chưa** xác thực email | `requiresRegistration` | Gỡ email khỏi tài khoản cũ, tạo mới với email đó |
-| Email chưa xác minh hoặc không có | `requiresRegistration` | Tạo mới, `Email = null` |
-| Email đã xác minh, chưa ai dùng | `requiresRegistration` | Tạo mới với email đó |
+| Khớp `(provider, sub)` | Đăng nhập, không ghi đè dữ liệu | `false` |
+| Email đã xác minh, khớp tài khoản `EmailConfirmed`, chưa có provider này | Nối và đăng nhập | `false` |
+| Như trên, nhưng tài khoản đã có provider này với `sub` khác | Tạo mới, `Email = null` | `true` |
+| Email đã xác minh, chỉ khớp tài khoản **chưa** xác thực email | Gỡ email khỏi tài khoản cũ, tạo mới với email đó | `true` |
+| Email chưa xác minh hoặc không có | Tạo mới, `Email = null` | `true` |
+| Email đã xác minh, chưa ai dùng | Tạo mới với email đó | `true` |
 
 Tài khoản bị khóa → 401 / 1024 ở mọi trường hợp đăng nhập.
 
