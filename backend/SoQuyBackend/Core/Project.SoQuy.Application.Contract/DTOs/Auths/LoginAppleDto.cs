@@ -22,5 +22,13 @@ namespace Project.SoQuy.Application.Contract.DTOs.Auths
         [Display(Name = "Nonce")]
         [MaxLength(UserFieldConstants.AppleNonceMaxLength, ErrorMessage = ErrorMessage.ValidationTooLong)]
         public string? Nonce { get; set; }
+
+        /// <summary>
+        /// Tên Apple đưa cho app ở lần cấp quyền đầu (không có trong token). Tùy chọn; chỉ dùng khi tạo tài khoản mới,
+        /// không ghi đè tên của tài khoản đã có.
+        /// </summary>
+        [Display(Name = "Họ và tên")]
+        [MaxLength(UserFieldConstants.AppleFullNameMaxLength, ErrorMessage = ErrorMessage.ValidationTooLong)]
+        public string? FullName { get; set; }
     }
 }

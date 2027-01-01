@@ -46,7 +46,7 @@ namespace Project.SoQuy.Application.Tests.Validation
         [Fact]
         public void MoiAttributeKiemTraTrongDto_DeuCoMa107Den111()
         {
-            var dtoTypes = typeof(RegisterGoogleDto).Assembly.GetTypes().Where(t => t.Namespace?.Contains(".DTOs") == true);
+            var dtoTypes = typeof(LoginGoogleDto).Assembly.GetTypes().Where(t => t.Namespace?.Contains(".DTOs") == true);
             var missing = new List<string>();
             foreach (var type in dtoTypes)
             {
@@ -73,32 +73,21 @@ namespace Project.SoQuy.Application.Tests.Validation
             Assert.Equal((ErrorCode.FieldTooLong, "Họ và tên tối đa 50 ký tự."), Error(dto));
         }
 
-        private static RegisterGoogleDto Register(string token = "token", string fullName = "An", string version = "2027-01-01") =>
-            new() { Token = token, FullName = fullName, AcceptedLegalVersion = version };
-
         [Fact]
-        public void XacNhanTaoTaiKhoan_DuThongTin_HopLe()
+        public void DangNhapGoogle_ThieuToken_107()
         {
-            Assert.Null(Error(Register()));
-            Assert.Null(Error(Register(fullName: new string('a', 50))));
-        }
-
-        [Theory]
-        [InlineData("")]
-        [InlineData("   ")]
-        public void XacNhanTaoTaiKhoan_TenTrong_107(string fullName)
-        {
-            Assert.Equal((ErrorCode.FieldRequired, "Họ và tên là bắt buộc."), Error(Register(fullName: fullName)));
-            Assert.Equal(ErrorCode.FieldRequired,
-                Error(new RegisterAppleDto { IdentityToken = "token", FullName = fullName, AcceptedLegalVersion = "2027-01-01" })?.Code);
+            Assert.Null(Error(new LoginGoogleDto { Token = "token" }));
+            Assert.Equal(ErrorCode.FieldRequired, Error(new LoginGoogleDto { Token = "" })?.Code);
         }
 
         [Fact]
-        public void XacNhanTaoTaiKhoan_ThieuDongY_107_ThieuToken_107_TenQua50_108()
+        public void DangNhapApple_TenTuyChon_Qua200_108()
         {
-            Assert.Equal((ErrorCode.FieldRequired, "Phiên bản điều khoản là bắt buộc."), Error(Register(version: "")));
-            Assert.Equal(ErrorCode.FieldRequired, Error(Register(token: ""))?.Code);
-            Assert.Equal(ErrorCode.FieldTooLong, Error(Register(fullName: new string('a', 51)))?.Code);
+            Assert.Null(Error(new LoginAppleDto { IdentityToken = "token" }));
+            Assert.Null(Error(new LoginAppleDto { IdentityToken = "token", FullName = "" }));
+            Assert.Null(Error(new LoginAppleDto { IdentityToken = "token", FullName = new string('a', 200) }));
+            Assert.Equal((ErrorCode.FieldTooLong, "Họ và tên tối đa 200 ký tự."),
+                Error(new LoginAppleDto { IdentityToken = "token", FullName = new string('a', 201) }));
         }
 
         // ---------- Phản hồi 400 của framework ----------

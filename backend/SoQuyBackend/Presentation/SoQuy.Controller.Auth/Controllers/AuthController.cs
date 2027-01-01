@@ -19,14 +19,15 @@ namespace SoQuy.Controller.Auth.Controllers
         /// Đăng nhập bằng Google
         /// </summary>
         /// <remarks>
-        /// Không tạo tài khoản. Chưa có tài khoản → 200 với `requiresRegistration = true`, token rỗng, kèm tên và email gợi ý; app hỏi
-        /// xác nhận rồi gọi `register/google`.
+        /// Một luồng cho người mới và người cũ. Chưa có tài khoản → tạo ngay (tên Google, trống thì "Thành viên mới"; ghi đồng ý điều
+        /// khoản hiện hành) và trả `isNewAccount = true`. Người dùng đồng ý điều khoản bằng cách bấm tiếp tục ở màn đăng nhập.
         ///
         /// **Error codes:**
         /// | Code | Tên | Mô tả |
         /// |------|-----|-------|
         /// | 107, 108 | — | Thiếu token hoặc token quá dài (400) |
         /// | 1002 | InvalidToken | Token sai chữ ký, hết hạn hoặc cấp cho ứng dụng khác (401) |
+        /// | 1007 | RegistrationFailed | Không tạo được tài khoản (422) |
         /// | 1024 | AccountSuspended | Tài khoản bị khoá (401) |
         /// | 1025 | ExternalProviderUnavailable | Không kết nối được Google (503) |
         /// </remarks>
@@ -44,17 +45,19 @@ namespace SoQuy.Controller.Auth.Controllers
         /// Đăng nhập bằng Apple (iOS và Android)
         /// </summary>
         /// <remarks>
-        /// App gửi identity token và nonce gốc (Apple nhận bản băm SHA-256 hex). Không tạo tài khoản, trả `requiresRegistration` như Google.
+        /// App gửi identity token, nonce gốc (Apple nhận bản băm SHA-256 hex) và tên Apple đưa ở lần cấp quyền đầu nếu có. Tạo tài
+        /// khoản khi chưa có như Google; tên lấy từ `fullName`, trống thì "Thành viên mới", không ghi đè tên của tài khoản đã có.
         ///
         /// **Error codes:**
         /// | Code | Tên | Mô tả |
         /// |------|-----|-------|
         /// | 107, 108 | — | Thiếu token hoặc trường quá dài (400) |
         /// | 1002 | InvalidToken | Token sai chữ ký / aud / hạn / nonce (401) |
+        /// | 1007 | RegistrationFailed | Không tạo được tài khoản (422) |
         /// | 1024 | AccountSuspended | Tài khoản bị khoá (401) |
         /// | 1025 | ExternalProviderUnavailable | Không kết nối được Apple (503) |
         /// </remarks>
-        /// <param name="dto">Identity token và nonce gốc</param>
+        /// <param name="dto">Identity token, nonce gốc, tên Apple (tùy chọn)</param>
         /// <param name="cancellationToken"></param>
         [HttpPost("login/apple")]
         [AllowAnonymous]
@@ -85,59 +88,6 @@ namespace SoQuy.Controller.Auth.Controllers
                 User = form["user"],
                 Error = form["error"],
             }));
-        }
-
-        /// <summary>
-        /// Xác nhận tạo tài khoản bằng Google
-        /// </summary>
-        /// <remarks>
-        /// Gọi khi người dùng đã xác nhận tên và đồng ý điều khoản. Gửi lại đúng ID token của bước đăng nhập. Gọi lặp lại trả về cùng
-        /// một tài khoản, không ghi đè tên hay thời điểm đồng ý.
-        ///
-        /// **Error codes:**
-        /// | Code | Tên | Mô tả |
-        /// |------|-----|-------|
-        /// | 107, 108 | — | Thiếu hoặc quá dài token / họ tên / phiên bản điều khoản (400) |
-        /// | 1002 | InvalidToken | Token sai hoặc đã hết hạn, đăng nhập lại từ đầu (401) |
-        /// | 1007 | RegistrationFailed | Không tạo được tài khoản (422) |
-        /// | 1024 | AccountSuspended | Tài khoản bị khoá (401) |
-        /// | 1025 | ExternalProviderUnavailable | Không kết nối được Google (503) |
-        /// | 3131 | LegalVersionOutdated | Điều khoản đã đổi, tải bản mới và hỏi lại (409) |
-        /// </remarks>
-        /// <param name="dto">ID token, họ tên, phiên bản điều khoản</param>
-        /// <param name="cancellationToken"></param>
-        [HttpPost("register/google")]
-        [AllowAnonymous]
-        [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
-        public async Task<IActionResult> RegisterGoogle([FromBody] RegisterGoogleDto dto, CancellationToken cancellationToken = default)
-        {
-            return Ok(await AuthService.RegisterGoogleAsync(dto, cancellationToken));
-        }
-
-        /// <summary>
-        /// Xác nhận tạo tài khoản bằng Apple
-        /// </summary>
-        /// <remarks>
-        /// Như `register/google`, kèm nonce gốc của bước đăng nhập.
-        ///
-        /// **Error codes:**
-        /// | Code | Tên | Mô tả |
-        /// |------|-----|-------|
-        /// | 107, 108 | — | Thiếu hoặc quá dài token / nonce / họ tên / phiên bản điều khoản (400) |
-        /// | 1002 | InvalidToken | Token sai hoặc đã hết hạn, đăng nhập lại từ đầu (401) |
-        /// | 1007 | RegistrationFailed | Không tạo được tài khoản (422) |
-        /// | 1024 | AccountSuspended | Tài khoản bị khoá (401) |
-        /// | 1025 | ExternalProviderUnavailable | Không kết nối được Apple (503) |
-        /// | 3131 | LegalVersionOutdated | Điều khoản đã đổi, tải bản mới và hỏi lại (409) |
-        /// </remarks>
-        /// <param name="dto">Identity token, nonce, họ tên, phiên bản điều khoản</param>
-        /// <param name="cancellationToken"></param>
-        [HttpPost("register/apple")]
-        [AllowAnonymous]
-        [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
-        public async Task<IActionResult> RegisterApple([FromBody] RegisterAppleDto dto, CancellationToken cancellationToken = default)
-        {
-            return Ok(await AuthService.RegisterAppleAsync(dto, cancellationToken));
         }
 
         /// <summary>

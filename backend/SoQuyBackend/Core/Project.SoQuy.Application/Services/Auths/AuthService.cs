@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.Json;
 using Project.SoQuy.Application.Contract.DTOs.Auths;
 using Project.SoQuy.Application.Contract.Services.Auths;
@@ -10,7 +9,6 @@ using Project.SoQuy.Domain.Models.Auths;
 using Project.SoQuy.Domain.Repositories.Base;
 using Project.SoQuy.Domain.Share.Config;
 using Project.SoQuy.Domain.Share.Constants.Auths;
-using Project.SoQuy.Domain.Share.Constants.Base;
 using Project.SoQuy.Domain.Share.Enums.Auths;
 using Project.SoQuy.Extension;
 using Project.SoQuy.Libs.Constants.ErrorCode;
@@ -39,12 +37,6 @@ namespace Project.SoQuy.Application.Services.Auths
 
         public async Task<AuthResponseDto> LoginAppleAsync(LoginAppleDto dto, CancellationToken cancellationToken = default) =>
             await LoginAsync(await ReadAppleIdentityAsync(dto, cancellationToken), cancellationToken);
-
-        public async Task<AuthResponseDto> RegisterGoogleAsync(RegisterGoogleDto dto, CancellationToken cancellationToken = default) =>
-            await RegisterAsync(await ReadGoogleIdentityAsync(dto, cancellationToken), dto.FullName, dto.AcceptedLegalVersion, cancellationToken);
-
-        public async Task<AuthResponseDto> RegisterAppleAsync(RegisterAppleDto dto, CancellationToken cancellationToken = default) =>
-            await RegisterAsync(await ReadAppleIdentityAsync(dto, cancellationToken), dto.FullName, dto.AcceptedLegalVersion, cancellationToken);
 
         public string BuildAppleAppRedirect(AppleCallbackDto dto)
         {
@@ -95,8 +87,8 @@ namespace Project.SoQuy.Application.Services.Auths
         {
             var info = await AppleService.ValidateIdentityTokenAsync(dto.IdentityToken, dto.Nonce, cancellationToken)
                 ?? throw new AuthException(ErrorCode.InvalidToken, ErrorMessage.InvalidToken);
-            // Apple không ghi tên trong token; app giữ tên nhận được ở lần đầu
-            return ToIdentity(ProviderLogin.Apple, info.Sub, info.Email, info.EmailVerified, name: null);
+            // Apple không ghi tên trong token; app gửi kèm tên nhận được ở lần cấp quyền đầu
+            return ToIdentity(ProviderLogin.Apple, info.Sub, info.Email, info.EmailVerified, dto.FullName);
         }
 
         /// <summary>Email chưa xác minh hoặc dài hơn cột DB bị bỏ tại đây, để không luồng nào phía sau dùng nhầm</summary>
@@ -108,24 +100,17 @@ namespace Project.SoQuy.Application.Services.Auths
             Name = LimitName(name),
         };
 
+        /// <summary>Một luồng cho người mới và người cũ: chưa có tài khoản thì tạo ngay rồi đăng nhập</summary>
         private async Task<AuthResponseDto> LoginAsync(ExternalIdentity identity, CancellationToken cancellationToken)
         {
             var user = await FindAccountAsync(identity);
-            return user is null
-                ? Mapper.Map<AuthResponseDto>(identity)
-                : await IssueTokenAsync(user, Guid.NewGuid(), deviceName: null, replaced: null, cancellationToken);
-        }
-
-        private async Task<AuthResponseDto> RegisterAsync(ExternalIdentity identity, string fullName, string acceptedLegalVersion, CancellationToken cancellationToken)
-        {
-            var user = await FindAccountAsync(identity);
+            var isNewAccount = false;
             if (user is null)
-            {
-                if (acceptedLegalVersion != LegalConstants.CurrentVersion)
-                    throw new BusinessException(ErrorCode.LegalVersionOutdated, ErrorMessage.LegalVersionOutdated, HttpStatusCode.Conflict);
-                user = await CreateAccountAsync(identity, fullName, cancellationToken);
-            }
-            return await IssueTokenAsync(user, Guid.NewGuid(), deviceName: null, replaced: null, cancellationToken);
+                (user, isNewAccount) = await CreateAccountAsync(identity, cancellationToken);
+
+            var response = await IssueTokenAsync(user, Guid.NewGuid(), deviceName: null, replaced: null, cancellationToken);
+            response.IsNewAccount = isNewAccount;
+            return response;
         }
 
         /// <summary>Tìm tài khoản; yêu cầu khác vừa nối cùng danh tính → tìm lại một lần là thấy</summary>
@@ -141,21 +126,23 @@ namespace Project.SoQuy.Application.Services.Auths
             }
         }
 
-        private async Task<UserEntity> CreateAccountAsync(ExternalIdentity identity, string fullName, CancellationToken cancellationToken)
+        /// <summary>Tạo tài khoản trong một transaction; <c>Created = false</c> khi yêu cầu khác vừa tạo trước</summary>
+        private async Task<(UserEntity User, bool Created)> CreateAccountAsync(ExternalIdentity identity, CancellationToken cancellationToken)
         {
             await UnitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var user = await UserSoQuyManager.CreateFromExternalAsync(identity, fullName);
+                var user = await UserSoQuyManager.CreateFromExternalAsync(identity);
                 await UnitOfWork.CommitTransactionAsync(cancellationToken);
-                return user;
+                return (user, true);
             }
             catch (DuplicateKeyException)
             {
                 // Bấm nhiều lần: yêu cầu kia đã tạo xong → đăng nhập vào tài khoản đó, không tạo cái thứ hai
                 await UnitOfWork.RollbackTransactionAsync(CancellationToken.None);
-                return await FindAccountAsync(identity)
+                var existing = await FindAccountAsync(identity)
                     ?? throw new BusinessException(ErrorCode.RegistrationFailed, ErrorMessage.RegistrationFailed);
+                return (existing, false);
             }
             catch
             {

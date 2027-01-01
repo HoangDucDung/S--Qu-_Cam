@@ -8,38 +8,21 @@ namespace Project.SoQuy.Application.Contract.Services.Auths
     public interface IAuthService
     {
         /// <summary>
-        /// Đăng nhập bằng Google. Tìm tài khoản theo <c>sub</c>, rồi theo email đã xác minh (khi đó nối thêm cách đăng nhập).
-        /// KHÔNG tạo tài khoản: chưa có thì trả <c>RequiresRegistration</c> và không lưu gì.
+        /// Đăng nhập bằng Google, một luồng cho người mới và người cũ. Tìm tài khoản theo <c>sub</c>, rồi theo email đã xác minh (khi
+        /// đó nối thêm cách đăng nhập). Chưa có → tạo ngay trong một transaction (tên Google, trống thì "Thành viên mới"; ghi đồng ý
+        /// điều khoản hiện hành) và trả <c>IsNewAccount = true</c>. Gọi trùng cùng lúc chỉ tạo một tài khoản.
         /// </summary>
         /// <exception cref="Project.SoQuy.Libs.Exceptions.AuthException">1002 token sai; 1024 tài khoản bị khoá</exception>
-        /// <exception cref="Project.SoQuy.Libs.Exceptions.BusinessException">1025 (503) không kết nối được Google</exception>
+        /// <exception cref="Project.SoQuy.Libs.Exceptions.BusinessException">1007 (422) không tạo được; 1025 (503) không kết nối được Google</exception>
         Task<AuthResponseDto> LoginGoogleAsync(LoginGoogleDto dto, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Đăng nhập bằng Apple, cùng quy tắc với <see cref="LoginGoogleAsync"/>. Nếu token có nonce thì phải kèm nonce gốc.
+        /// Tên khi tạo lấy từ <c>FullName</c> app gửi; tài khoản đã có không bị ghi đè tên.
         /// </summary>
         /// <exception cref="Project.SoQuy.Libs.Exceptions.AuthException">1002 token sai; 1024 tài khoản bị khoá</exception>
-        /// <exception cref="Project.SoQuy.Libs.Exceptions.BusinessException">1025 (503) không kết nối được Apple</exception>
+        /// <exception cref="Project.SoQuy.Libs.Exceptions.BusinessException">1007 (422) không tạo được; 1025 (503) không kết nối được Apple</exception>
         Task<AuthResponseDto> LoginAppleAsync(LoginAppleDto dto, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Người dùng xác nhận tên và điều khoản → tạo tài khoản Google trong một transaction rồi đăng nhập luôn.
-        /// Gọi lại khi đã có tài khoản → đăng nhập vào tài khoản đó, không ghi đè tên hay thời điểm đồng ý.
-        /// </summary>
-        /// <exception cref="Project.SoQuy.Libs.Exceptions.AuthException">1002 token sai; 1024 tài khoản bị khoá</exception>
-        /// <exception cref="Project.SoQuy.Libs.Exceptions.BusinessException">
-        /// 3131 (409) điều khoản đã đổi; 1007 (422) không tạo được; 1025 (503) không kết nối được Google
-        /// </exception>
-        Task<AuthResponseDto> RegisterGoogleAsync(RegisterGoogleDto dto, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Như <see cref="RegisterGoogleAsync"/>, dành cho Apple.
-        /// </summary>
-        /// <exception cref="Project.SoQuy.Libs.Exceptions.AuthException">1002 token sai; 1024 tài khoản bị khoá</exception>
-        /// <exception cref="Project.SoQuy.Libs.Exceptions.BusinessException">
-        /// 3131 (409) điều khoản đã đổi; 1007 (422) không tạo được; 1025 (503) không kết nối được Apple
-        /// </exception>
-        Task<AuthResponseDto> RegisterAppleAsync(RegisterAppleDto dto, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Dựng link mở lại app Android từ kết quả Apple gửi về. Không đăng nhập, không lưu, không ghi token vào log, không ném lỗi:

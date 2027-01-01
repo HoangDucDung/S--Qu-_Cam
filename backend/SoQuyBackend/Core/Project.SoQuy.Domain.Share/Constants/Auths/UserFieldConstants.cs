@@ -10,8 +10,14 @@ namespace Project.SoQuy.Domain.Share.Constants.Auths
         /// <summary>Email — cột <c>AspNetUsers.Email</c> varchar(256)</summary>
         public const int EmailMaxLength = 256;
 
-        /// <summary>Họ và tên (xác nhận tạo tài khoản + sửa hồ sơ)</summary>
+        /// <summary>Họ và tên (tạo tài khoản + sửa hồ sơ)</summary>
         public const int FullNameMaxLength = 50;
+
+        /// <summary>Tên Apple app gửi kèm <c>login/apple</c>; máy chủ cắt còn <see cref="FullNameMaxLength"/> khi tạo tài khoản</summary>
+        public const int AppleFullNameMaxLength = 200;
+
+        /// <summary>Tên tạm khi Google / Apple không cung cấp tên (FR-004)</summary>
+        public const string DefaultFullName = "Thành viên mới";
 
         /// <summary>Số điện thoại hồ sơ, trước chuẩn hoá (còn khoảng trắng / dấu)</summary>
         public const int PhoneNumberMaxLength = 20;

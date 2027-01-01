@@ -2,74 +2,57 @@
 
 Gốc: `/api/Auth` (cổng 5362). Lỗi luôn có dạng `{ "errorcode": number, "message": string }`.
 
+**Cập nhật 2027-01-01 (lần 2)**: bỏ bước xác nhận. `login/*` tạo tài khoản khi chưa có; `register/*` bị xóa (research R1).
+
 ## POST `/login/google` — đổi hành vi
 
-Ẩn danh. Không bao giờ tạo tài khoản.
+Ẩn danh. Một luồng cho cả người mới và người cũ.
 
 ```json
 { "token": "<Google ID token>" }
 ```
-
-`acceptedLegalVersion` bị bỏ. Máy chủ bỏ qua trường lạ nên app cũ gửi lên không lỗi.
 
 ## POST `/login/apple` — đổi hành vi
 
 Ẩn danh. Dùng cho cả iOS và Android.
 
 ```json
-{ "identityToken": "<Apple identity token>", "nonce": "<nonce gốc>" }
+{ "identityToken": "<Apple identity token>", "nonce": "<nonce gốc>", "fullName": "Nguyễn An" }
 ```
 
-`fullName` và `acceptedLegalVersion` bị bỏ. App tự giữ tên Apple trả về ở lần đầu để điền vào bước xác nhận.
+- `fullName` tùy chọn, tối đa 200. Apple chỉ đưa tên cho app ở lần cấp quyền đầu tiên, không đưa vào token. App gửi tên đó nếu có
+  (iOS: `fullName` của `expo-apple-authentication`; Android: `name` nhận từ callback).
+- Máy chủ chỉ dùng `fullName` khi **tạo** tài khoản. Tài khoản đã có thì bỏ qua, không ghi đè tên.
+- `acceptedLegalVersion` bị bỏ. Máy chủ bỏ qua trường lạ nên app cũ gửi lên không lỗi.
 
-### Phản hồi 200 của `login/*`
+### Xử lý của `login/*`
 
-Đã có tài khoản:
+1. Kiểm token (R3). Tìm tài khoản theo quy tắc R2.
+2. Có tài khoản → đăng nhập, `isNewAccount = false`.
+3. Chưa có → tạo ngay trong một transaction, `isNewAccount = true`:
+   - Tên: tên từ Google, hoặc `fullName` app gửi với Apple; bỏ dấu cách hai đầu, cắt còn 50 ký tự; rỗng → "Thành viên mới".
+   - Điều khoản: `LegalConstants.CurrentVersion` và giờ máy chủ (UTC). Người dùng đồng ý bằng cách bấm tiếp tục ở màn đăng nhập, và
+     hai link trên màn đó mở trang `Legal/*` của chính máy chủ, nên bản họ thấy luôn là bản hiện hành.
+   - Hai yêu cầu cùng lúc cho một danh tính → chỉ một tài khoản (R5). Yêu cầu thua đăng nhập vào tài khoản đó với `isNewAccount = false`.
+
+### Phản hồi 200
 
 ```json
 {
   "accessToken": "…", "refreshToken": "…", "userId": "…",
   "fullName": "Nguyễn An", "email": "an@example.com",
-  "requiresRegistration": false, "roles": ["Customer"]
+  "isNewAccount": true, "roles": ["Customer"]
 }
 ```
 
-Chưa có tài khoản: `accessToken` và `refreshToken` rỗng, chưa có gì được lưu.
+- `fullName`: tên hiển thị của tài khoản.
+- `email`: chỉ trả khi tài khoản có email đã xác minh, còn lại rỗng. Email ẩn của Apple là địa chỉ chuyển tiếp.
+- `isNewAccount`: `true` khi yêu cầu này vừa tạo tài khoản. App dựa vào đây để báo "tài khoản mới" (FR-010, US2.4).
+- `requiresRegistration` và `legalVersion` bị bỏ.
 
-```json
-{
-  "accessToken": "", "refreshToken": "", "userId": "00000000-0000-0000-0000-000000000000",
-  "fullName": "Nguyễn An", "email": "an@example.com",
-  "requiresRegistration": true, "legalVersion": "2027-01-01", "roles": []
-}
-```
+## POST `/register/google`, POST `/register/apple` — xóa
 
-- `fullName`: tên từ Google, rỗng nếu không có. Với Apple luôn rỗng.
-- `email`: chỉ trả khi đã xác minh, còn lại rỗng. Email ẩn của Apple là địa chỉ chuyển tiếp.
-- App dựa vào `requiresRegistration` để báo "sắp tạo tài khoản mới" (FR-010).
-- `legalVersion`: phiên bản điều khoản hiện hành, app gửi lại nguyên giá trị này ở `register/*`. Chỉ có khi
-  `requiresRegistration`, còn lại rỗng. Nhờ vậy app cài sẵn phiên bản cũ vẫn đăng ký được sau khi điều khoản đổi.
-
-## POST `/register/google`, POST `/register/apple` — mới
-
-Ẩn danh. Gọi khi người dùng bấm tiếp tục ở bước xác nhận.
-
-```json
-{ "token": "<Google ID token>", "fullName": "Nguyễn An", "acceptedLegalVersion": "2027-01-01" }
-```
-
-```json
-{ "identityToken": "…", "nonce": "…", "fullName": "Nguyễn An", "acceptedLegalVersion": "2027-01-01" }
-```
-
-| Trường | Quy tắc |
-|---|---|
-| `token` / `identityToken` | Bắt buộc, tối đa 4096. Được kiểm lại từ đầu |
-| `nonce` | Tối đa 128. Bắt buộc khi token có nonce |
-| `fullName` | Bắt buộc, 1–50 ký tự, chỉ dấu cách là trống |
-| `acceptedLegalVersion` | Bắt buộc, tối đa 20, đúng phiên bản hiện hành |
-
-Phản hồi 200: như "Đã có tài khoản". Gọi lặp lại trả về **cùng `userId`**, không ghi đè tên hay thời điểm đồng ý.
+→ 404. Không còn bước xác nhận.
 
 ## POST `/login/apple/callback` — mới
 
@@ -100,19 +83,22 @@ Gọi lại hoặc token lạ → vẫn 200.
 
 ## Endpoint đã xóa
 
-`register`, `login`, `verify-email`, `resend-verification-email`, `verify-2fa-login`, `enable-2fa`, `confirm-enable-2fa`,
-`forgot-password`, `forgot-password/verify`, `change-password` → 404. `GET /api/User` không còn trường `hasPassword`.
+`register`, `login`, `register/google`, `register/apple`, `verify-email`, `resend-verification-email`, `verify-2fa-login`, `enable-2fa`,
+`confirm-enable-2fa`, `forgot-password`, `forgot-password/verify`, `change-password` → 404. `GET /api/User` không còn trường `hasPassword`.
 
 ## Mã lỗi
 
 | HTTP | Mã | Khi nào | App nên làm |
 |---|---|---|---|
-| 400 | 107 / 108 | Thiếu hoặc quá dài trường | Chỉ rõ ô còn thiếu |
-| 401 | 1002 `InvalidToken` | Token sai, hết hạn, sai ứng dụng, sai nonce | Về màn đăng nhập, chọn lại |
+| 400 | 107 / 108 | Thiếu hoặc quá dài trường | Báo thử lại |
+| 401 | 1002 `InvalidToken` | Token sai, hết hạn, sai ứng dụng, sai nonce | Ở lại màn đăng nhập, chọn lại |
 | 401 | 1024 `AccountSuspended` | Tài khoản bị khóa | Báo bị khóa |
+| 422 | 1007 `RegistrationFailed` | Không tạo được tài khoản | Báo thử lại |
 | 401 | 1011, 1012, 1013, 1015 | Làm mới thất bại | Về màn đăng nhập |
-| 409 | 3131 `LegalVersionOutdated` | Điều khoản đã đổi | Gọi lại `login/*` để lấy `legalVersion` mới, bỏ tích, hỏi đồng ý lại |
 | 503 | **1025** `ExternalProviderUnavailable` (mới) | Không lấy được khóa của Google / Apple | Thông báo và nút thử lại |
+
+`login/*` không còn trả 3131 `LegalVersionOutdated`. Mã này vẫn dùng ở `PUT /api/User/legal-acceptance` (Business API), cho người đã có
+tài khoản khi điều khoản đổi.
 
 ## Access token
 
@@ -124,8 +110,8 @@ không có email.
 App và máy chủ phải phát hành cùng lúc.
 
 - Xóa các màn đăng ký, quên mật khẩu, xác thực email, 2 lớp và phần đổi mật khẩu trong hồ sơ.
-- Màn đăng nhập chỉ có hai nút Google và Apple; thêm bước xác nhận tên và điều khoản.
-- Thêm `/auth/register/google` và `/auth/register/apple` vào danh sách endpoint công khai ở `lib/apiClient.ts`; thiếu bước này, lỗi
-  401 sẽ kích hoạt làm mới token.
+- Màn đăng nhập chỉ có hai nút Google và Apple và dòng đồng ý điều khoản có hai link (FR-006). Không có bước xác nhận.
+- Gửi tên Apple lần đầu ở `login/apple`. Có `isNewAccount` thì báo tài khoản mới sau khi vào app.
+- `register/*` bỏ khỏi danh sách endpoint công khai ở `lib/apiClient.ts`; `login/*`, `refresh-token`, `logout` vẫn ở đó.
 - Apple trên Android mở bằng trình duyệt của máy qua `expo-linking` đang có, không thêm thư viện native.
 - Giữ mã lời mời qua đăng nhập: làm cùng TV-01.

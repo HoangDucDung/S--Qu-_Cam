@@ -31,20 +31,9 @@ namespace Project.SoQuy.Application
         /// </summary>
         private void AuthMapping()
         {
+            // IsNewAccount theo ngữ cảnh, service gán sau khi map
             CreateMap<InfoToken, AuthResponseDto>()
-                .ForMember(d => d.RequiresRegistration, o => o.Ignore())
-                .ForMember(d => d.LegalVersion, o => o.Ignore());
-
-            // Chưa có tài khoản: chỉ trả tên, email gợi ý và phiên bản điều khoản cần đồng ý, không có token
-            CreateMap<ExternalIdentity, AuthResponseDto>()
-                .ForMember(d => d.FullName, o => o.MapFrom(s => s.Name))
-                .ForMember(d => d.Email, o => o.MapFrom(s => s.VerifiedEmail ?? string.Empty))
-                .ForMember(d => d.RequiresRegistration, o => o.MapFrom(_ => true))
-                .ForMember(d => d.LegalVersion, o => o.MapFrom(_ => LegalConstants.CurrentVersion))
-                .ForMember(d => d.AccessToken, o => o.Ignore())
-                .ForMember(d => d.RefreshToken, o => o.Ignore())
-                .ForMember(d => d.UserId, o => o.Ignore())
-                .ForMember(d => d.Roles, o => o.Ignore());
+                .ForMember(d => d.IsNewAccount, o => o.Ignore());
         }
 
         /// <summary>

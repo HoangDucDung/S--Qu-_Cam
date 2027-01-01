@@ -51,10 +51,10 @@ namespace Project.SoQuy.Domain.Managers.Auths
             return owner;
         }
 
-        public async Task<UserEntity> CreateFromExternalAsync(ExternalIdentity identity, string fullName)
+        public async Task<UserEntity> CreateFromExternalAsync(ExternalIdentity identity)
         {
-            var name = fullName.Trim();
-            if (name.Length == 0) throw new BusinessException(ErrorCode.ContentIsEmpty, $"FullName: {ErrorMessage.ContentIsEmpty}");
+            var name = identity.Name.Trim();
+            if (name.Length == 0) name = UserFieldConstants.DefaultFullName;
 
             var email = await ClaimEmailAsync(identity.VerifiedEmail);
             var now = Clock();

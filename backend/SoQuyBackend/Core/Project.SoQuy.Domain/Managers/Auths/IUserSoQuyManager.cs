@@ -30,13 +30,13 @@ namespace Project.SoQuy.Domain.Managers.Auths
         Task<UserEntity?> FindOrLinkAsync(ExternalIdentity identity);
 
         /// <summary>
-        /// Tạo tài khoản mới: tên, email nếu đã xác minh và chưa ai dùng, đồng ý điều khoản hiện hành (giờ máy chủ), cách đăng nhập,
-        /// role Customer. Email đang ở tài khoản cũ chưa xác thực → gỡ khỏi tài khoản đó. Identity lưu nhiều lần nên nơi gọi phải
-        /// mở transaction và kiểm phiên bản điều khoản trước.
+        /// Tạo tài khoản mới: tên từ <see cref="ExternalIdentity.Name"/> (trống → "Thành viên mới"), email nếu đã xác minh và chưa ai
+        /// dùng, đồng ý điều khoản hiện hành (giờ máy chủ), cách đăng nhập, role Customer. Email đang ở tài khoản cũ chưa xác thực → gỡ
+        /// khỏi tài khoản đó. Identity lưu nhiều lần nên nơi gọi phải mở transaction.
         /// </summary>
-        /// <exception cref="Libs.Exceptions.BusinessException">101 tên trống; 1007 khi Identity từ chối</exception>
+        /// <exception cref="Libs.Exceptions.BusinessException">1007 khi Identity từ chối</exception>
         /// <exception cref="Libs.Exceptions.DuplicateKeyException">Yêu cầu khác vừa tạo cùng danh tính hoặc email</exception>
-        Task<UserEntity> CreateFromExternalAsync(ExternalIdentity identity, string fullName);
+        Task<UserEntity> CreateFromExternalAsync(ExternalIdentity identity);
 
         /// <summary>
         /// Cập nhật thông tin chung: họ tên (bắt buộc) và số điện thoại (null / rỗng = xoá).

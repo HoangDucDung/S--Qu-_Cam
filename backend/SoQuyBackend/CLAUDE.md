@@ -74,8 +74,7 @@ production dùng `Config-prod/` (Dockerfile chép vào image, đã gitignore, **
 
 | Endpoint | Việc |
 |---|---|
-| `login/google`, `login/apple` | Có tài khoản → token. Chưa có → 200 `requiresRegistration` + `legalVersion`, KHÔNG lưu gì |
-| `register/google`, `register/apple` | Người dùng đã xác nhận tên + điều khoản → tạo tài khoản. Gọi lặp lại an toàn |
+| `login/google`, `login/apple` | Một luồng: có tài khoản → token; chưa có → tạo ngay (tên nhà cung cấp, trống → "Thành viên mới"; ghi điều khoản hiện hành) rồi token, `isNewAccount = true`. Gọi trùng chỉ tạo một tài khoản. Apple gửi kèm `fullName` lần đầu |
 | `login/apple/callback` | Apple gọi trong luồng Android → 302 về app. Không đăng nhập, không lưu |
 | `refresh-token` | Xoay vòng refresh token trong cùng phiên |
 | `logout` | Thu hồi phiên của máy đó, có hiệu lực ngay |
