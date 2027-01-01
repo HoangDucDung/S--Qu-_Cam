@@ -1,8 +1,8 @@
 /**
- * `ConfirmDialogHost` + `confirmDestructive`: hộp xác nhận phá huỷ vẽ bằng popup chung (KHÔNG Alert hệ thống).
+ * `ConfirmDialogHost` + `confirmDestructive`: hộp xác nhận vẽ bằng bảng trượt chung (KHÔNG Alert hệ thống).
  */
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Modal } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { ConfirmDialogHost } from '@/components/business/ConfirmDialogHost';
 import { confirmDestructive } from '@/lib/feedback';
@@ -43,6 +43,21 @@ describe('ConfirmDialogHost', () => {
     expect(confirm).toHaveStyle({ backgroundColor: lightColors.brand.favorite });
     expect(alertSpy).not.toHaveBeenCalled();
     alertSpy.mockRestore();
+  });
+
+  it("tone: 'neutral' → nút mực (Đăng xuất không phải thao tác phá huỷ)", () => {
+    render(<ConfirmDialogHost />);
+    open({ tone: 'neutral' });
+    expect(screen.getByTestId('confirm-dialog-confirm')).toHaveStyle({ backgroundColor: lightColors.brand.ink });
+  });
+
+  it('nút Back (Android) = huỷ', () => {
+    render(<ConfirmDialogHost />);
+    const { onConfirm, onCancel } = open();
+
+    fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose');
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it('bấm nút đỏ → đóng popup rồi onConfirm', () => {

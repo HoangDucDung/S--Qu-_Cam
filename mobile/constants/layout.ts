@@ -2,7 +2,7 @@
 import { Spacing } from '@/design/tokens';
 
 /** Chiều cao viên thuốc của thanh tab nổi (icon + chữ, Apple HIG "Tab bars") */
-export const TAB_BAR_HEIGHT = 64;
+export const TAB_BAR_HEIGHT = 70;
 
 /** Đường kính nút hành động ở giữa thanh tab (nằm gọn trong viên thuốc cao TAB_BAR_HEIGHT) */
 export const CENTER_BUTTON_SIZE = 48;

@@ -1,12 +1,12 @@
 /**
  * Hàm dùng chung sau refactor: `confirmDestructive`, `runWithToast` (lib/feedback), `goBackOr` (lib/navigation),
- * `profileNameParts` (lib/format/fullName).
+ * `nameInitial` (lib/format/fullName).
  */
 import { Alert, Platform } from 'react-native';
 import { router } from 'expo-router';
 import { confirmDestructive, runWithToast } from '@/lib/feedback';
 import { goBackOr } from '@/lib/navigation';
-import { profileNameParts } from '@/lib/format/fullName';
+import { nameInitial } from '@/lib/format/fullName';
 import { ApiError } from '@/types/ApiError';
 import { currentConfirm, expectConfirm, pressConfirm } from '@/testing/confirmDialog';
 
@@ -88,19 +88,13 @@ describe('goBackOr', () => {
   });
 });
 
-describe('profileNameParts', () => {
-  it('có họ tên → tách Họ / Tên', () => {
-    expect(profileNameParts({ displayName: 'Nguyễn Thị Minh Anh', username: 'minhanh' })).toEqual({
-      lastName: 'Nguyễn Thị Minh',
-      firstName: 'Anh',
-    });
-  });
-
-  it('chưa có họ tên → Tên = username', () => {
-    expect(profileNameParts({ displayName: '  ', username: 'minhanh' })).toEqual({ lastName: null, firstName: 'minhanh' });
-  });
-
-  it('chưa có hồ sơ → cả hai null', () => {
-    expect(profileNameParts(undefined)).toEqual({ lastName: null, firstName: null });
+describe('nameInitial', () => {
+  it.each([
+    ['Nguyễn Thị Minh Anh', 'A'],
+    ['an@soquy.example', 'A'],
+    ['  ', '?'],
+    [undefined, '?'],
+  ])('%p → %s', (name, initial) => {
+    expect(nameInitial(name)).toBe(initial);
   });
 });

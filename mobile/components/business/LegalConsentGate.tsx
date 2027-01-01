@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ChickScene } from '@/components/ui/ChickScene';
+import { FundCardsArt } from '@/components/ui/FundCardsArt';
 import { LegalDocumentSheet } from '@/components/business/LegalDocumentSheet';
 import { GuardedPressable } from '@/components/ui/GuardedPressable';
 import { SettingsGroup } from '@/components/ui/SettingsGroup';
@@ -16,9 +16,9 @@ import { t, useLanguage } from '@/lib/i18n';
 import { FontFamily, Spacing, Typography, displayLineHeight } from '@/design/tokens';
 import { glassPill, primaryPill } from '@/theme/controls';
 import { makeStyles } from '@/theme/makeStyles';
+import { useTheme } from '@/theme/useTheme';
 
-const CHICK_WIDTH = 150;
-const TITLE_SIZE = 26;
+const TITLE_SIZE = 20;
 
 /**
  * Cổng đồng ý văn bản pháp lý: khi người đăng nhập chưa đồng ý phiên bản hiện hành, che TOÀN BỘ app bằng Modal
@@ -28,6 +28,7 @@ const TITLE_SIZE = 26;
 export function LegalConsentGate() {
   useLanguage();
   const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { needsConsent, accept } = useLegalConsent();
   const { logout, isLoggingOut } = useLogout();
@@ -41,14 +42,12 @@ export function LegalConsentGate() {
         testID="legal-consent-gate"
       >
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            <View style={styles.chick}>
-              <ChickScene variant="ride" width={CHICK_WIDTH} blob={false} testID="legal-consent-chick" />
-            </View>
+            <FundCardsArt ringColor={colors.brand.background} style={styles.art} />
             <Text style={styles.title} accessibilityRole="header">
               {t('Điều khoản đã cập nhật')}
             </Text>
             <Text style={styles.message}>
-              {t('Để tiếp tục dùng Sổ Quỹ, bạn hãy xem và đồng ý với Điều khoản dịch vụ và Chính sách bảo vệ dữ liệu cá nhân.')}
+              {t('Để tiếp tục dùng Sổ Quỹ, bạn hãy xem và đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.')}
             </Text>
             <SettingsGroup>
               <SettingsRow
@@ -104,12 +103,12 @@ const useStyles = makeStyles((c) => ({
     gap: Spacing[4],
     paddingBottom: Spacing[4],
   },
-  chick: {
-    alignItems: 'center',
+  art: {
+    alignSelf: 'center',
     marginTop: Spacing[4],
   },
   title: {
-    color: c.brand.primary,
+    color: c.brand.link,
     fontFamily: FontFamily.display,
     fontSize: TITLE_SIZE,
     lineHeight: displayLineHeight(TITLE_SIZE),
@@ -117,7 +116,7 @@ const useStyles = makeStyles((c) => ({
   },
   message: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'BeVietnamPro_500Medium',
     fontSize: Typography.size.sm,
     lineHeight: Typography.lineHeight.sm + 4,
     textAlign: 'center',
@@ -135,7 +134,7 @@ const useStyles = makeStyles((c) => ({
   },
   primaryLabel: {
     color: c.brand.onPrimary,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.md,
   },
   secondaryButton: {
@@ -146,7 +145,7 @@ const useStyles = makeStyles((c) => ({
   },
   secondaryLabel: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.md,
   },
 }));

@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, Pressable, View } from 'react-native';
+import { ActivityIndicator, Text, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Spacing, Typography, Radius } from '@/design/tokens';
-import { STICKER_BORDER, stickerShadow } from '@/theme/controls';
+import { STICKER_BORDER } from '@/theme/controls';
 import { UnreadBadge } from '@/components/ui/UnreadBadge';
 import { makeStyles } from '@/theme/makeStyles';
 import { useTheme } from '@/theme/useTheme';
@@ -18,8 +18,15 @@ interface SettingsRowProps {
   value?: string;
   /** Viên vàng nhỏ bên phải (VD "3/10" số bạn) */
   pill?: string;
-  /** Nằm trong `SettingsGroup` → dòng phẳng cao 52 (không viền / nền riêng) + mũi tên › */
+  /** Nằm trong `SettingsGroup` → dòng phẳng cao 68 (không viền / nền riêng) + mũi tên › */
   grouped?: boolean;
+  /** Câu phụ dưới nhãn (VD "Chỉ trên máy này") */
+  description?: string;
+  /** Thao tác không khôi phục được → chữ và icon đỏ */
+  danger?: boolean;
+  /** Đang chạy → vòng xoay thay mũi tên, khoá dòng */
+  busy?: boolean;
+  disabled?: boolean;
 }
 
 /** Bù dọc để dòng cao 40 đạt vùng chạm tối thiểu 44 */
@@ -27,7 +34,7 @@ const ROW_VERTICAL_SLOP = (Spacing.minTouchTarget - Spacing.profileSettingsRowHe
 const ROW_HIT_SLOP = { top: ROW_VERTICAL_SLOP, bottom: ROW_VERTICAL_SLOP };
 
 /** Dòng cài đặt: icon vàng + nhãn, cả dòng bấm được (`profile.svg` — nhóm "Cài đặt") */
-export function SettingsRow({ icon, label, onPress, testID, badgeCount = 0, value, pill, grouped = false }: SettingsRowProps) {
+export function SettingsRow({ icon, label, onPress, testID, badgeCount = 0, value, pill, grouped = false, description, danger = false, busy = false, disabled = false }: SettingsRowProps) {
   const { colors } = useTheme();
   const styles = useStyles();
   return (
@@ -37,12 +44,24 @@ export function SettingsRow({ icon, label, onPress, testID, badgeCount = 0, valu
       hitSlop={grouped ? undefined : ROW_HIT_SLOP}
       accessibilityRole="button"
       accessibilityLabel={value ? `${label}: ${value}` : label}
+      accessibilityHint={description}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
       style={({ pressed }) => [grouped ? styles.groupedRow : styles.row, pressed && styles.pressed]}
     >
-      <Ionicons name={icon} size={Spacing.profileIconSize} color={colors.brand.primary} />
-      <Text style={styles.label} numberOfLines={1}>
-        {label}
-      </Text>
+      <View style={grouped ? [styles.iconBox, danger && styles.iconBoxDanger] : undefined}>
+        <Ionicons
+          name={icon}
+          size={grouped ? 22 : Spacing.profileIconSize}
+          color={danger ? colors.error : colors.brand.link}
+        />
+      </View>
+      <View style={styles.texts}>
+        <Text style={[styles.label, danger && styles.labelDanger]} numberOfLines={2}>
+          {label}
+        </Text>
+        {description ? <Text style={styles.description}>{description}</Text> : null}
+      </View>
       {value ? (
         <Text style={styles.value} numberOfLines={1}>
           {value}
@@ -54,7 +73,11 @@ export function SettingsRow({ icon, label, onPress, testID, badgeCount = 0, valu
         </View>
       ) : null}
       <UnreadBadge count={badgeCount} />
-      {grouped ? <Ionicons name="chevron-forward" size={18} color={colors.brand.textOnDarkMuted} /> : null}
+      {busy ? (
+        <ActivityIndicator color={danger ? colors.error : colors.brand.link} />
+      ) : grouped ? (
+        <Ionicons name="chevron-forward" size={18} color={colors.brand.textOnDarkMuted} />
+      ) : null}
     </Pressable>
   );
 }
@@ -66,32 +89,52 @@ const useStyles = makeStyles((c) => ({
     gap: Spacing[3],
     minHeight: Spacing.profileSettingsRowHeight,
     paddingHorizontal: Spacing[4],
-    // B+: mỗi dòng là một thẻ sticker (mặt kem, viền mực, bóng cứng nhỏ)
+    // Mỗi dòng là một thẻ trắng viền mảnh
     backgroundColor: c.brand.surface,
     borderRadius: Radius.lg,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
-    ...stickerShadow(c, 2),
+    borderColor: c.brand.line,
   },
-  // Trong SettingsGroup: dòng phẳng (artifact .row: cao 52, lề 14, khoảng 12)
+  // Trong SettingsGroup: dòng phẳng, icon trong ô cam nhạt
   groupedRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing[3],
-    minHeight: 52,
-    paddingHorizontal: Spacing[3] + 2,
+    minHeight: 68,
+    paddingVertical: Spacing[2],
+    paddingHorizontal: Spacing[3],
+  },
+  iconBox: {
+    width: 46,
+    height: 46,
+    borderRadius: Radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.brand.accentSoft,
+  },
+  iconBoxDanger: {
+    backgroundColor: c.errorBg,
+  },
+  texts: {
+    flex: 1,
+  },
+  description: {
+    color: c.brand.textOnDarkMuted,
+    fontFamily: 'BeVietnamPro_400Regular',
+    fontSize: Typography.size.sm,
+    lineHeight: Typography.lineHeight.sm,
   },
   pill: {
     backgroundColor: c.brand.accentSoft,
     borderWidth: 1.5,
-    borderColor: c.brand.ink,
+    borderColor: c.brand.line,
     borderRadius: Radius.full,
     paddingHorizontal: 9,
     paddingVertical: 1,
   },
   pillText: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: 11,
   },
   pressed: {
@@ -99,13 +142,15 @@ const useStyles = makeStyles((c) => ({
   },
   value: {
     color: c.brand.textOnDarkMuted,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.sm,
   },
+  labelDanger: {
+    color: c.error,
+  },
   label: {
-    flex: 1,
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.profileBody,
     lineHeight: Typography.lineHeight.profileBody,
   },

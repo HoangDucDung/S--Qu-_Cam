@@ -32,7 +32,7 @@ describe('FloatingTabBar', () => {
     mockBottomInset = 34;
   });
 
-  it('tab đang chọn có icon đặc + chữ; tab khác chỉ icon viền (nhãn qua trợ năng)', () => {
+  it('mọi tab có icon và chữ; tab đang chọn dùng icon đặc', () => {
     render(
       <FloatingTabBar
         items={[
@@ -42,7 +42,7 @@ describe('FloatingTabBar', () => {
       />
     );
     expect(screen.getByText('Trang chủ')).toBeTruthy();
-    expect(screen.queryByText('Hồ sơ')).toBeNull();
+    expect(screen.getByText('Hồ sơ')).toBeTruthy();
     expect(screen.getByLabelText('Hồ sơ')).toBeTruthy();
     expect(within(screen.getByTestId('tab-index')).getByTestId('icon-home')).toBeTruthy();
     expect(within(screen.getByTestId('tab-profile')).getByTestId('icon-person-outline')).toBeTruthy();
@@ -71,18 +71,12 @@ describe('FloatingTabBar', () => {
     expect(texts).toEqual(['A', 'B', 'GIỮA', 'C', 'D']);
   });
 
-  it('tab đang chọn: viên vàng viền mực, rộng hơn tab khác (B+)', () => {
-    render(
-      <FloatingTabBar
-        items={[item({ key: 'a', label: 'Trang chủ', focused: true, testID: 't1' }), item({ key: 'b', label: 'Tin', testID: 't2' })]}
-      />
-    );
-    const pillOf = (id: string) => StyleSheet.flatten(screen.getByTestId(`${id}-pill`).props.style);
-    expect(pillOf('t1').backgroundColor).toBe(Colors.brand.accent);
-    expect(pillOf('t1').borderColor).toBe(Colors.brand.ink);
-    expect(pillOf('t2').backgroundColor).toBeUndefined();
-    expect(StyleSheet.flatten(screen.getByTestId('t1').props.style).flex).toBe(2);
-    expect(StyleSheet.flatten(screen.getByTestId('t2').props.style).flex).toBe(1);
+  it('thanh màu mực; chữ tab đang chọn màu cam', () => {
+    render(<FloatingTabBar items={[item({ key: 'a', label: 'Quỹ', focused: true }), item({ key: 'b', label: 'Cá nhân' })]} />);
+    const colorOf = (label: string) => StyleSheet.flatten(screen.getByText(label).props.style).color;
+    expect(StyleSheet.flatten(screen.getByTestId('tab-bar-glass').props.style).backgroundColor).toBe(Colors.brand.tabBar.background);
+    expect(colorOf('Quỹ')).toBe(Colors.brand.primary);
+    expect(colorOf('Cá nhân')).toBe(Colors.brand.tabBar.inactive);
   });
 
     it('badge chỉ hiện khi có số', () => {

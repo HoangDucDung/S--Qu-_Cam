@@ -1,5 +1,5 @@
 /**
- * TEST LUỒNG — Trang chủ (app/(tabs)/index.tsx): lời chào, trạng thái trống, mở Hồ sơ.
+ * TEST LUỒNG — Trang chủ (app/(tabs)/index.tsx): lời chào, trạng thái trống, mở Cá nhân.
  */
 import '@/testing/flow/flowMocks';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -17,7 +17,7 @@ import {
 let env: FlowEnv;
 beforeEach(async () => {
   env = await setupFlowEnv();
-  await signedInAs(env.backend, { fullName: 'Nguyễn Văn An', userName: 'annguyen' });
+  await signedInAs(env.backend, { fullName: 'Nguyễn Văn An' });
 });
 afterEach(teardownFlowEnv);
 
@@ -32,13 +32,17 @@ describe('Trang chủ', () => {
 
     expect(await screen.findByText('Nguyễn Văn An')).toBeTruthy();
     expect(screen.getByTestId('home-empty-state')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Tạo quỹ đầu tiên' })).toBeTruthy();
+    // Chưa có tính năng quỹ → không có nút tạo giả
+    expect(screen.queryByRole('button', { name: /tạo quỹ/i })).toBeNull();
   });
 
-  it('hồ sơ chưa có họ tên → hiển thị username', async () => {
+  it('hồ sơ chưa có họ tên → hiển thị email, KHÔNG hiện username (mã máy)', async () => {
     env.backend.users.get(DEFAULT_EMAIL)!.fullName = '';
     await openHome();
 
-    expect(await screen.findByText('annguyen')).toBeTruthy();
+    expect(await screen.findByText(DEFAULT_EMAIL)).toBeTruthy();
+    expect(screen.queryByText(env.backend.users.get(DEFAULT_EMAIL)!.userName)).toBeNull();
   });
 
   it('tải hồ sơ lỗi và chưa có user trong store → hiển thị "Khách"', async () => {
@@ -52,7 +56,7 @@ describe('Trang chủ', () => {
     expect(screen.queryByText('Nguyễn Văn An')).toBeNull();
   });
 
-  it('bấm avatar → chuyển sang tab Hồ sơ', async () => {
+  it('bấm avatar → chuyển sang tab Cá nhân', async () => {
     await openHome();
 
     fireEvent.press(await screen.findByLabelText('Mở hồ sơ'));

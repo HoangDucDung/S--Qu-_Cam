@@ -18,7 +18,7 @@ function fieldStyles() {
 describe('Input — màu theo giao diện', () => {
   afterEach(() => act(() => useThemeStore.setState({ preference: 'light' })));
 
-  // App chỉ có nền kem (B+): store cũ lưu "Tối" vẫn ra màu Sáng
+  // App chỉ có một giao diện: store cũ lưu "Tối" vẫn ra màu Sáng
   it.each([
     ['store cũ "Tối"', 'dark' as const, lightColors],
     ['Sáng', 'light' as const, lightColors],
@@ -32,10 +32,19 @@ describe('Input — màu theo giao diện', () => {
     expect(placeholder).toBe(colors.brand.textOnDarkMuted);
   });
 
-  it('đang nhập → viền màu nhấn brand.primary', () => {
+  it('đang nhập → viền màu nhấn brand.secondary', () => {
     render(<Input label="Họ và tên" accessibilityLabel="Họ và tên" inputContainerTestID="name-field" value="" onChangeText={jest.fn()} />);
     fireEvent(screen.getByLabelText('Họ và tên'), 'focus');
-    expect(fieldStyles().container.borderColor).toBe(lightColors.brand.primary);
+    expect(fieldStyles().container.borderColor).toBe(lightColors.brand.secondary);
+  });
+
+  it('ô cao tối thiểu 58; có lỗi → viền và nền đỏ nhạt', () => {
+    render(<Input label="Họ và tên" accessibilityLabel="Họ và tên" inputContainerTestID="name-field" value="" error="Thiếu tên" onChangeText={jest.fn()} />);
+    expect(fieldStyles().container).toMatchObject({
+      minHeight: 58,
+      borderColor: lightColors.error,
+      backgroundColor: lightColors.errorBg,
+    });
   });
 
   // Hồi quy: lineHeight trên TextInput làm iOS cắt chân chữ (y, j, g) ở ô đăng nhập / đăng ký

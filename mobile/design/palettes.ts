@@ -3,9 +3,9 @@
  * Component đọc màu qua `useTheme()` / `makeStyles()` (theme/), KHÔNG import thẳng một bảng màu
  * (trừ chỗ cố ý cố định giao diện).
  *
- * Phong cách B+ "Sticker Pop × gà con": nền kem, viền mực nâu dày + bóng cứng lệch (`brand.ink`),
- * nút chính đỏ mận (Sáng) / vàng (Tối), nhấn vàng gà con (`brand.accent`).
- * Bản Tối = "đêm cacao": nền nâu cacao, chữ kem, cùng viền mực + bóng cứng.
+ * Phong cách màu cam: nền trắng, nút chính và đầu màn màu cam, chữ màu mực, khối nền cam nhạt; không viền đậm, không
+ * bóng cứng. Cam (`brand.primary`) không đủ tương phản để làm CHỮ trên nền trắng → chữ / icon nhấn dùng `brand.link`.
+ * App chỉ dùng bảng Sáng; bảng Tối giữ cùng cấu trúc.
  */
 
 export const darkColors = {
@@ -59,6 +59,7 @@ export const darkColors = {
     primaryPressed: '#F2BC2E',
     secondary: '#F2A27A',      // Cam đào — nhấn phụ
     onPrimary: '#3A231A',      // Chữ / icon trên nền primary
+    link: '#FFD04A',           // Chữ / icon nhấn trên nền màn (link, icon dòng cài đặt)
 
     background: '#2B1D17',     // Nền màn hình (nâu cacao)
     surface: '#3A2820',        // Panel, thẻ
@@ -75,7 +76,9 @@ export const darkColors = {
     textOnDarkMuted: 'rgba(255,245,228,0.65)',
 
     // B+ Sticker Pop
-    ink: '#120A07',            // Viền dày + bóng cứng lệch của thẻ / nút / chip
+    ink: '#120A07',            // Nền đậm: nút mực, ảnh đại diện chưa có ảnh
+    onInk: '#FFFFFF',          // Chữ / icon trên nền ink
+    line: 'rgba(255,245,228,0.14)', // Đường kẻ, viền thẻ / chip
     accent: '#FFD04A',         // Vàng gà con (nút tròn mũi tên, huy hiệu)
     onAccent: '#3A231A',
     chipActive: '#FFD04A',     // Chip lọc đang chọn (B+): Tối = vàng gà con
@@ -111,6 +114,10 @@ export const darkColors = {
     onOverlay: '#FFFFFF',                 // Chữ / icon đè lên ẢNH hoặc lớp phủ tối — trắng ở MỌI giao diện
     badge: '#F0574C',                     // Chấm đỏ số chưa đọc
     onBadge: '#FFFFFF',
+
+    // Màu loại quỹ (thẻ hình minh hoạ)
+    fundType: { travel: '#6FD0FF', club: '#C9F04F', family: '#FFA6CB', class: '#BFA8FF', other: '#FFD439' },
+    onFundType: '#1F1206',
   },
 } as const;
 
@@ -121,28 +128,27 @@ export type ThemeColors = Widen<typeof darkColors>;
 export type ColorScheme = 'light' | 'dark';
 
 /**
- * Giao diện SÁNG — B+ gốc: nền kem, mực nâu, đỏ mận, vàng gà con. CÙNG cấu trúc với `darkColors` (tên token giữ
- * nguyên): ở giao diện Sáng, `textOnDark` = "chữ chính trên nền màn" (nâu mực), `surface` = thẻ kem sáng…
- * Màu đè lên ảnh (`onOverlay`, lớp phủ), camera, badge, màu thương hiệu Google/Facebook giữ như Tối.
+ * Giao diện SÁNG — màu cam (bảng DUY NHẤT app đang dùng). CÙNG cấu trúc với `darkColors` nên tên token giữ nguyên:
+ * `textOnDark` = "chữ chính trên nền màn" (mực), `surface` = thẻ trắng.
  */
 export const lightColors: ThemeColors = {
   // Background
-  bgBase: '#FFF5E4',
-  bgSurface: '#FFFCF6',
-  bgElevated: '#FFF0D2',
+  bgBase: '#FFFFFF',
+  bgSurface: '#FFFFFF',
+  bgElevated: '#FFF5EA',
 
-  // Gold
-  gold500: '#FFD04A',
-  goldBorder: 'rgba(74,44,34,0.18)',
-  goldBorderFocus: '#9A4B48',
+  // Gold (tên cũ) — cam
+  gold500: '#FF7A00',
+  goldBorder: '#F0E2D3',
+  goldBorderFocus: '#FF5C00',
 
   // Text
-  textPrimary: '#3A231A',
-  textSecondary: '#6B4E40',
-  textMuted: '#8A6A58',
-  textOnGold: '#3A231A',
-  textOnWhite: '#3A231A',
-  textHint: '#A88B78',
+  textPrimary: '#1F1206',
+  textSecondary: '#6E5B4B',
+  textMuted: '#6E5B4B',
+  textOnGold: '#1F1206',
+  textOnWhite: '#1F1206',
+  textHint: '#6E5B4B',
 
   // Neutrals / Social brand
   white: '#FFFFFF',
@@ -150,79 +156,85 @@ export const lightColors: ThemeColors = {
   googleBlue: '#4285F4',
 
   // Divider
-  dividerOnDark: 'rgba(74,44,34,0.15)',
+  dividerOnDark: '#F0E2D3',
 
   // Semantic
-  error: '#C0392B',
-  errorBg: 'rgba(192,57,43,0.10)',
+  error: '#C21A3A',
+  errorBg: '#FFE4E8',
 
-  // Auth — B+ kem
+  // Auth
   auth: {
-    backgroundDark: '#FFF5E4',
-    buttonPrimary: '#9A4B48',
-    inputPlaceholder: 'rgba(58,35,26,0.45)',
-    text: '#3A231A',
-    onButtonPrimary: '#FFF5E4',
-    accentText: '#9A4B48',
-    socialButtonBg: '#FFFCF6',
-    socialButtonBorder: '#4A2C22',
+    backgroundDark: '#FF7A00',
+    buttonPrimary: '#FF7A00',
+    inputPlaceholder: '#6E5B4B',
+    text: '#1F1206',
+    onButtonPrimary: '#1F1206',
+    accentText: '#B84300',
+    socialButtonBg: '#FFFFFF',
+    socialButtonBorder: '#A08672',
   },
 
   brand: {
-    primary: '#9A4B48',        // Đỏ mận — nút chính, chữ nhấn
-    primaryPressed: '#7E3A37',
-    secondary: '#B5652E',
-    onPrimary: '#FFF5E4',
+    primary: '#FF7A00',        // Cam — NỀN nút chính, đầu màn (không dùng làm chữ trên nền trắng)
+    primaryPressed: '#FF8F26',
+    secondary: '#FF5C00',
+    onPrimary: '#1F1206',      // Chữ trên nền cam là mực, không phải trắng
+    link: '#B84300',
 
-    background: '#FFF5E4',     // Kem
-    surface: '#FFFCF6',
-    surfaceMuted: '#FFF0D2',
-    placeholder: '#F2DFC2',
+    background: '#FFFFFF',
+    surface: '#FFFFFF',
+    surfaceMuted: '#FFF5EA',
+    placeholder: '#FFE8D1',
 
-    chip: '#FFFCF6',
-    chipDark: '#FFE9A6',
-    overlay: 'rgba(0,0,0,0.4)',
+    chip: '#FFFFFF',
+    chipDark: '#FFE8D1',
+    overlay: 'rgba(31,18,6,0.56)',
 
-    favorite: '#D9423A',
+    favorite: '#C21A3A',
 
-    textOnDark: '#3A231A',
-    textOnDarkMuted: '#8A6A58',
+    textOnDark: '#1F1206',
+    textOnDarkMuted: '#6E5B4B',
 
-    ink: '#4A2C22',
-    accent: '#FFD04A',
-    onAccent: '#3A231A',
-    chipActive: '#4A2C22',     // Chip lọc đang chọn (B+): Sáng = đặc màu mực
-    onChipActive: '#FFF5E4',
-    accentSoft: '#FFE9A6',
-    bubble: '#FFFCF6',
-    onBubble: '#3A231A',
+    ink: '#1F1206',
+    onInk: '#FFFFFF',
+    line: '#F0E2D3',
+    accent: '#FF7A00',
+    onAccent: '#1F1206',
+    chipActive: '#1F1206',
+    onChipActive: '#FFFFFF',
+    accentSoft: '#FFE8D1',
+    bubble: '#FFFFFF',
+    onBubble: '#1F1206',
 
     tabBar: {
-      background: '#FFFCF6',
-      border: '#4A2C22',
-      shadow: '#4A2C22',
-      inactive: '#8A6A58',
-      selected: '#FFE9A6',
+      background: '#1F1206',
+      border: '#1F1206',
+      shadow: '#1F1206',
+      inactive: '#E4D8CC',
+      selected: '#FFE8D1',
     },
 
     profile: {
-      card: '#FFFCF6',
-      backButton: '#FFFCF6',
-      cameraButton: '#FFD04A',
+      card: '#FFFFFF',
+      backButton: '#FFFFFF',
+      cameraButton: '#FFFFFF',
     },
 
-    // Kem vàng nhạt trên đỉnh → kem
+    // Nền màn: cam rất nhạt trên đỉnh → trắng
     gradient: {
-      top: '#FFEBC0',
-      mid: '#FFF5E4',
-      bottom: '#FFF5E4',               // = background
-      sheen: 'rgba(255,208,74,0.16)',
-      glow: 'rgba(154,75,72,0.06)',
+      top: '#FFF5EA',
+      mid: '#FFFFFF',
+      bottom: '#FFFFFF',               // = background
+      sheen: 'rgba(255,122,0,0.06)',
+      glow: 'rgba(255,122,0,0.03)',
     },
-    border: '#4A2C22',
+    border: '#A08672',                 // Viền ô nhập, nút viền
     onOverlay: '#FFFFFF',
-    badge: '#D9423A',
+    badge: '#C21A3A',
     onBadge: '#FFFFFF',
+
+    fundType: { travel: '#6FD0FF', club: '#C9F04F', family: '#FFA6CB', class: '#BFA8FF', other: '#FFD439' },
+    onFundType: '#1F1206',
   },
 };
 

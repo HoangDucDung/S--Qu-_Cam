@@ -9,8 +9,7 @@ interface SettingsGroupProps {
 }
 
 /**
- * Nhóm dòng cài đặt — B+ (artifact "B+ · Hồ sơ"): MỘT thẻ sticker chứa các dòng `grouped`,
- * giữa các dòng là đường kẻ mảnh màu mực nhạt.
+ * Nhóm dòng cài đặt: MỘT thẻ chứa các dòng `grouped`, giữa các dòng là đường kẻ mảnh.
  */
 export function SettingsGroup({ children, testID }: SettingsGroupProps) {
   const styles = useStyles();
@@ -33,7 +32,7 @@ const useStyles = makeStyles((c) => ({
     overflow: 'hidden',
   },
   divided: {
-    borderTopWidth: 2,
+    borderTopWidth: 1,
     borderTopColor: c.dividerOnDark,
   },
 }));

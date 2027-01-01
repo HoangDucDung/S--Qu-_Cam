@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Spacing, Typography, Radius } from '@/design/tokens';
-import { STICKER_BORDER, stickerShadow } from '@/theme/controls';
+import { STICKER_BORDER } from '@/theme/controls';
 import { makeStyles } from '@/theme/makeStyles';
 import { useTheme } from '@/theme/useTheme';
 import { t } from '@/lib/i18n';
@@ -46,7 +46,7 @@ export function ProfileInfoCard({
     <>
       <View style={styles.labelRow}>
         {icon ? (
-          <Ionicons name={icon} size={Spacing.profileIconSize} color={colors.brand.primary} />
+          <Ionicons name={icon} size={Spacing.profileIconSize} color={colors.brand.link} />
         ) : null}
         <Text style={styles.label} numberOfLines={1}>
           {label}
@@ -100,7 +100,7 @@ export function ProfileInfoCard({
 
 const useStyles = makeStyles((c) => ({
   card: {
-    // B+: thẻ sticker
+    // Thẻ trắng viền mảnh
     backgroundColor: c.brand.surface,
     borderRadius: Radius.lg,
     paddingHorizontal: Spacing[3],
@@ -108,8 +108,7 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
     gap: Spacing[2],
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
-    ...stickerShadow(c, 2),
+    borderColor: c.brand.line,
   },
   pressed: {
     opacity: 0.8,
@@ -137,19 +136,19 @@ const useStyles = makeStyles((c) => ({
   label: {
     flexShrink: 1,
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'BeVietnamPro_400Regular',
     fontSize: Typography.size.profileBody,
     lineHeight: Typography.lineHeight.profileBody,
   },
   value: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.profileBody,
     lineHeight: Typography.lineHeight.profileBody,
   },
   valueEmpty: {
     color: c.brand.textOnDarkMuted,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'BeVietnamPro_400Regular',
   },
   valueIndented: {
     // Bằng bề rộng icon + khoảng cách icon–nhãn

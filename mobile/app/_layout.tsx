@@ -8,12 +8,12 @@ import type { ThemeColors } from "@/design/palettes";
 import * as SplashScreen from "expo-splash-screen";
 import {
   useFonts,
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from "@expo-google-fonts/inter";
-import { Baloo2_700Bold, Baloo2_800ExtraBold } from "@expo-google-fonts/baloo-2";
+  BeVietnamPro_400Regular,
+  BeVietnamPro_500Medium,
+  BeVietnamPro_600SemiBold,
+  BeVietnamPro_700Bold,
+} from "@expo-google-fonts/be-vietnam-pro";
+import { Unbounded_700Bold } from "@expo-google-fonts/unbounded";
 import { useTheme } from '@/theme/useTheme';
 import { useForceLogout } from '@/hooks/auths/useForceLogout';
 import { AppToastHost } from '@/components/business/AppToastHost';
@@ -67,13 +67,12 @@ export default function RootLayout() {
   const { colors, isDark } = useTheme();
   const navTheme = useMemo(() => navThemeFor(colors, isDark), [colors, isDark]);
   const [loaded, error] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    // Phong cách B+ "Sticker Pop": tiêu đề tròn, mập (FontFamily.display)
-    Baloo2_700Bold,
-    Baloo2_800ExtraBold,
+    BeVietnamPro_400Regular,
+    BeVietnamPro_500Medium,
+    BeVietnamPro_600SemiBold,
+    BeVietnamPro_700Bold,
+    // Tiêu đề (FontFamily.display)
+    Unbounded_700Bold,
   });
 
   // Đợi cả ngôn ngữ đã lưu để tránh hiển thị thoáng qua bản dịch khác.
@@ -97,15 +96,13 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerShown: false,
-              // Cùng màu nền các màn — trước đây bgBase (#1A0A0A) lệch màu với nền màn (#262425)
+              // Cùng màu nền các màn
               contentStyle: { backgroundColor: colors.brand.background },
             }}
           >
             <Stack.Screen name="auth/login" />
-            <Stack.Screen name="auth/register" />
-            <Stack.Screen name="auth/verify-email" />
-            <Stack.Screen name="auth/verify-2fa" />
-            <Stack.Screen name="auth/forgot-password" />
+            <Stack.Screen name="auth/confirm-account" />
+            <Stack.Screen name="auth/apple" options={{ animation: 'none' }} />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="profile-info" />
           </Stack>

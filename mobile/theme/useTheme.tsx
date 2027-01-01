@@ -15,7 +15,7 @@ export interface Theme {
 }
 
 /**
- * Giao diện hiện tại — B+ "Sticker Pop × gà con" CHỈ có nền kem (Sáng), y như artifact; bỏ giao diện Tối.
+ * Giao diện hiện tại — CHỈ có một giao diện Sáng (nền trắng, nhấn cam); không có giao diện Tối.
  * `ThemeScope` vẫn ép được một vùng (hiện không dùng). Không cần Provider bọc ngoài.
  */
 export function useTheme(): Theme {

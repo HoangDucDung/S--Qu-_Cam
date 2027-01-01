@@ -4,117 +4,99 @@ import type { ThemeColors } from '@/design/palettes';
 import { Radius } from '@/design/tokens';
 
 /**
- * Bộ style nút / chip / thẻ dùng chung — phong cách B+ "Sticker Pop × gà con":
- * viền mực dày (`brand.ink`, 2px) + bóng cứng lệch xuống phải (không nhoè), nền kem / cacao.
- * nút chính = viên thuốc đỏ mận (Sáng) / vàng (Tối); chip chưa chọn = viên thuốc kem viền mực;
- * đang chọn = nền vàng nhạt + viền mực, chữ màu chính.
+ * Bộ style nút / chip / thẻ dùng chung — phong cách màu cam: mặt phẳng, không viền đậm, không bóng cứng.
+ * Nút chính = viên thuốc cam chữ mực; nút phụ = viên thuốc trắng viền mảnh; đang chọn = nền cam nhạt, chữ `brand.link`.
  * Dùng trong `makeStyles`: `button: { ...primaryPill(c), minHeight: Spacing.buttonHeight }`.
  */
 
-/** Độ dày viền sticker */
-export const STICKER_BORDER = 2;
-export const STICKER_SHADOW_OFFSET = 3;
+/** Độ dày viền mảnh của thẻ / nút phụ */
+export const STICKER_BORDER = 1.5;
 
-/**
- * Bóng cứng lệch (sticker): iOS vẽ bóng không nhoè lệch `offset`; Android không vẽ được bóng lệch cứng
- * → bỏ bóng (viền mực vẫn đủ tách khối).
- */
-export type StickerShadowStyle = Pick<ViewStyle, 'shadowColor' | 'shadowOffset' | 'shadowOpacity' | 'shadowRadius'>;
-
-export function stickerShadow(c: ThemeColors, offset = STICKER_SHADOW_OFFSET): StickerShadowStyle {
-  if (Platform.OS !== 'ios') return {};
+/** Bóng mềm — CHỈ cho thứ nổi đè lên nội dung (thanh tab, thông báo nổi). Nút và thẻ không có bóng. */
+export function stickerShadow(c: ThemeColors): ViewStyle {
+  if (Platform.OS !== 'ios') return { elevation: 8 };
   return {
     shadowColor: c.brand.ink,
-    shadowOffset: { width: offset, height: offset },
-    shadowOpacity: 1,
-    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 17,
   };
 }
 
-/** Nút chính: viên thuốc màu chính, viền mực + bóng cứng */
+/** Nút chính: viên thuốc cam */
 export function primaryPill(c: ThemeColors): ViewStyle {
   return {
     borderRadius: Radius.full,
     backgroundColor: c.brand.primary,
-    borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
-    ...stickerShadow(c),
   };
 }
 
-/** Nút phụ / chip chưa chọn: viên thuốc kem, viền mực */
+/** Nút phụ / chip chưa chọn: viên thuốc trắng viền mảnh */
 export function glassPill(c: ThemeColors): ViewStyle {
   return {
     borderRadius: Radius.full,
     backgroundColor: c.brand.surface,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
+    borderColor: c.brand.border,
   };
 }
 
-/**
- * Nút icon B+ (quay lại, đóng, bộ lọc, chia sẻ…): Ô VUÔNG bo góc (≈ 1/3 cạnh, 44 → 14) mặt kem,
- * viền mực + bóng cứng nhỏ — như `icon-btn` trong artifact.
- */
+/** Nút chỉ có icon (quay lại, đóng, bộ lọc…): hình tròn trắng viền nhạt */
 export function stickerSquare(c: ThemeColors, size: number): ViewStyle {
   return {
     width: size,
     height: size,
-    borderRadius: Math.round(size * 0.32),
+    borderRadius: Radius.full,
     backgroundColor: c.brand.surface,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
-    ...stickerShadow(c, 2),
+    borderColor: c.brand.line,
   };
 }
 
-/** Nút chỉ có icon — từ B+ là ô vuông sticker (`stickerSquare`); giữ tên cũ cho các chỗ đang dùng */
+/** Tên cũ của `stickerSquare` — giữ cho các chỗ đang dùng */
 export function glassCircle(c: ThemeColors, size: number): ViewStyle {
   return stickerSquare(c, size);
 }
 
-/** Chip / ô đang chọn: nền vàng nhạt + viền mực — chữ đi kèm dùng `c.brand.primary` */
+/** Chip / ô đang chọn: nền cam nhạt — chữ đi kèm dùng `c.brand.link` */
 export function selectedPill(c: ThemeColors): ViewStyle {
   return {
-    backgroundColor: c.brand.tabBar.selected,
+    backgroundColor: c.brand.accentSoft,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
+    borderColor: c.brand.accentSoft,
   };
 }
 
-/** Thẻ / ô nội dung bo góc: mặt kem, viền mực + bóng cứng (thẻ, khối tính năng, ô lựa chọn) */
+/** Thẻ / ô nội dung bo góc: mặt trắng, đường kẻ nhạt */
 export function surfaceCard(c: ThemeColors): ViewStyle {
   return {
     borderRadius: Radius.xl,
     backgroundColor: c.brand.surface,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
-    ...stickerShadow(c),
+    borderColor: c.brand.line,
   };
 }
 
 /** Chiều cao ô nhập gọn nằm trong một dòng form (Giá, SĐT, Liên kết, Giờ) — kèm `hitSlop` 3 cho đủ 44 */
 export const INLINE_FIELD_HEIGHT = 38;
 
-/** Ô nhập gọn trong dòng form: mặt sáng, viền mực mảnh, bo 12 — để người dùng thấy ngay chỗ bấm để nhập */
+/** Ô nhập gọn trong dòng form: mặt trắng, viền đủ tương phản để thấy ngay chỗ bấm để nhập */
 export function inlineField(c: ThemeColors): ViewStyle {
   return {
     minHeight: INLINE_FIELD_HEIGHT,
     borderRadius: Radius.md,
-    borderWidth: 1.5,
-    borderColor: c.brand.ink,
+    borderWidth: STICKER_BORDER,
+    borderColor: c.brand.border,
     backgroundColor: c.brand.surface,
   };
 }
 
-/** Nút tròn mũi tên cuối thẻ danh sách: vòng vàng gà con viền mực */
+/** Nút tròn mũi tên cuối thẻ danh sách */
 export function arrowCircle(c: ThemeColors, size: number): ViewStyle {
   return {
     width: size,
     height: size,
     borderRadius: Radius.full,
-    borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
     backgroundColor: c.brand.accent,
     alignItems: 'center',
     justifyContent: 'center',

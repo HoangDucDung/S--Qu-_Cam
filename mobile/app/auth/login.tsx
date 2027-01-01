@@ -1,329 +1,146 @@
-import React, { useState } from 'react';
-import { View, Text, KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions } from 'react-native';
+import React from 'react';
+import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Input } from '@/components/ui/Input';
+import { ProviderButton } from '@/components/auths/ProviderButton';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
-import { ChickScene } from '@/components/ui/ChickScene';
-import { SocialLoginRow } from '@/components/auths/SocialLoginRow';
-import { LoginLoadingOverlay } from '@/components/auths/LoginLoadingOverlay';
-import { LegalConsentText } from '@/components/auths/LegalConsentText';
-import { useAuth } from '@/hooks/auths/useAuth';
-import { ErrorMessage } from '@/constants/errorMessage';
-import { Typography, Spacing, Radius, FontFamily, displayLineHeight } from '@/design/tokens';
-import { makeStyles } from '@/theme/makeStyles';
-import { STICKER_BORDER, stickerShadow } from '@/theme/controls';
-import { useTheme } from '@/theme/useTheme';
+import { FundCardsArt } from '@/components/ui/FundCardsArt';
+import { ErrorMessage, formatMessage } from '@/constants/errorMessage';
+import { FontFamily, Radius, Spacing, Typography, displayLineHeight } from '@/design/tokens';
+import { useSocialSignIn } from '@/hooks/auths/useSocialSignIn';
+import { parseSignInNotice, type SignInNotice } from '@/lib/auth/signInNavigation';
+import { PROVIDER_NAMES } from '@/lib/errors/resolveSignInError';
 import { t } from '@/lib/i18n';
-import { LOGIN_IDENTIFIER_MAX_LENGTH, PASSWORD_MAX_LENGTH } from '@/constants/fieldLimits';
-import { GuardedPressable } from '@/components/ui/GuardedPressable';
+import { makeStyles } from '@/theme/makeStyles';
+import { useTheme } from '@/theme/useTheme';
+import type { AuthProvider } from '@/types/auths/AuthProvider';
 
-/**
- * Màn Đăng nhập — B+ "Sticker Pop × gà con" (artifact "B+ · Đăng nhập"):
- * đốm vàng + gà con nói lời chào · tên app + khẩu hiệu ·
- * ô nhập có nhãn viền mực · nút Đăng nhập màu chính (bóng cứng) · hàng Apple | Google (máy không hỗ trợ Apple: "Tiếp tục với Google") ·
- * dòng "Chưa có tài khoản? Đăng ký" ở đáy.
- */
+const PROVIDERS: readonly AuthProvider[] = ['google', 'apple'];
+/** Thân trắng đè lên phần cam */
+const SHEET_OVERLAP = 30;
+
+function noticeMessage(notice: SignInNotice): string {
+  switch (notice) {
+    case 'expired':
+      return ErrorMessage.signIn.expired;
+    case 'suspended':
+      return ErrorMessage.auth.accountSuspended;
+    case 'apple-failed':
+      return formatMessage(ErrorMessage.signIn.failed, { provider: PROVIDER_NAMES.apple });
+    case 'apple-retry':
+      return ErrorMessage.signIn.appleRetry;
+  }
+}
+
+/** Màn đăng nhập: hai nút Google / Apple dùng chung cho người mới và người cũ. Không có mật khẩu. */
 export default function LoginScreen() {
-  const { colors } = useTheme();
   const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const availableHeight = useWindowDimensions().height - insets.top - insets.bottom;
-  const heroWidth = Math.min(209, Math.max(109, Math.round(179 + (availableHeight - 750) / 2)));
-  // Về từ Quên mật khẩu → điền sẵn email vừa dùng
-  const params = useLocalSearchParams<{ email?: string }>();
-  const [email, setEmail] = useState(typeof params.email === 'string' ? params.email : '');
-  const [password, setPassword] = useState('');
-  const [identifierError, setIdentifierError] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const params = useLocalSearchParams<{ notice?: string }>();
+  const { signIn, pendingProvider, error } = useSocialSignIn();
 
-  const { login, isLoading, isGoogleLoading, errorMessage, setErrorMessage } = useAuth();
-  const isBusy = isLoading || isGoogleLoading;
+  const notice = parseSignInNotice(params.notice);
+  const message = error?.message ?? (notice && !pendingProvider ? noticeMessage(notice) : '');
 
-  const handleLogin = () => {
-    if (isBusy) return;
-    let hasError = false;
-    if (!email.trim()) {
-      setIdentifierError(t('Vui lòng nhập email hoặc tên người dùng.'));
-      hasError = true;
-    }
-    if (!password.trim()) {
-      setPasswordError(t('Vui lòng nhập mật khẩu.'));
-      hasError = true;
-    }
-    if (hasError) return;
-    login({ email: email.trim(), password });
+  const handlePress = (provider: AuthProvider) => {
+    if (notice) router.setParams({ notice: undefined });
+    return signIn(provider);
   };
 
   return (
-    // Không chừa cạnh trên: đốm vàng tràn lên dưới thanh trạng thái; nội dung tự cộng insets.top
-    <SafeAreaView testID="safe-area-view" style={styles.safeArea} edges={['left', 'right', 'bottom']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={[styles.scroll, { paddingTop: insets.top + Spacing[2] }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Đốm vàng lớn phía sau gà con (trang trí) */}
-          <View style={styles.heroBlob} pointerEvents="none" />
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      bounces={false}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={[styles.hero, { paddingTop: insets.top + Spacing[6] }]}>
+        <FundCardsArt ringColor={colors.brand.primary} />
+        <Text style={styles.title} accessibilityRole="header">
+          {t('Cả nhóm cùng biết tiền đi đâu')}
+        </Text>
+        <Text style={styles.subtitle}>{t('Sổ Quỹ chỉ ghi chép. Tiền vẫn nằm ở chủ quỹ của nhóm.')}</Text>
+      </View>
 
-          <View style={styles.hero} testID="login-hero">
-            <ChickScene
-              variant="dream"
-              width={heroWidth}
-              bubble={ErrorMessage.chick.loginHello}
-              bubbleSide="left"
-              blob={false}
-              testID="auth-chick-hero"
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + Spacing[6] + Spacing[1] }]}>
+        <ErrorBanner
+          title={ErrorMessage.signIn.titleFailed}
+          message={message}
+          icon={error?.isNetwork ? 'cloud-offline-outline' : undefined}
+        />
+        <View style={styles.buttons}>
+          {PROVIDERS.map((provider) => (
+            <ProviderButton
+              key={provider}
+              provider={provider}
+              onPress={() => handlePress(provider)}
+              busy={pendingProvider === provider}
+              disabled={pendingProvider !== null}
             />
-            <Text style={styles.wordmark} accessibilityRole="header">
-              {t('Sổ Quỹ')}
-            </Text>
-            <Text style={styles.tagline}>{t('Sổ thu chi của riêng bạn')}</Text>
-          </View>
-
-          {/* Form — không còn tấm thẻ: ô nhập sticker nằm thẳng trên nền kem */}
-          <View testID="login-card" style={styles.form}>
-            <ErrorBanner message={errorMessage || ''} />
-
-            <Input
-              id="login-identifier"
-              label={t('Email hoặc tên đăng nhập')}
-              value={email}
-              onChangeText={(text) => {
-                setEmail(text);
-                if (identifierError) setIdentifierError(null);
-                // Chỉ xoá khi đang có lỗi — tránh vẽ lại cả màn mỗi phím gõ
-                if (errorMessage) setErrorMessage(null);
-              }}
-              placeholder={t('Email hoặc tên người dùng')}
-              maxLength={LOGIN_IDENTIFIER_MAX_LENGTH}
-              placeholderTextColor={colors.auth.inputPlaceholder}
-              autoCapitalize="none"
-              // Khai báo loại nội dung + tắt tự sửa: thiếu thì iOS bật / tắt thanh gợi ý (AutoFill mật khẩu,
-              // gợi ý từ) mỗi phím gõ → bàn phím nháy và nhảy liên tục
-              autoComplete="username"
-              textContentType="username"
-              autoCorrect={false}
-              spellCheck={false}
-              returnKeyType="next"
-              editable={!isBusy}
-              error={identifierError ?? undefined}
-              style={styles.inputText}
-              containerStyle={styles.inputContainer}
-              inputContainerStyle={styles.inputBox}
-              inputContainerTestID="input-box-identifier"
-            />
-
-            <Input
-              id="login-password"
-              label={t('Mật khẩu')}
-              value={password}
-              onChangeText={(text) => {
-                setPassword(text);
-                if (passwordError) setPasswordError(null);
-                if (errorMessage) setErrorMessage(null);
-              }}
-              placeholder={t('Mật khẩu')}
-              placeholderTextColor={colors.auth.inputPlaceholder}
-              isPassword
-              autoComplete="current-password"
-              maxLength={PASSWORD_MAX_LENGTH}
-              textContentType="password"
-              autoCorrect={false}
-              eyeIconColor={colors.auth.text}
-              returnKeyType="done"
-              onSubmitEditing={handleLogin}
-              editable={!isBusy}
-              error={passwordError ?? undefined}
-              style={styles.inputText}
-              containerStyle={styles.inputContainer}
-              inputContainerStyle={styles.inputBox}
-            />
-
-            <Pressable
-              onPress={() => router.push('/auth/forgot-password')}
-              disabled={isBusy}
-              style={styles.forgotWrapper}
-              hitSlop={10}
-              accessibilityRole="button"
-            >
-              <Text style={styles.forgotText}>{t('Quên mật khẩu?')}</Text>
-            </Pressable>
-
-            <GuardedPressable
-              testID="login-primary-button"
-              onPress={handleLogin}
-              busy={isBusy}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                isBusy && styles.buttonDisabled,
-                pressed && styles.buttonPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={t('Đăng nhập')}
-            >
-              <Text style={styles.primaryButtonText}>
-                {isBusy ? t('Đang đăng nhập...') : t('Đăng nhập')}
-              </Text>
-            </GuardedPressable>
-
-            <SocialLoginRow disabled={isBusy} buttonStyle={styles.googleButton} />
-          </View>
-
-          <View style={styles.footer}>
-            <Pressable
-              testID="login-secondary-button"
-              onPress={() => router.push('/auth/register')}
-              disabled={isBusy}
-              hitSlop={10}
-              style={({ pressed }) => [styles.registerRow, isBusy && styles.buttonDisabled, pressed && styles.buttonPressed]}
-              accessibilityRole="button"
-              accessibilityLabel={t('Đăng ký')}
-            >
-              <Text style={styles.registerText}>
-                {t('Chưa có tài khoản?')} <Text style={styles.registerLink}>{t('Đăng ký')}</Text>
-              </Text>
-            </Pressable>
-
-            <LegalConsentText action={t('tiếp tục')} style={styles.legal} />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-      {isBusy && <LoginLoadingOverlay />}
-    </SafeAreaView>
+          ))}
+        </View>
+        <Text style={styles.caption} accessibilityLiveRegion="polite">
+          {pendingProvider
+            ? t('Đang đăng nhập')
+            : t('Không cần đặt mật khẩu. Người mới và người cũ dùng chung hai nút này.')}
+        </Text>
+      </View>
+    </ScrollView>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
-
 const useStyles = makeStyles((c) => ({
-  safeArea: {
+  screen: {
     flex: 1,
-    backgroundColor: c.auth.backgroundDark,
-    overflow: 'hidden',
+    backgroundColor: c.brand.primary,
   },
-  flex: {
-    flex: 1,
-  },
-  scroll: {
+  content: {
     flexGrow: 1,
-    paddingHorizontal: Spacing[6],
-    paddingBottom: Spacing[2],
-  },
-  // Đốm vàng nhạt hình bầu dục tràn mép trên (B+)
-  heroBlob: {
-    position: 'absolute',
-    left: -60,
-    right: -60,
-    top: -140,
-    height: 420,
-    borderRadius: 400,
-    backgroundColor: c.brand.accentSoft,
   },
   hero: {
+    flexGrow: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing[5],
+    paddingBottom: SHEET_OVERLAP + Spacing[6],
   },
-  wordmark: {
-    color: c.brand.primary,
+  title: {
+    maxWidth: 320,
+    marginTop: Spacing[6],
+    color: c.brand.onPrimary,
     fontFamily: FontFamily.display,
     fontSize: Typography.size.authTitle,
     lineHeight: displayLineHeight(Typography.size.authTitle),
-    marginTop: -Spacing[1],
+    textAlign: 'center',
   },
-  tagline: {
-    color: c.brand.textOnDarkMuted,
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: Typography.size.sm,
-  },
-
-  form: {
+  subtitle: {
+    maxWidth: 290,
     marginTop: Spacing[3],
-    gap: Spacing[2],
-  },
-  inputContainer: {
-    marginBottom: 0,
-  },
-  inputBox: {
-    backgroundColor: c.brand.surface,
-    borderColor: c.brand.ink,
-    borderWidth: STICKER_BORDER,
-    borderRadius: Radius.input,
-    height: Spacing.authButtonHeight,
-  },
-  inputText: {
-    color: c.auth.text,
+    color: c.brand.onPrimary,
+    fontFamily: 'BeVietnamPro_400Regular',
     fontSize: Typography.size.base,
+    lineHeight: Typography.lineHeight.base,
+    textAlign: 'center',
   },
-
-  forgotWrapper: {
-    alignSelf: 'flex-end',
+  sheet: {
+    marginTop: -SHEET_OVERLAP,
+    paddingTop: 26,
+    paddingHorizontal: Spacing[5],
+    gap: Spacing[4],
+    backgroundColor: c.brand.background,
+    borderTopLeftRadius: Radius.sheet,
+    borderTopRightRadius: Radius.sheet,
   },
-  forgotText: {
-    fontFamily: 'Inter_700Bold',
-    fontSize: Typography.size.sm,
-    color: c.brand.primary,
+  buttons: {
+    gap: 10,
   },
-
-  // Nút chính: viên thuốc màu chính + viền mực + bóng cứng
-  primaryButton: {
-    backgroundColor: c.auth.buttonPrimary,
-    borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
-    ...stickerShadow(c),
-    borderRadius: Radius.full,
-    height: Spacing.authButtonHeight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing[1],
-  },
-  primaryButtonText: {
-    fontFamily: 'Inter_700Bold',
-    fontSize: Typography.size.base,
-    color: c.auth.onButtonPrimary,
-  },
-
-  // Nút Apple / Google: viên thuốc viền mực (không bóng); Google nền trắng, Apple nền mực
-  googleButton: {
-    marginTop: 0,
-    height: Spacing.authButtonHeight,
-    borderRadius: Radius.full,
-    borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-
-  footer: {
-    alignItems: 'center',
-    // Sát nút Google hơn để dòng điều khoản không bị đẩy khỏi khung
-    paddingTop: Spacing[1],
-  },
-  registerRow: {
-    minHeight: Spacing.minTouchTarget,
-    justifyContent: 'center',
-  },
-  registerText: {
+  caption: {
     color: c.brand.textOnDarkMuted,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'BeVietnamPro_400Regular',
     fontSize: Typography.size.sm,
-  },
-  registerLink: {
-    color: c.brand.primary,
-    fontFamily: 'Inter_700Bold',
-  },
-  legal: {
-    marginTop: Spacing[2],
-  },
-
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonPressed: {
-    opacity: 0.85,
+    lineHeight: Typography.lineHeight.sm,
+    textAlign: 'center',
   },
 }));

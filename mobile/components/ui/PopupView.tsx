@@ -29,7 +29,7 @@ export interface PopupViewProps {
 }
 
 /**
- * Thẻ popup B+ (KHÔNG gồm Modal / lớp phủ — xem `Popup`): mặt kem viền mực + bóng cứng, [icon] → tiêu đề Baloo →
+ * Thẻ popup (KHÔNG gồm Modal / lớp phủ — xem `Popup`): mặt trắng, [icon] → tiêu đề →
  * mô tả → nội dung → hàng nút. Tách riêng để dùng lại khung khi cần tự dựng lớp ngoài.
  */
 export function PopupView({
@@ -100,7 +100,7 @@ const useStyles = makeStyles((c) => ({
     borderRadius: 32,
     backgroundColor: c.brand.accent,
     borderWidth: STICKER_BORDER,
-    borderColor: c.brand.ink,
+    borderColor: c.brand.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -112,7 +112,7 @@ const useStyles = makeStyles((c) => ({
   },
   message: {
     color: c.brand.textOnDarkMuted,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'BeVietnamPro_500Medium',
     fontSize: Typography.size.sm,
     lineHeight: Typography.lineHeight.sm,
   },

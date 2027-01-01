@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Spacing, Typography } from '@/design/tokens';
+import { Radius, Spacing, Typography } from '@/design/tokens';
 import { makeStyles } from '@/theme/makeStyles';
 import { useTheme } from '@/theme/useTheme';
 
@@ -34,8 +34,10 @@ export function SettingsExpandRow({ icon, label, children, testID, defaultExpand
         accessibilityState={{ expanded }}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
-        <Ionicons name={icon} size={Spacing.profileIconSize} color={colors.brand.primary} />
-        <Text style={styles.label} numberOfLines={1}>
+        <View style={styles.iconBox}>
+          <Ionicons name={icon} size={22} color={colors.brand.link} />
+        </View>
+        <Text style={styles.label} numberOfLines={2}>
           {label}
         </Text>
         <Ionicons
@@ -51,13 +53,22 @@ export function SettingsExpandRow({ icon, label, children, testID, defaultExpand
 }
 
 const useStyles = makeStyles((c) => ({
-  // Cùng kích thước dòng `SettingsRow grouped` (cao 52 ≥ vùng chạm 44)
+  // Cùng kích thước dòng `SettingsRow grouped`
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing[3],
-    minHeight: 52,
-    paddingHorizontal: Spacing[3] + 2,
+    minHeight: 68,
+    paddingVertical: Spacing[2],
+    paddingHorizontal: Spacing[3],
+  },
+  iconBox: {
+    width: 46,
+    height: 46,
+    borderRadius: Radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.brand.accentSoft,
   },
   pressed: {
     opacity: 0.8,
@@ -65,7 +76,7 @@ const useStyles = makeStyles((c) => ({
   label: {
     flex: 1,
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.profileBody,
     lineHeight: Typography.lineHeight.profileBody,
   },

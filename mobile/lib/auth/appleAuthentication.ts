@@ -1,6 +1,9 @@
 import { Platform } from 'react-native';
 import type * as AppleAuthenticationModule from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
+import { IS_EXPO_GO } from '@/constants/runtime';
+import { ProviderSignInError } from '@/lib/auth/providerSignInError';
+import type { AppleCredential } from '@/types/auths/ProviderCredential';
 
 /**
  * Nạp `expo-apple-authentication` an toàn: chỉ iOS có module native (Android không có SDK Apple); bản cài
@@ -28,15 +31,6 @@ export async function isAppleSignInAvailable(): Promise<boolean> {
   }
 }
 
-/** Kết quả đăng nhập Apple gửi lên máy chủ */
-export interface AppleSignInResult {
-  identityToken: string;
-  /** Nonce gốc — Apple nhận bản băm SHA-256 (hex), máy chủ băm lại để so */
-  nonce: string;
-  /** Họ tên — chỉ có ở lần đầu người dùng cho phép */
-  fullName: string | null;
-}
-
 /** Người dùng tự đóng hộp thoại Apple — không phải lỗi */
 export class AppleSignInCanceledError extends Error {
   constructor() {
@@ -58,34 +52,36 @@ export async function requestAppleAuthorizationCode(): Promise<string | null> {
 }
 
 /**
- * Mở hộp thoại Sign in with Apple, xin họ tên + email. Mỗi lần tạo nonce mới: gửi bản băm cho Apple (ghi vào
+ * iOS: mở hộp thoại Sign in with Apple, xin họ tên + email. Mỗi lần tạo nonce mới: gửi bản băm cho Apple (ghi vào
  * token), giữ bản gốc gửi máy chủ → token không dùng lại được cho lần đăng nhập khác.
  *
- * @throws AppleSignInCanceledError khi người dùng huỷ
- * @throws Error khi máy không hỗ trợ hoặc Apple không trả identity token
+ * @returns null khi người dùng huỷ
+ * @throws ProviderSignInError
  */
-export async function signInWithApple(): Promise<AppleSignInResult> {
-  if (!AppleAuthentication) throw new Error('Apple sign-in unavailable');
+export async function signInWithApple(): Promise<AppleCredential | null> {
+  // Token lấy trong Expo Go mang mã app của Expo → máy chủ luôn từ chối
+  if (IS_EXPO_GO) throw new ProviderSignInError('apple', 'expoGo');
+  if (!AppleAuthentication || !(await isAppleSignInAvailable())) throw new ProviderSignInError('apple', 'missingModule');
 
   const nonce = Crypto.randomUUID();
-  const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce);
-
-  let credential: AppleAuthenticationModule.AppleAuthenticationCredential;
   try {
-    credential = await AppleAuthentication.signInAsync({
+    const credential = await AppleAuthentication.signInAsync({
       requestedScopes: [
         AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
         AppleAuthentication.AppleAuthenticationScope.EMAIL,
       ],
-      nonce: hashedNonce,
+      nonce: await hashNonce(nonce),
     });
+    if (!credential.identityToken) throw new ProviderSignInError('apple', 'failed');
+    const fullName = credential.fullName ? AppleAuthentication.formatFullName(credential.fullName).trim() : '';
+    return { provider: 'apple', identityToken: credential.identityToken, nonce, fullName: fullName || null };
   } catch (error: unknown) {
-    if ((error as { code?: string })?.code === 'ERR_REQUEST_CANCELED') throw new AppleSignInCanceledError();
-    throw error;
+    if ((error as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED') return null;
+    throw error instanceof ProviderSignInError ? error : new ProviderSignInError('apple', 'failed');
   }
+}
 
-  if (!credential.identityToken) throw new Error('Apple did not return an identity token');
-
-  const fullName = credential.fullName ? AppleAuthentication.formatFullName(credential.fullName).trim() : '';
-  return { identityToken: credential.identityToken, nonce, fullName: fullName || null };
+/** SHA-256 hex chữ thường của nonce gốc — dạng Apple ghi vào token */
+export function hashNonce(nonce: string): Promise<string> {
+  return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce);
 }

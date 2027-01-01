@@ -13,27 +13,36 @@
  *   - Nhật ký request (`requests`, `callsTo`) để kiểm tra app gọi đúng API
  */
 import { ErrorCode } from '@/constants/errorCode';
-import { LEGAL_VERSION } from '@/constants/legalDocuments';
 import { SERVICE_URLS } from '@/constants/api';
+import type { AuthProvider } from '@/types/auths/AuthProvider';
 // Lấy đúng URL app đang dùng (có thể bị .env / babel-preset-expo thay lúc biên dịch)
 export const AUTH_BASE = SERVICE_URLS.auth;
 export const BUSINESS_BASE = SERVICE_URLS.business;
 
-/** Mã OTP hợp lệ duy nhất của fake backend (xác thực email, quên mật khẩu, 2 lớp) */
-export const VALID_OTP = '123456';
-/** idToken Google hợp lệ duy nhất */
+/** Phiên bản điều khoản hiện hành lúc đầu của máy chủ giả */
+export const LEGAL_VERSION = '2027-01-01';
+/** Token Google / Apple có sẵn trong `identities` (fake không kiểm chữ ký, nonce — máy chủ thật kiểm) */
 export const VALID_GOOGLE_TOKEN = 'google-id-token-ok';
-/** Identity token Apple hợp lệ duy nhất (fake không kiểm nonce — máy chủ thật kiểm) */
 export const VALID_APPLE_TOKEN = 'apple-identity-token-ok';
+
+/** Người mà một token của nhà cung cấp đại diện */
+export interface FakeIdentity {
+  provider: AuthProvider;
+  /** Mã người dùng ở nhà cung cấp (`sub`) */
+  sub: string;
+  /** Rỗng = Apple không gửi email */
+  email: string;
+  name: string;
+}
 
 export interface FakeUser {
   id: string;
   email: string;
-  password: string;
   fullName: string;
+  /** Như backend: mã ngẫu nhiên, không phải tên do người dùng đặt → app không được hiện */
   userName: string;
-  verified: boolean;
-  twoFactor: boolean;
+  /** Các cách đăng nhập đã nối: `<provider>:<sub>` */
+  logins: string[];
   avatarUrl: string | null;
   /** Số di động đã chuẩn hoá `0xxxxxxxxx` (PUT /User) */
   phoneNumber?: string | null;
@@ -142,12 +151,13 @@ export class FakeBackend {
   /** refreshToken → userId */
   refreshTokens = new Map<string, string>();
   requests: RecordedRequest[] = [];
-  /** Mã OTP đã gửi lại (resend) theo email */
-  resentOtpTo: string[] = [];
-  /** Quên mật khẩu: email (thường) → số lần nhập sai mã; có khoá = mã đang hiệu lực */
-  passwordResetAttempts = new Map<string, number>();
-  /** Mật khẩu mới đã "gửi qua email" theo email (thường) */
-  resetPasswordSentTo = new Map<string, string>();
+  /** Token nhà cung cấp → người dùng của nó. Token không có ở đây → 401 / 1002 */
+  identities = new Map<string, FakeIdentity>([
+    [VALID_GOOGLE_TOKEN, { provider: 'google', sub: 'g-1', email: 'google.user@gmail.com', name: 'Người Dùng Google' }],
+    [VALID_APPLE_TOKEN, { provider: 'apple', sub: 'a-1', email: 'apple.user@privaterelay.appleid.com', name: '' }],
+  ]);
+  /** `GET /User` có trả `loginProviders` không (máy chủ hiện chưa trả) */
+  exposeLoginProviders = false;
 
   private failures: FailureRule[] = [];
   private offline = false;
@@ -160,18 +170,19 @@ export class FakeBackend {
 
   // ------------------------------------------------------------------ setup
 
-  addUser(partial: Partial<FakeUser> & { email: string; password: string }): FakeUser {
+  addUser(partial: Partial<FakeUser> & { email: string }): FakeUser {
+    const id = partial.id ?? `user-${this.users.size + 1}`;
     const user: FakeUser = {
-      id: partial.id ?? `user-${this.users.size + 1}`,
-      fullName: partial.fullName ?? 'Nguyễn Văn An',
-      userName: partial.userName ?? partial.email.split('@')[0],
-      verified: partial.verified ?? true,
-      twoFactor: partial.twoFactor ?? false,
-      avatarUrl: partial.avatarUrl ?? null,
+      fullName: 'Nguyễn Văn An',
+      userName: `guid-${id}`,
+      logins: [],
+      avatarUrl: null,
       legalAcceptedVersion: LEGAL_VERSION,
       ...partial,
+      id,
     };
-    this.users.set(user.email.toLowerCase(), user);
+    // Tài khoản Apple không có email → khoá bằng id
+    this.users.set(user.email.toLowerCase() || id, user);
     return user;
   }
 
@@ -296,15 +307,74 @@ export class FakeBackend {
       phoneNumber: user.phoneNumber ?? null,
       isPublic: true,
       createdAt: '2026-01-01T00:00:00Z',
-      hasPassword: user.password !== '',
+      ...(this.exposeLoginProviders
+        ? { loginProviders: user.logins.map((login) => (login.startsWith('google:') ? 'Google' : 'Apple')) }
+        : {}),
       legalVersion: this.legalVersion,
       legalAcceptedVersion: user.legalAcceptedVersion ?? null,
     };
   }
 
-  private findByUserName(userName: string) {
-    const wanted = userName.toLowerCase();
-    return [...this.users.values()].find((u) => u.userName.toLowerCase() === wanted);
+  /** Như AuthService: tìm theo cách đăng nhập đã nối, rồi theo email đã xác minh (và nối luôn) */
+  private findByIdentity(identity: FakeIdentity): FakeUser | null {
+    const login = `${identity.provider}:${identity.sub}`;
+    const linked = [...this.users.values()].find((u) => u.logins.includes(login));
+    if (linked) return linked;
+    const sameEmail = identity.email ? this.users.get(identity.email.toLowerCase()) : undefined;
+    if (!sameEmail) return null;
+    sameEmail.logins.push(login);
+    return sameEmail;
+  }
+
+  private signedIn(user: FakeUser) {
+    return ok({
+      ...this.createTokens(user),
+      userId: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      requiresRegistration: false,
+      legalVersion: null,
+      roles: ['User'],
+    });
+  }
+
+  /** `login/*`: có tài khoản → token; chưa có → `requiresRegistration`, KHÔNG tạo gì */
+  private loginWithToken(token: string | undefined): FakeResponseInit {
+    const identity = this.identities.get(token ?? '');
+    if (!identity) return fail(401, ErrorCode.auth.invalidToken, 'bad token');
+    const user = this.findByIdentity(identity);
+    if (user) return this.signedIn(user);
+    return ok({
+      accessToken: '',
+      refreshToken: '',
+      userId: '',
+      fullName: identity.name,
+      email: identity.email,
+      requiresRegistration: true,
+      legalVersion: this.legalVersion,
+      roles: [],
+    });
+  }
+
+  /** `register/*`: gửi lại cùng token → cùng tài khoản */
+  private registerWithToken(token: string | undefined, body: Record<string, string>): FakeResponseInit {
+    const fullName = (body.fullName ?? '').trim();
+    if (!fullName) return fail(400, ErrorCode.validation.fieldRequired, 'Họ và tên là bắt buộc.');
+    const identity = this.identities.get(token ?? '');
+    if (!identity) return fail(401, ErrorCode.auth.invalidToken, 'bad token');
+    const existing = this.findByIdentity(identity);
+    if (existing) return this.signedIn(existing);
+    if (body.acceptedLegalVersion !== this.legalVersion) {
+      return fail(409, ErrorCode.business.legalVersionOutdated, 'outdated');
+    }
+    return this.signedIn(
+      this.addUser({
+        email: identity.email,
+        fullName,
+        logins: [`${identity.provider}:${identity.sub}`],
+        legalAcceptedVersion: this.legalVersion,
+      })
+    );
   }
 
   private registerRoutes() {
@@ -316,196 +386,16 @@ export class FakeBackend {
     ) => this.routes.push({ method, pattern, handler, auth });
 
     // ── Auth API ───────────────────────────────────────────────────────────
-    add(
-      'POST',
-      /^\/auth\/register$/,
-      ({ body }) => {
-        const { email, password, fullName, userName, acceptedLegalVersion } = body as Record<string, string>;
-        if (this.users.has(email.toLowerCase())) {
-          return fail(422, ErrorCode.auth.accountAlreadyExists, 'exists');
-        }
-        if (userName && this.findByUserName(userName)) {
-          return fail(422, ErrorCode.auth.userNameAlreadyExists, 'Tên người dùng đã được sử dụng.');
-        }
-        // Như AuthService: bỏ trống họ tên → phần trước @ của email
-        const name = fullName?.trim() ? fullName.trim() : email.split('@')[0];
-        // Như UserSoQuyManager.CreateDataUser: chỉ lưu khi đúng phiên bản hiện hành
-        const legalAcceptedVersion = acceptedLegalVersion === this.legalVersion ? acceptedLegalVersion : null;
-        this.addUser({ email, password, fullName: name, ...(userName ? { userName } : {}), verified: false, legalAcceptedVersion });
-        return ok({ accessToken: '', refreshToken: '' });
-      },
-      false
-    );
-
-    add(
-      'POST',
-      /^\/auth\/verify-email$/,
-      ({ body }) => {
-        const { email, token } = body as Record<string, string>;
-        const user = this.users.get(String(email).toLowerCase());
-        if (!user) return fail(422, ErrorCode.auth.accountNotFound, 'not found');
-        if (token !== VALID_OTP) return fail(422, ErrorCode.auth.invalidToken, 'bad otp');
-        user.verified = true;
-        // Như AuthService: xác thực xong cấp token luôn; bật 2FA → token rỗng
-        if (user.twoFactor) return ok({ email: user.email, accessToken: '', refreshToken: '' });
-        return ok(this.createTokens(user));
-      },
-      false
-    );
-
-    add(
-      'POST',
-      /^\/auth\/resend-verification-email$/,
-      ({ body }) => {
-        this.resentOtpTo.push(String(body));
-        return noContent();
-      },
-      false
-    );
-
-    // Quên mật khẩu — giống backend: luôn 200, chỉ email có tài khoản mới có mã (VALID_OTP)
-    add(
-      'POST',
-      /^\/auth\/forgot-password$/,
-      ({ body }) => {
-        const email = String((body as { email?: string }).email ?? '').trim().toLowerCase();
-        if (!email) return fail(422, ErrorCode.contentIsEmpty, 'empty');
-        if (this.users.has(email)) this.passwordResetAttempts.set(email, 0);
-        return ok({ message: 'sent' });
-      },
-      false
-    );
-
-    add(
-      'POST',
-      /^\/auth\/forgot-password\/verify$/,
-      ({ body }) => {
-        const { email, code } = body as { email?: string; code?: string };
-        const key = String(email ?? '').trim().toLowerCase();
-        const user = this.users.get(key);
-        const attempts = this.passwordResetAttempts.get(key);
-        if (!user || attempts === undefined) {
-          return fail(422, ErrorCode.auth.passwordResetCodeInvalid, 'bad code');
-        }
-        if (code !== VALID_OTP) {
-          if (attempts + 1 >= 5) {
-            this.passwordResetAttempts.delete(key);
-            return fail(422, ErrorCode.auth.passwordResetTooManyAttempts, 'too many');
-          }
-          this.passwordResetAttempts.set(key, attempts + 1);
-          return fail(422, ErrorCode.auth.passwordResetCodeInvalid, 'bad code');
-        }
-        this.passwordResetAttempts.delete(key);
-        const password = `Moi${this.resetPasswordSentTo.size + 1}Pass9`;
-        user.password = password;
-        user.verified = true;
-        for (const [token, userId] of this.refreshTokens) {
-          if (userId === user.id) this.refreshTokens.delete(token);
-        }
-        this.resetPasswordSentTo.set(key, password);
-        return ok({ message: 'sent' });
-      },
-      false
-    );
-
-    // Đổi mật khẩu — giống backend: sai mật khẩu hiện tại → 422 (KHÔNG 401, app coi 401 là hết phiên)
-    add('POST', /^\/auth\/change-password$/, ({ user, body }) => {
-      const { currentPassword, newPassword } = body as { currentPassword: string | null; newPassword: string };
-      const u = user!;
-      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$/.test(newPassword ?? '')) {
-        return fail(422, ErrorCode.auth.invalidPassword, 'invalid password');
-      }
-      if (u.password !== '') {
-        if (currentPassword !== u.password) return fail(422, ErrorCode.auth.currentPasswordIncorrect, 'wrong current');
-        if (newPassword === u.password) return fail(422, ErrorCode.auth.invalidPassword, 'same');
-      }
-      u.password = newPassword;
-      return ok(null);
-    });
-
-    add(
-      'POST',
-      /^\/auth\/login$/,
-      ({ body }) => {
-        // Giống backend thật: có '@' → tìm theo email, không thì theo tên người dùng
-        const { email, password } = body as Record<string, string>;
-        const identifier = String(email).trim();
-        const user = identifier.includes('@')
-          ? this.users.get(identifier.toLowerCase())
-          : this.findByUserName(identifier);
-        if (!user || user.password !== password) {
-          return fail(401, ErrorCode.auth.invalidCredentials, 'invalid');
-        }
-        if (!user.verified) return fail(401, ErrorCode.auth.emailNotConfirmed, 'not confirmed');
-        if (user.twoFactor) {
-          return ok({ requiresTwoFactor: true, email: user.email, accessToken: '', refreshToken: '' });
-        }
-        return ok({ requiresTwoFactor: false, ...this.createTokens(user) });
-      },
-      false
-    );
-
-    // Bước 2 của đăng nhập 2 lớp — bám AuthService.Verify2FALoginAsync: tìm theo EMAIL, mã sai → 401
-    add(
-      'POST',
-      /^\/auth\/verify-2fa-login$/,
-      ({ body }) => {
-        const { email, code } = body as Record<string, string>;
-        const user = this.users.get(String(email).toLowerCase());
-        if (!user) return fail(401, ErrorCode.auth.accountNotFound, 'not found');
-        if (code !== VALID_OTP) return fail(401, ErrorCode.auth.invalidToken, 'bad 2fa code');
-        return ok(this.createTokens(user));
-      },
-      false
-    );
-
-    add(
-      'POST',
-      /^\/auth\/login\/google$/,
-      ({ body }) => {
-        const { token, acceptedLegalVersion } = body as Record<string, string>;
-        if (token !== VALID_GOOGLE_TOKEN) {
-          return fail(401, ErrorCode.auth.invalidToken, 'bad google token');
-        }
-        const email = 'google.user@gmail.com';
-        const user =
-          this.users.get(email) ??
-          this.addUser({
-            email,
-            password: '',
-            fullName: 'Người Dùng Google',
-            userName: 'googler',
-            // tài khoản Google MỚI lưu phiên bản khi đúng; tài khoản có sẵn không đổi
-            legalAcceptedVersion: acceptedLegalVersion === this.legalVersion ? acceptedLegalVersion : null,
-          });
-        return ok(this.createTokens(user));
-      },
-      false
-    );
-
-    add(
-      'POST',
-      /^\/auth\/login\/apple$/,
-      ({ body }) => {
-        const { identityToken, nonce, fullName, acceptedLegalVersion } = body as Record<string, string | null>;
-        if (identityToken !== VALID_APPLE_TOKEN || !nonce) {
-          return fail(401, ErrorCode.auth.invalidToken, 'bad apple token');
-        }
-        const email = 'apple.user@privaterelay.appleid.com';
-        const user =
-          this.users.get(email) ??
-          this.addUser({
-            email,
-            password: '',
-            // Apple chỉ gửi họ tên ở lần đầu — tài khoản có sẵn giữ tên cũ
-            fullName: fullName ?? '',
-            userName: 'appler',
-            legalAcceptedVersion: acceptedLegalVersion === this.legalVersion ? acceptedLegalVersion : null,
-          });
-        return ok(this.createTokens(user));
-      },
-      false
-    );
+    add('POST', /^\/auth\/login\/google$/, ({ body }) => this.loginWithToken((body as Record<string, string>).token), false);
+    add('POST', /^\/auth\/login\/apple$/, ({ body }) => this.loginWithToken((body as Record<string, string>).identityToken), false);
+    add('POST', /^\/auth\/register\/google$/, ({ body }) => {
+      const input = body as Record<string, string>;
+      return this.registerWithToken(input.token, input);
+    }, false);
+    add('POST', /^\/auth\/register\/apple$/, ({ body }) => {
+      const input = body as Record<string, string>;
+      return this.registerWithToken(input.identityToken, input);
+    }, false);
 
     add(
       'POST',
@@ -557,7 +447,7 @@ export class FakeBackend {
       const id = user!.id;
       for (const [token, uid] of [...this.accessTokens]) if (uid === id) this.accessTokens.delete(token);
       for (const [token, uid] of [...this.refreshTokens]) if (uid === id) this.refreshTokens.delete(token);
-      this.users.delete(user!.email.toLowerCase());
+      this.users.delete(user!.email.toLowerCase() || id);
       return ok({ appleRevocationRequired: this.appleRevocationRequired });
     });
 

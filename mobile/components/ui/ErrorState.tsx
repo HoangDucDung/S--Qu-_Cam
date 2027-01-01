@@ -45,7 +45,7 @@ const useStyles = makeStyles((c) => ({
   },
   message: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'BeVietnamPro_500Medium',
     fontSize: Typography.size.base,
     lineHeight: Typography.lineHeight.base,
     textAlign: 'center',
@@ -63,7 +63,7 @@ const useStyles = makeStyles((c) => ({
   },
   retryText: {
     color: c.brand.onPrimary,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'BeVietnamPro_700Bold',
     fontSize: Typography.size.sm,
   },
 }));

@@ -77,52 +77,17 @@ describe('Input component', () => {
     });
   });
 
-  // ── AC8: Password toggle (show/hide) ──────────────────────────────────────
-  describe('AC8 — Password toggle (isPassword)', () => {
-    it('khi isPassword=true, text bị ẩn theo mặc định (secureTextEntry=true)', () => {
-      // Arrange & Act
-      render(<Input placeholder="Mật khẩu" isPassword />);
-      const textInput = screen.getByPlaceholderText('Mật khẩu');
-
-      // Assert — secureTextEntry mặc định là true
-      expect(textInput.props.secureTextEntry).toBe(true);
+  describe('Chú thích và bộ đếm', () => {
+    it('bộ đếm theo số ký tự đang có; chú thích hiện dưới ô', () => {
+      render(<Input label="Tên hiển thị" showCounter maxLength={50} value="Minh Anh" hint="Mọi người sẽ thấy tên này." />);
+      expect(screen.getByText('8/50')).toBeTruthy();
+      expect(screen.getByText('Mọi người sẽ thấy tên này.')).toBeTruthy();
     });
 
-    it('hiển thị nút "Hiện mật khẩu" khi isPassword=true', () => {
-      render(<Input placeholder="Mật khẩu" isPassword />);
-      expect(screen.getByLabelText('Hiện mật khẩu')).toBeTruthy();
-    });
-
-    it('KHÔNG hiển thị nút ẩn/hiện mật khẩu khi isPassword=false', () => {
-      render(<Input placeholder="Email" />);
-      expect(screen.queryByLabelText('Hiện mật khẩu')).toBeNull();
-      expect(screen.queryByLabelText('Ẩn mật khẩu')).toBeNull();
-    });
-
-    it('bấm "Hiện mật khẩu" → password hiện rõ (secureTextEntry=false)', () => {
-      render(<Input placeholder="Mật khẩu" isPassword />);
-      expect(screen.getByPlaceholderText('Mật khẩu').props.secureTextEntry).toBe(true);
-
-      fireEvent.press(screen.getByLabelText('Hiện mật khẩu'));
-
-      expect(screen.getByPlaceholderText('Mật khẩu').props.secureTextEntry).toBe(false);
-    });
-
-    it('bấm lần 2 ("Ẩn mật khẩu") → password ẩn trở lại', () => {
-      render(<Input placeholder="Mật khẩu" isPassword />);
-      fireEvent.press(screen.getByLabelText('Hiện mật khẩu'));
-      expect(screen.getByPlaceholderText('Mật khẩu').props.secureTextEntry).toBe(false);
-
-      fireEvent.press(screen.getByLabelText('Ẩn mật khẩu'));
-
-      expect(screen.getByPlaceholderText('Mật khẩu').props.secureTextEntry).toBe(true);
-    });
-
-    it('nhãn nút đổi theo trạng thái để trình đọc màn hình đọc đúng', () => {
-      render(<Input placeholder="Mật khẩu" isPassword />);
-      fireEvent.press(screen.getByLabelText('Hiện mật khẩu'));
-      expect(screen.queryByLabelText('Hiện mật khẩu')).toBeNull();
-      expect(screen.getByLabelText('Ẩn mật khẩu')).toBeTruthy();
+    it('có lỗi → lỗi thay chú thích và được đọc ngay (role alert)', () => {
+      render(<Input label="Tên hiển thị" hint="Chú thích" error="Bạn chưa nhập tên" />);
+      expect(screen.getByRole('alert', { name: 'Bạn chưa nhập tên' })).toBeTruthy();
+      expect(screen.queryByText('Chú thích')).toBeNull();
     });
   });
 

@@ -120,10 +120,11 @@ describe('Thông tin chung — hiển thị', () => {
     expect(screen.getAllByText('Chưa cập nhật')).toHaveLength(1);
   });
 
-  it('chưa có displayName → dùng username làm họ tên', () => {
+  it('chưa có displayName → "Chưa cập nhật", KHÔNG điền username (mã máy)', () => {
     mockProfile({ data: { ...baseProfile, displayName: '' } });
     render(<ProfileInfoScreen />);
-    expect(screen.getByText('lucifer')).toBeTruthy();
+    expect(screen.queryByText('lucifer')).toBeNull();
+    expect(screen.getAllByText('Chưa cập nhật').length).toBeGreaterThan(0);
   });
 
   it('đã có dữ liệu cũ nhưng tải lại lỗi → vẫn hiện dữ liệu kèm thông báo lỗi', () => {

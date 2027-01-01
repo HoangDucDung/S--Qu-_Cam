@@ -1,16 +1,20 @@
+import type { AuthProvider } from '@/types/auths/AuthProvider';
+
 export interface UserProfile {
   id: string;
+  /** Mã do máy chủ sinh — KHÔNG hiện cho người dùng */
   username: string;
   displayName: string;
   avatarUrl: string | null;
   bio: string | null;
   isPublic: boolean;
+  /** Rỗng khi Apple không gửi email — hiện qua `accountEmailLabel` */
   email: string;
   createdAt: string;
-  /** Đã có mật khẩu chưa — tài khoản Google chưa đặt → false (màn Đổi mật khẩu không hỏi mật khẩu hiện tại) */
-  hasPassword?: boolean;
+  /** Các cách đăng nhập đã nối. Thiếu = máy chủ chưa hỗ trợ → không hiện nhãn */
+  loginProviders?: AuthProvider[];
   /**
-   * Số di động `0xxxxxxxxx` (null = chưa cập nhật) — để sau này lấy lại mật khẩu / đăng nhập bằng số điện thoại.
+   * Số di động `0xxxxxxxxx` (null = chưa cập nhật) — để người trong quỹ liên hệ.
    * Tuỳ chọn vì user dựng từ response đăng nhập (authStore) không có.
    */
   phoneNumber?: string | null;

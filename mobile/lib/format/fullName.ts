@@ -28,15 +28,9 @@ export function splitFullName(fullName: string | null | undefined): ProfileNameP
   return { lastName: lastName || null, firstName };
 }
 
-/**
- * Họ / Tên hiển thị của một hồ sơ: tách từ họ tên đầy đủ; chưa có họ tên → lấy username làm Tên
- * (giống fallback tên ở màn Home). Dùng ở Hồ sơ và Thông tin chung.
- */
-export function profileNameParts(
-  profile: { displayName?: string | null; username?: string | null } | null | undefined
-): ProfileNameParts {
-  if (profile?.displayName?.trim()) return splitFullName(profile.displayName);
-  return { lastName: null, firstName: profile?.username || null };
+/** Chữ cái đầu cho ảnh đại diện: lấy từ TÊN ("Nguyễn Minh Anh" → "A"); trống → "?" */
+export function nameInitial(name: string | null | undefined): string {
+  return (splitFullName(name).firstName ?? '?').charAt(0).toUpperCase();
 }
 
 /** Ghép Họ + Tên thành họ tên đầy đủ để lưu (chuẩn hoá khoảng trắng) */

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError } from '@/types/ApiError';
 import { ApiResponse } from '@/types/ApiResponse';
 import { SERVICE_URLS, ServiceType } from '@/constants/api';
-import { t } from '@/lib/i18n';
+import { t, tk } from '@/lib/i18n';
 
 // ---------------------------------------------------------------------------
 // Config
@@ -49,17 +49,14 @@ export async function clearAuthToken(): Promise<void> {
 // Refresh Token State
 // ---------------------------------------------------------------------------
 
-let _isRefreshing = false;
-let _pendingQueue: Array<{
-  resolve: () => void;
-  reject: (error: unknown) => void;
-}> = [];
+/** Lần làm mới đang chạy — mọi request 401 cùng chờ chung, chỉ gọi máy chủ một lần */
+let _refreshing: Promise<void> | null = null;
 let _forceLogoutHandler: (() => void) | null = null;
 
 /**
  * Đăng ký callback xử lý force logout.
- * Gọi từ useAuth() khi component mount, để apiClient có thể
- * trigger navigate về login mà không cần import từ hooks.
+ * Gọi từ `useForceLogout` (gắn ở `app/_layout`), để apiClient có thể
+ * đưa về màn đăng nhập mà không cần import từ hooks.
  */
 export function registerForceLogoutHandler(handler: () => void): void {
   _forceLogoutHandler = handler;
@@ -69,46 +66,73 @@ export function registerForceLogoutHandler(handler: () => void): void {
 // Internal refresh (dùng fetch trực tiếp — tránh vòng lặp interceptor)
 // ---------------------------------------------------------------------------
 
+const SESSION_EXPIRED = tk('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+const NETWORK_UNAVAILABLE = tk('Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng.');
+
+/** Chỉ 4xx mới nghĩa là phiên hỏng; 408 / 429 và 5xx là trục trặc tạm thời */
+function isSessionRejected(status: number): boolean {
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
+function toApiError(status: number, body: unknown): ApiError {
+  const error = body as { errorCode?: number; errorcode?: number; message?: string } | null;
+  return new ApiError(
+    status,
+    error?.errorCode ?? error?.errorcode ?? 0,
+    error?.message ?? t('Lỗi không xác định ({status})', { status })
+  );
+}
+
+/** Phiên hỏng thật: xoá token, báo app về màn đăng nhập */
+async function _endSession(): Promise<never> {
+  await clearTokens();
+  _forceLogoutHandler?.();
+  throw new ApiError(401, 0, t(SESSION_EXPIRED));
+}
+
+/**
+ * Đổi refresh token lấy cặp token mới.
+ * Mất mạng / máy chủ trục trặc → GIỮ phiên, ném lỗi để màn cho thử lại. Máy chủ từ chối (4xx) → hết phiên.
+ */
 async function _doRefreshToken(): Promise<void> {
-  const storedRefreshToken = await getRefreshToken();
-  if (!storedRefreshToken) {
-    throw new Error('No refresh token available');
+  const sentRefreshToken = await getRefreshToken();
+  if (!sentRefreshToken) return _endSession();
+
+  let response: Response;
+  let body: unknown;
+  try {
+    response = await fetch(`${SERVICE_URLS['auth']}/auth/refresh-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      // Backend yêu cầu gửi kèm accessToken (đã hết hạn) để đối chiếu cặp
+      body: JSON.stringify({ accessToken: await getAuthToken(), refreshToken: sentRefreshToken }),
+    });
+    body = await response.json().catch(() => null);
+  } catch {
+    throw new ApiError(0, 0, t(NETWORK_UNAVAILABLE));
   }
 
-  // Backend yêu cầu gửi kèm accessToken (đã hết hạn) để pair-validate với hash trong DB.
-  const expiredAccessToken = await getAuthToken();
-
-  const baseUrl = SERVICE_URLS['auth'];
-  const response = await fetch(`${baseUrl}/auth/refresh-token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      accessToken: expiredAccessToken,
-      refreshToken: storedRefreshToken,
-    }),
-  });
+  // Đăng xuất (hoặc đổi tài khoản) trong lúc chờ → bỏ kết quả, không ghi lại phiên cũ
+  if ((await getRefreshToken()) !== sentRefreshToken) throw new ApiError(401, 0, t('Chưa đăng nhập.'));
 
   if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    throw new ApiError(
-      response.status,
-      (errorBody as { errorCode?: number; errorcode?: number }).errorCode ??
-        (errorBody as { errorCode?: number; errorcode?: number }).errorcode ??
-        0,
-      (errorBody as { message?: string }).message ?? t('Làm mới token thất bại')
-    );
+    if (isSessionRejected(response.status)) return _endSession();
+    throw toApiError(response.status, body);
   }
 
-  // AuthResponseDto dùng field 'accessToken' (không phải 'token').
-  const responseBody = await response.json() as {
-    data?: { accessToken: string; refreshToken: string };
-    accessToken?: string;
-    refreshToken?: string;
-  };
-  const data = responseBody.data !== undefined
-    ? responseBody.data
-    : (responseBody as { accessToken: string; refreshToken: string });
-  await setTokens(data.accessToken, data.refreshToken);
+  const payload = body as { data?: unknown } | null;
+  const tokens = (payload?.data ?? payload) as { accessToken?: string; refreshToken?: string } | null;
+  // 200 mà không có token (VD trang đăng nhập của Wi-Fi công cộng) → coi như mất mạng, giữ phiên
+  if (!tokens?.accessToken || !tokens.refreshToken) throw new ApiError(0, 0, t(NETWORK_UNAVAILABLE));
+  await setTokens(tokens.accessToken, tokens.refreshToken);
+}
+
+/** Làm mới phiên, gộp các lời gọi đồng thời */
+function _refreshSession(): Promise<void> {
+  _refreshing ??= _doRefreshToken().finally(() => {
+    _refreshing = null;
+  });
+  return _refreshing;
 }
 
 // ---------------------------------------------------------------------------
@@ -117,20 +141,17 @@ async function _doRefreshToken(): Promise<void> {
 
 /**
  * Các endpoint auth công khai (không yêu cầu đăng nhập).
- * 401 trả về từ những endpoint này là LỖI NGHIỆP VỤ (sai mật khẩu, email chưa
- * xác thực, dữ liệu không hợp lệ...) — KHÔNG phải token hết hạn. Vì vậy tuyệt đối
- * không chạy cơ chế refresh-token / force-logout cho chúng, nếu không lỗi đăng ký
- * sẽ bị đá nhầm về màn hình login thay vì hiển thị thông báo.
+ * 401 trả về từ những endpoint này là LỖI NGHIỆP VỤ (token Google / Apple không hợp lệ,
+ * tài khoản bị khoá…) — KHÔNG phải phiên hết hạn. Vì vậy tuyệt đối không chạy cơ chế
+ * refresh-token / force-logout cho chúng, màn gọi tự hiển thị lỗi.
  */
 const PUBLIC_AUTH_ENDPOINTS: readonly string[] = [
-  '/auth/login',
-  '/auth/register',
   '/auth/login/google',
   '/auth/login/apple',
-  '/auth/verify-email',
-  '/auth/resend-verification-email',
-  '/auth/verify-2fa-login',
+  '/auth/register/google',
+  '/auth/register/apple',
   '/auth/refresh-token',
+  '/auth/logout',
 ];
 
 function isPublicAuthEndpoint(endpoint: string): boolean {
@@ -150,6 +171,16 @@ export async function apiRequest<T>(
   endpoint: string,
   options: RequestOptions = {},
   service: ServiceType = 'business'
+): Promise<T> {
+  return sendRequest<T>(endpoint, options, service, true);
+}
+
+/** `canRefresh = false`: lần gửi lại sau khi đã làm mới phiên — vẫn 401 thì trả lỗi, không lặp */
+async function sendRequest<T>(
+  endpoint: string,
+  options: RequestOptions,
+  service: ServiceType,
+  canRefresh: boolean
 ): Promise<T> {
   const token = await getAuthToken();
 
@@ -198,7 +229,7 @@ export async function apiRequest<T>(
     console.error('Lỗi chi tiết:', err?.message || networkError);
     if (err?.cause) console.error('Nguyên nhân sâu hơn:', err.cause);
     console.error('==============================================\n');
-    throw new ApiError(0, 0, t('Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng.'));
+    throw new ApiError(0, 0, t(NETWORK_UNAVAILABLE));
   }
 
   // 204 No Content — không có body
@@ -237,58 +268,24 @@ export async function apiRequest<T>(
       throw new ApiError(response.status, body?.errorCode ?? 0, body?.message ?? '');
     }
 
-    // Các endpoint auth công khai khác (login/register/google/verify...):
-    // 401 là LỖI NGHIỆP VỤ (sai mật khẩu, email chưa xác thực...) → ném thẳng để onError
-    // hiển thị message, KHÔNG chạy refresh/force-logout (nếu không sẽ bị đá về màn login).
-    if (isPublicAuthEndpoint(endpoint)) {
-      throw new ApiError(
-        response.status,
-        body?.errorCode ?? (body as unknown as { errorcode?: number } | null)?.errorcode ?? 0,
-        body?.message ?? t('Lỗi không xác định ({status})', { status: response.status })
-      );
-    }
+    // Endpoint auth công khai: 401 là LỖI NGHIỆP VỤ → ném thẳng để màn hiển thị
+    if (isPublicAuthEndpoint(endpoint)) throw toApiError(response.status, body);
 
     // Không còn phiên (request gửi đi không kèm token — VD truy vấn tự làm mới chạy đúng lúc vừa đăng xuất):
     // không có gì để làm mới, KHÔNG gọi force-logout (tránh popup "Hết phiên" + nhảy màn lặp lại nhiều lần).
-    if (!token || (await getAuthToken()) === null) {
+    const currentToken = await getAuthToken();
+    if (!token || currentToken === null) {
       throw new ApiError(401, 0, t('Chưa đăng nhập.'));
     }
 
-    // Request đã xác thực → chạy cơ chế refresh-token.
-    if (_isRefreshing) {
-      // Xếp hàng chờ refresh hoàn thành
-      await new Promise<void>((resolve, reject) => {
-        _pendingQueue.push({ resolve, reject });
-      });
-      // Retry request gốc sau khi refresh xong
-      return apiRequest<T>(endpoint, options, service);
-    }
-
-    _isRefreshing = true;
-    try {
-      await _doRefreshToken();
-      // Drain queue — tất cả request đang chờ đều được retry
-      _pendingQueue.forEach(p => p.resolve());
-      _pendingQueue = [];
-      _isRefreshing = false;
-      // Retry request gốc
-      return apiRequest<T>(endpoint, options, service);
-    } catch (refreshError) {
-      // Refresh thất bại — reject toàn bộ queue + force logout
-      _pendingQueue.forEach(p => p.reject(refreshError));
-      _pendingQueue = [];
-      _isRefreshing = false;
-      await clearTokens();
-      _forceLogoutHandler?.();
-      throw new ApiError(401, 0, t('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'));
+    if (canRefresh) {
+      // Request khác vừa làm mới xong → chỉ cần gửi lại với token mới
+      if (currentToken === token) await _refreshSession();
+      return sendRequest<T>(endpoint, options, service, false);
     }
   }
 
-  throw new ApiError(
-    response.status,
-    body?.errorCode ?? (body as unknown as { errorcode?: number } | null)?.errorcode ?? 0,
-    body?.message ?? t('Lỗi không xác định ({status})', { status: response.status })
-  );
+  throw toApiError(response.status, body);
 }
 
 // ---------------------------------------------------------------------------

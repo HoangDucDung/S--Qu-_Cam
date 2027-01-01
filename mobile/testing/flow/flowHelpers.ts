@@ -6,12 +6,12 @@ import { Alert, Linking, type AlertButton } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
-import { FakeBackend } from '@/testing/flow/fakeBackend';
+import { FakeBackend, VALID_APPLE_TOKEN, VALID_GOOGLE_TOKEN } from '@/testing/flow/fakeBackend';
 import { registerForceLogoutHandler } from '@/lib/apiClient';
 import { useAuthStore } from '@/store/auths/authStore';
+import { usePendingSignUpStore } from '@/store/auths/pendingSignUpStore';
 
 export const DEFAULT_EMAIL = 'an.nguyen@soquy.example';
-export const DEFAULT_PASSWORD = 'Matkhau123';
 
 // ---------------------------------------------------------------------------
 // Môi trường mỗi test
@@ -35,6 +35,7 @@ export async function setupFlowEnv(): Promise<FlowEnv> {
   // Handler force-logout là biến cấp module trong apiClient — không để rò rỉ giữa các test
   registerForceLogoutHandler(null as unknown as () => void);
   useAuthStore.setState({ isAuthenticated: false, user: null });
+  usePendingSignUpStore.getState().clear();
 
   const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
@@ -57,7 +58,7 @@ function resetNativeMocks() {
   picker.launchImageLibraryAsync.mockResolvedValue({ canceled: true, assets: null });
   picker.launchCameraAsync.mockResolvedValue({ canceled: true, assets: null });
 
-  // Mặc định máy KHÔNG hỗ trợ Apple → màn đăng nhập chỉ có nút Google (test Apple tự bật `appleSignInAvailable()`)
+  // Mặc định máy KHÔNG hỗ trợ Apple (test Apple tự bật `appleSignInAvailable()`)
   const apple = jest.requireMock('expo-apple-authentication');
   apple.isAvailableAsync.mockResolvedValue(false);
   apple.signInAsync.mockReset();
@@ -65,7 +66,7 @@ function resetNativeMocks() {
   const google = jest.requireMock('@react-native-google-signin/google-signin');
   google.GoogleSignin.hasPlayServices.mockResolvedValue(undefined);
   google.GoogleSignin.signIn.mockReset();
-
+  google.GoogleSignin.signOut.mockResolvedValue(null);
 }
 
 // ---------------------------------------------------------------------------
@@ -75,15 +76,10 @@ function resetNativeMocks() {
 /** Tạo user + lưu sẵn token vào AsyncStorage — mô phỏng mở app khi đã đăng nhập */
 export async function signedInAs(
   backend: FakeBackend,
-  user: { email?: string; password?: string; fullName?: string; userName?: string } = {}
+  user: { email?: string; fullName?: string } = {}
 ) {
   const email = user.email ?? DEFAULT_EMAIL;
-  backend.addUser({
-    email,
-    password: user.password ?? DEFAULT_PASSWORD,
-    fullName: user.fullName ?? 'Nguyễn Văn An',
-    userName: user.userName ?? 'annguyen',
-  });
+  backend.addUser({ email, fullName: user.fullName ?? 'Nguyễn Văn An', logins: ['google:g-default'] });
   const tokens = backend.issueTokens(email);
   await AsyncStorage.multiSet([
     ['soquy_jwt_token', tokens.accessToken],
@@ -93,17 +89,8 @@ export async function signedInAs(
 }
 
 /** Thêm một người dùng khác (chưa đăng nhập trên máy) */
-export function addOtherUser(
-  backend: FakeBackend,
-  user: { email: string; fullName: string; userName?: string; verified?: boolean }
-) {
-  return backend.addUser({
-    email: user.email,
-    password: DEFAULT_PASSWORD,
-    fullName: user.fullName,
-    userName: user.userName ?? user.email.split('@')[0],
-    verified: user.verified ?? true,
-  });
+export function addOtherUser(backend: FakeBackend, user: { email: string; fullName: string }) {
+  return backend.addUser(user);
 }
 
 export async function storedTokens() {
@@ -216,6 +203,20 @@ export function googleSignInThrows(error: unknown) {
   jest.requireMock('@react-native-google-signin/google-signin').GoogleSignin.signIn.mockRejectedValueOnce(error);
 }
 
+/** Lần bấm "Tiếp tục với Google" kế tiếp: người dùng chọn tài khoản có token này */
+export function googleAccountChosen(idToken: string = VALID_GOOGLE_TOKEN) {
+  googleSignInReturns({ type: 'success', data: { idToken } });
+}
+
+/** Lần bấm "Tiếp tục với Apple" kế tiếp trên iOS: thành công. Apple chỉ trả `fullName` ở lần đầu */
+export function appleAccountChosen({
+  identityToken = VALID_APPLE_TOKEN,
+  fullName = null,
+}: { identityToken?: string; fullName?: { givenName: string; familyName: string } | null } = {}) {
+  appleSignInAvailable();
+  appleSignInReturns({ identityToken, fullName });
+}
+
 /** Máy hỗ trợ Sign in with Apple (mặc định mock: không) — gọi TRƯỚC renderApp */
 export function appleSignInAvailable(available = true) {
   jest.requireMock('expo-apple-authentication').isAvailableAsync.mockResolvedValue(available);
@@ -238,13 +239,17 @@ export async function waitForPath(pathname: string) {
   await waitFor(() => expect(screen).toHavePathname(pathname));
 }
 
-/** ErrorBanner render "⚠️ {message}" */
-export function findBanner(message: string) {
-  return screen.findByText(`⚠️ ${message}`);
+/** Khối lỗi đỏ (`ErrorBanner`, có hoặc không có tiêu đề) đang hiện câu này */
+export async function findBanner(message: string) {
+  return waitFor(() => {
+    const banner = queryBanner(message);
+    if (!banner) throw new Error(`Không thấy khối lỗi "${message}"`);
+    return banner;
+  });
 }
 
 export function queryBanner(message: string) {
-  return screen.queryByText(`⚠️ ${message}`);
+  return screen.queryAllByTestId('error-banner').find((banner) => within(banner).queryByText(message)) ?? null;
 }
 
 /** Cho debounce (300 ms) và các timer đang chờ chạy hết */

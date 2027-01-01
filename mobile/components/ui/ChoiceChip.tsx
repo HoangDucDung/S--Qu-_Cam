@@ -49,12 +49,12 @@ const useStyles = makeStyles((c) => ({
   chipSelected: selectedPill(c),
   text: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.sm,
   },
   textSelected: {
-    color: c.brand.primary,
-    fontFamily: 'Inter_700Bold',
+    color: c.brand.link,
+    fontFamily: 'BeVietnamPro_700Bold',
   },
   pressed: {
     opacity: 0.8,

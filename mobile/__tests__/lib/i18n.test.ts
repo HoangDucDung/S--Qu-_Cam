@@ -78,9 +78,9 @@ describe('t()', () => {
   it('tk() chỉ đánh dấu, không dịch; getter ở hằng cấp module dịch lúc đọc', () => {
     set('en');
     expect(tk('Đăng xuất')).toBe('Đăng xuất');
-    expect(MAIN_TABS[0].label).toBe('Home');
+    expect(MAIN_TABS[0].label).toBe('Funds');
     set('vi');
-    expect(MAIN_TABS[0].label).toBe('Nhà');
+    expect(MAIN_TABS[0].label).toBe('Quỹ');
   });
 });
 
@@ -93,18 +93,18 @@ describe('ErrorMessage / resolveErrorMessage', () => {
   });
 
   it('bảng tra mã lỗi không bị giữ ngôn ngữ lúc nạp file', () => {
-    const error = new ApiError(422, ErrorCode.auth.currentPasswordIncorrect, 'x');
-    expect(resolveErrorMessage(error)).toBe('Mật khẩu hiện tại không đúng.');
+    const error = new ApiError(422, ErrorCode.auth.phoneNumberAlreadyExists, 'x');
+    expect(resolveErrorMessage(error)).toBe('Số điện thoại đã được tài khoản khác sử dụng.');
     set('en');
-    expect(resolveErrorMessage(error)).toBe('Current password is incorrect.');
+    expect(resolveErrorMessage(error)).toBe('This phone number is already used by another account.');
   });
 });
 
 describe('legalDocumentTitle', () => {
   it('theo ngôn ngữ đang chọn', () => {
-    expect(legalDocumentTitle('terms')).toBe('Điều khoản dịch vụ');
+    expect(legalDocumentTitle('terms')).toBe('Điều khoản sử dụng');
     set('en');
-    expect(legalDocumentTitle('terms')).toBe('Terms of Service');
+    expect(legalDocumentTitle('terms')).toBe('Terms of Use');
   });
 });
 

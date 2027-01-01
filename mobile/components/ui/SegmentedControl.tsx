@@ -50,7 +50,7 @@ const useStyles = makeStyles((c) => ({
   },
   text: {
     color: c.textMuted,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'BeVietnamPro_600SemiBold',
     fontSize: Typography.size.sm,
   },
   textSelected: {

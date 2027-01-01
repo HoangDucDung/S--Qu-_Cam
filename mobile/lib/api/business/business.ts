@@ -9,6 +9,7 @@
  *   - 404 → Không tìm thấy resource
  */
 import { businessApi } from '@/lib/apiClient';
+import type { AuthProvider } from '@/types/auths/AuthProvider';
 import type { UserProfile } from '@/types/auths/UserProfile';
 import type { UpdateProfileInfoInput } from '@/types/business/UpdateProfileInfoInput';
 
@@ -48,6 +49,13 @@ export async function deleteMyAccount(code?: string | null): Promise<{ appleRevo
   return businessApi.delete('/User', code ? { headers: { 'X-Apple-Authorization-Code': code } } : undefined);
 }
 
+/** `["Google", "Apple"]` → giá trị app biết; bỏ qua giá trị lạ. Máy chủ chưa trả → undefined */
+function toLoginProviders(value: unknown): AuthProvider[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const known: readonly AuthProvider[] = ['google', 'apple'];
+  return known.filter((provider) => value.some((item) => typeof item === 'string' && item.toLowerCase() === provider));
+}
+
 /** `UserInfoDto` của backend → `UserProfile` (chấp nhận cả tên trường cũ) */
 function toUserProfile(data: any): UserProfile {
   return {
@@ -59,8 +67,7 @@ function toUserProfile(data: any): UserProfile {
     bio: data.bio || null,
     isPublic: data.isPublic ?? true,
     createdAt: data.createdAt || new Date().toISOString(),
-    // Backend cũ chưa trả → coi như đã có mật khẩu (hỏi mật khẩu hiện tại cho an toàn)
-    hasPassword: data.hasPassword !== false,
+    loginProviders: toLoginProviders(data.loginProviders),
     phoneNumber: typeof data.phoneNumber === 'string' && data.phoneNumber ? data.phoneNumber : null,
     // máy chủ cũ không trả → undefined → app không hỏi đồng ý
     legalVersion: typeof data.legalVersion === 'string' && data.legalVersion ? data.legalVersion : undefined,
@@ -69,7 +76,7 @@ function toUserProfile(data: any): UserProfile {
 }
 
 /**
- * Đồng ý Điều khoản dịch vụ + Chính sách phiên bản hiện hành — PUT /User/legal-acceptance. Trả hồ sơ mới.
+ * Đồng ý Điều khoản sử dụng + Chính sách phiên bản hiện hành — PUT /User/legal-acceptance. Trả hồ sơ mới.
  *
  * @throws ApiError(409) — 3131 phiên bản đã cũ (máy chủ vừa đổi) → tải lại hồ sơ rồi hỏi lại
  */

@@ -14,20 +14,22 @@ npm run test:coverage   # kèm báo cáo độ phủ
 
 | File | Vai trò |
 |------|---------|
-| `fakeBackend.ts` | Auth API + Business API trong bộ nhớ: user, token (refresh/thu hồi), hồ sơ. Tiêm lỗi `failNext()`, mất mạng `goOffline()`, nhật ký `callsTo()` |
-| `flowMocks.ts` | Mock native: AsyncStorage, Google Sign-In, image picker, crypto, safe area. **Import đầu tiên** trong mỗi file test luồng |
+| `fakeBackend.ts` | Auth API + Business API trong bộ nhớ: danh tính Google / Apple (`identities`), user, token (refresh/thu hồi), hồ sơ, `legalVersion`. Tiêm lỗi `failNext()`, mất mạng `goOffline()`, nhật ký `callsTo()` |
+| `flowMocks.ts` | Mock native: AsyncStorage, Google Sign-In, Apple, image picker, crypto, safe area. **Import đầu tiên** trong mỗi file test luồng |
 | `renderApp.tsx` | `renderApp(url)` — dựng cả app tại URL bất kỳ, QueryClient mới mỗi test |
-| `flowHelpers.ts` | `setupFlowEnv` (reset mọi state), `signedInAs`, `pressAlertButton`, `nextLibraryPick`, `findBanner`, `waitForPath`… |
+| `flowHelpers.ts` | `setupFlowEnv` (reset mọi state), `signedInAs`, `googleAccountChosen`, `appleAccountChosen`, `pressConfirmButton`, `pressAlertButton`, `nextLibraryPick`, `findBanner`, `waitForPath`… |
 
 ## Bộ test (`__tests__/flows/`)
 
 | File | Phạm vi |
 |------|---------|
-| `auth.flow.test.tsx` | Khởi động, đăng nhập (mọi nhánh lỗi), 2FA, quên mật khẩu, đăng ký (mọi luật), OTP + gửi lại, Google, hành trình người dùng mới |
-| `session.flow.test.tsx` | Refresh token, nhiều request 401 đồng thời, hết phiên → về Login |
-| `home.flow.test.tsx` | Lời chào, trạng thái trống, mở Hồ sơ |
+| `signUp.flow.test.tsx` | Màn đăng nhập, tạo tài khoản bằng Google / Apple, bước xác nhận và mọi nhánh lỗi |
+| `signIn.flow.test.tsx` | Mở app, người cũ đăng nhập lại, Apple cùng email, Apple ẩn email |
+| `appleAndroid.flow.test.tsx` | Apple trên Android: mở trình duyệt, link trả về, huỷ, `state` sai |
+| `session.flow.test.tsx` | Refresh token, nhiều request 401 đồng thời, mất mạng vẫn giữ phiên, hết phiên → về Login |
+| `home.flow.test.tsx` | Lời chào, trạng thái trống, mở Cá nhân |
 | `legalConsent.flow.test.tsx` | Cổng đồng ý điều khoản theo phiên bản |
-| `profile.flow.test.tsx` | Hồ sơ, sửa họ tên, đổi avatar, cài đặt |
+| `profile.flow.test.tsx` | Cá nhân, sửa họ tên, đổi avatar, cài đặt, đăng xuất, xoá tài khoản |
 | `rootLayout.flow.test.tsx` | Root layout thật (font, splash) |
 
 ## Viết test mới

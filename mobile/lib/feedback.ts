@@ -1,12 +1,12 @@
 import { showToast } from '@/lib/notify';
-import { useConfirmDialogStore } from '@/store/business/confirmDialogStore';
+import { useConfirmDialogStore, type ConfirmRequest } from '@/store/business/confirmDialogStore';
 import { resolveErrorMessage } from '@/lib/errors/resolveErrorMessage';
 import { t } from '@/lib/i18n';
 
-interface ConfirmDestructiveOptions {
+interface ConfirmDestructiveOptions extends Pick<ConfirmRequest, 'tone' | 'icon'> {
   title: string;
   message: string;
-  /** Nhãn nút phá huỷ (chữ đỏ) — VD "Xoá", "Chặn", "Bỏ nháp" */
+  /** Nhãn nút làm tiếp — VD "Xoá", "Chặn", "Bỏ nháp" */
   confirmLabel: string;
   onConfirm: () => void;
   cancelLabel?: string;
@@ -15,8 +15,8 @@ interface ConfirmDestructiveOptions {
 }
 
 /**
- * Hộp xác nhận cho thao tác phá huỷ (Xoá / Đăng xuất / Bỏ…): popup chung của app (`ConfirmDialogHost` ở `app/_layout`,
- * KHÔNG dùng Alert hệ thống) với nút "Huỷ" + nút đỏ. Không chặn luồng: kết quả trả qua `onConfirm` / `onCancel`.
+ * Hỏi lại trước thao tác Xoá / Đăng xuất / Bỏ…: bảng trượt chung của app (`ConfirmDialogHost` ở `app/_layout`, KHÔNG dùng
+ * Alert hệ thống) với nút làm tiếp (đỏ, hoặc mực khi `tone: 'neutral'`) + nút huỷ. Không chặn luồng: kết quả trả qua `onConfirm` / `onCancel`.
  */
 export function confirmDestructive({
   title,
@@ -25,8 +25,10 @@ export function confirmDestructive({
   onConfirm,
   cancelLabel = t('Huỷ'),
   onCancel,
+  tone,
+  icon,
 }: ConfirmDestructiveOptions): void {
-  useConfirmDialogStore.getState().open({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel });
+  useConfirmDialogStore.getState().open({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, tone, icon });
 }
 
 /**

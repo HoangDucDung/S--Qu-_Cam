@@ -147,11 +147,11 @@ const useStyles = makeStyles((c) => ({
   },
   text: {
     color: c.brand.textOnDark,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'BeVietnamPro_500Medium',
     fontSize: Typography.size.lg,
   },
   textSelected: {
-    color: c.brand.primary,
-    fontFamily: 'Inter_700Bold',
+    color: c.brand.link,
+    fontFamily: 'BeVietnamPro_700Bold',
   },
 }));
