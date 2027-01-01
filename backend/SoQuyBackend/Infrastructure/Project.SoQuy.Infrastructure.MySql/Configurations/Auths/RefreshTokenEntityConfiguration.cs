@@ -20,6 +20,9 @@ namespace Project.SoQuy.Infrastructure.MySql.Configurations.Auths
             builder.HasIndex(x => x.RefreshToken)
                 .IsUnique();
 
+            // Tra phiên ở mọi request có token và khi đăng xuất
+            builder.HasIndex(x => x.SessionId);
+
             builder.Property(x => x.AccessToken)
                 .IsRequired()
                 .HasMaxLength(UserFieldConstants.AccessTokenMaxLength);

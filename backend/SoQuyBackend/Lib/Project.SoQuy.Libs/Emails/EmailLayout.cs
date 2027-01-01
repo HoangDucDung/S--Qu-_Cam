@@ -3,7 +3,7 @@ using System.Net;
 namespace Project.SoQuy.Libs.Emails
 {
     /// <summary>
-    /// Khung email mã xác thực / mật khẩu mới mang nhận diện Sổ Quỹ: một bố cục HTML chung + bản chữ thuần.
+    /// Khung email mã xác thực mang nhận diện Sổ Quỹ: một bố cục HTML chung + bản chữ thuần.
     /// HTML dùng bảng + CSS inline (Gmail / Outlook bỏ thẻ style), không ảnh từ xa, màu chữ tường minh để chế độ tối
     /// của ứng dụng mail vẫn đọc được. Nội dung chữ của <see cref="EmailTemplateContent"/> là hằng tin cậy (không escape);
     /// CHỈ dữ liệu người dùng (tên) được HtmlEncode.
@@ -30,31 +30,9 @@ namespace Project.SoQuy.Libs.Emails
             return new RenderedEmail(content.Subject, RenderHtml(content, htmlGreeting, code, slots), RenderText(content, textGreeting, code, slots));
         }
 
-        /// <summary>
-        /// Dựng email gửi MẬT KHẨU MỚI (quên mật khẩu): cùng khung, nhãn "Mật khẩu mới", dưới mật khẩu là
-        /// <paramref name="advice"/> (lời khuyên đổi lại mật khẩu) thay cho dòng hiệu lực mã. Dòng xem trước trong hộp thư
-        /// KHÔNG chứa mật khẩu.
-        /// </summary>
-        public static RenderedEmail RenderTemporaryPassword(EmailTemplateContent content, string password, string advice, string? displayName)
-        {
-            var name = displayName?.Trim();
-            var textGreeting = string.IsNullOrEmpty(name) ? "Xin chào," : $"Xin chào {name},";
-            var htmlGreeting = string.IsNullOrEmpty(name) ? "Xin chào," : $"Xin chào {WebUtility.HtmlEncode(name)},";
-
-            var slots = new ValueSlots(
-                Preheader: "Mật khẩu mới cho tài khoản Sổ Quỹ của bạn",
-                Label: "Mật khẩu mới",
-                Note: advice,
-                DoNotShare: "Đừng chia sẻ mật khẩu này với bất kỳ ai, kể cả nhân viên Sổ Quỹ.",
-                FontSize: 24,
-                LetterSpacing: 3);
-            var htmlPassword = WebUtility.HtmlEncode(password);
-            return new RenderedEmail(content.Subject, RenderHtml(content, htmlGreeting, htmlPassword, slots), RenderText(content, textGreeting, password, slots));
-        }
-
         private static string ValidityLine => $"Mã có hiệu lực trong {CodeValidityMinutes} phút.";
 
-        /// <summary>Phần đổi theo loại email quanh ô giá trị (mã / mật khẩu)</summary>
+        /// <summary>Phần đổi theo loại email quanh ô giá trị</summary>
         private sealed record ValueSlots(string Preheader, string Label, string Note, string DoNotShare, int FontSize, int LetterSpacing);
 
         private static string RenderText(EmailTemplateContent c, string greeting, string code, ValueSlots s) => $"""

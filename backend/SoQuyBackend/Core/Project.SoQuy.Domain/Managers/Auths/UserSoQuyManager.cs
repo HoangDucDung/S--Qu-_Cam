@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Project.SoQuy.Domain.Entities;
 using Project.SoQuy.Domain.Models.Auths;
-using Project.SoQuy.Domain.Repositories.Base;
 using Project.SoQuy.Domain.Share.Constants.Auths;
 using Project.SoQuy.Domain.Share.Constants.Base;
 using Project.SoQuy.Domain.Share.Enums.Auths;
@@ -23,11 +22,6 @@ namespace Project.SoQuy.Domain.Managers.Auths
         internal Func<DateTime> Clock { get; set; } = () => GenerateExtentions.Now;
 
         /// <summary>
-        /// Tên người dùng: 3–30 ký tự chữ không dấu, số, dấu chấm, gạch dưới (khớp RegisterDto)
-        /// </summary>
-        private static readonly Regex UserNamePattern = new(@"^[A-Za-z0-9._]{3,30}$", RegexOptions.Compiled);
-
-        /// <summary>
         /// Di động Việt Nam sau chuẩn hoá: 10 số, đầu số đang cấp — 032–039 · 052, 055, 056, 058, 059 ·
         /// 070, 076–079 · 081–089 · 090–094, 096–099 (khớp lib/format/phoneNumber.ts ở app)
         /// </summary>
@@ -39,122 +33,81 @@ namespace Project.SoQuy.Domain.Managers.Auths
         private static readonly Regex PhoneSeparators = new(@"[\s.\-()]", RegexOptions.Compiled);
 
         private UserManager<UserEntity> UserManager => _lazyloadProvider.LazyGetRequiredService<UserManager<UserEntity>>();
-        private IUnitOfWork UnitOfWork => _lazyloadProvider.LazyGetRequiredService<IUnitOfWork>();
 
-
-        public async Task<UserEntity?> CreateDataUser(RegisterUser registerUser, CancellationToken cancellationToken = default)
+        public async Task<UserEntity?> FindOrLinkAsync(ExternalIdentity identity)
         {
-            if (registerUser.Email.IsNullOrEmpty()) throw new BusinessException(ErrorCode.ContentIsEmpty, $"Email: {ErrorMessage.ContentIsEmpty}");
+            var provider = identity.Provider.ToString();
+            var linked = await UserManager.FindByLoginAsync(provider, identity.Subject);
+            if (linked is not null) return linked;
 
+            // Chỉ nối vào tài khoản đã xác thực email: tài khoản tạo sẵn bằng email của người khác không được hưởng đăng nhập của họ
+            var owner = await FindEmailOwnerAsync(identity.VerifiedEmail);
+            if (owner is not { EmailConfirmed: true }) return null;
 
-            if (registerUser.Password.IsNullOrEmpty() && registerUser.Provider == ProviderLogin.InApp) throw new BusinessException(ErrorCode.ContentIsEmpty, $"Password: {ErrorMessage.ContentIsEmpty}");
+            // Đã có Google / Apple khác → địa chỉ email này có thể đã được cấp lại cho người khác, không nối
+            if ((await UserManager.GetLoginsAsync(owner)).Any(x => x.LoginProvider == provider)) return null;
 
-            // Email đã đăng ký → báo đúng 1006 (trước đây rơi vào lỗi Identity "DuplicateEmail" → bị gói thành 1010 mật khẩu)
-            if (await UserManager.FindByEmailAsync(registerUser.Email) is not null)
-                throw new BusinessException(ErrorCode.AccountAlreadyExists, ErrorMessage.AccountAlreadyExists);
+            EnsureSucceeded(await UserManager.AddLoginAsync(owner, new UserLoginInfo(provider, identity.Subject, provider)));
+            return owner;
+        }
 
-            var userName = registerUser.UserName?.Trim();
-            if (userName.IsNullOrEmpty())
-            {
-                userName = registerUser.Email;
-            }
-            else
-            {
-                if (!UserNamePattern.IsMatch(userName))
-                    throw new BusinessException(ErrorCode.InvalidUserName, ErrorMessage.InvalidUserName);
-                if (await UserManager.FindByNameAsync(userName) is not null)
-                    throw new BusinessException(ErrorCode.UserNameAlreadyExists, ErrorMessage.UserNameAlreadyExists);
-            }
+        public async Task<UserEntity> CreateFromExternalAsync(ExternalIdentity identity, string fullName)
+        {
+            var name = fullName.Trim();
+            if (name.Length == 0) throw new BusinessException(ErrorCode.ContentIsEmpty, $"FullName: {ErrorMessage.ContentIsEmpty}");
 
+            var email = await ClaimEmailAsync(identity.VerifiedEmail);
+            var now = Clock();
+            var id = GenerateExtentions.NewGuid;
             var user = new UserEntity
             {
-                Id = GenerateExtentions.NewGuid,
-                Email = registerUser.Email,
-                UserName = userName,
-                FullName = registerUser.FullName,
-                AvatarUrl = registerUser.AvatarUrl,
+                Id = id,
+                // Identity bắt buộc có tên đăng nhập duy nhất; không hiển thị và không lấy từ email
+                UserName = id.ToString("N"),
+                FullName = name,
+                Email = email,
+                EmailConfirmed = email is not null,
+                CreatedAt = now,
+                LegalAcceptedVersion = LegalConstants.CurrentVersion,
+                LegalAcceptedAt = now,
             };
 
-            // Đồng ý văn bản pháp lý ngay khi tạo tài khoản — chỉ đúng phiên bản hiện hành, phiên bản lạ không lưu
-            if (registerUser.AcceptedLegalVersion == LegalConstants.CurrentVersion)
-            {
-                user.LegalAcceptedVersion = LegalConstants.CurrentVersion;
-                user.LegalAcceptedAt = Clock();
-            }
-
-            registerUser.ProviderKey = registerUser.Provider == ProviderLogin.InApp ? user.Id.ToString() : registerUser.ProviderKey;
-
-            var userLogin = new UserLoginInfo(registerUser.Provider.ToString(), registerUser.ProviderKey, registerUser.FullName);
-
-            // Google không có mật khẩu: CreateAsync(user, "") luôn trượt luật mật khẩu → báo nhầm 1010. Email đã được Google
-            // xác minh → coi như đã xác thực, để sau khi "Đặt mật khẩu" đăng nhập được cả bằng email.
-            IdentityResult res;
-            if (registerUser.Provider == ProviderLogin.InApp)
-            {
-                res = await UserManager.CreateAsync(user, registerUser.Password);
-            }
-            else
-            {
-                user.EmailConfirmed = true;
-                res = await UserManager.CreateAsync(user);
-            }
-
-            if (res.Errors.HasValue())
-            {
-                // Hai yêu cầu đăng ký cùng lúc có thể lọt qua bước kiểm tra trên → đọc mã lỗi Identity, không coi mọi lỗi là mật khẩu
-                var codes = res.Errors.Select(e => e.Code).ToHashSet();
-                if (codes.Contains(nameof(IdentityErrorDescriber.DuplicateEmail)))
-                    throw new BusinessException(ErrorCode.AccountAlreadyExists, ErrorMessage.AccountAlreadyExists);
-                if (codes.Contains(nameof(IdentityErrorDescriber.DuplicateUserName)))
-                    throw new BusinessException(ErrorCode.UserNameAlreadyExists, ErrorMessage.UserNameAlreadyExists);
-                throw new AuthException(ErrorCode.InvalidPassword, $"Create user failer: {string.Join(", ", res.Errors.Select(e => e.Description))}");
-            }
-
-            await UserManager.AddLoginAsync(user, userLogin);
-
-            // Gán role mặc định là Customer
-            await UserManager.AddToRoleAsync(user, RoleConstants.Customer);
-
-            await UnitOfWork.CommitAsync(cancellationToken);
-
+            var provider = identity.Provider.ToString();
+            EnsureSucceeded(await UserManager.CreateAsync(user));
+            EnsureSucceeded(await UserManager.AddLoginAsync(user, new UserLoginInfo(provider, identity.Subject, provider)));
+            EnsureSucceeded(await UserManager.AddToRoleAsync(user, RoleConstants.Customer));
             return user;
         }
 
-        public async Task<UserEntity?> FindByEmailOrUserNameAsync(string identifier)
+        /// <summary>
+        /// Email dùng được cho tài khoản mới, hoặc <c>null</c> khi đã thuộc tài khoản khác. Đang nằm ở tài khoản mật khẩu cũ CHƯA
+        /// xác thực → gỡ khỏi đó, vì nhà cung cấp vừa xác minh chủ thật của email.
+        /// </summary>
+        private async Task<string?> ClaimEmailAsync(string? verifiedEmail)
         {
-            if (identifier.IsNullOrEmpty()) throw new BusinessException(ErrorCode.ContentIsEmpty, $"Find user with email/username is null");
-            var value = identifier.Trim();
-            return value.Contains('@')
-                ? await UserManager.FindByEmailAsync(value)
-                : await UserManager.FindByNameAsync(value);
+            if (verifiedEmail.IsNullOrEmpty()) return null;
+            var owner = await UserManager.FindByEmailAsync(verifiedEmail!);
+            if (owner is null) return verifiedEmail;
+            if (owner.EmailConfirmed || !IsSameEmail(owner, verifiedEmail!)) return null;
+
+            EnsureSucceeded(await UserManager.SetEmailAsync(owner, null));
+            return verifiedEmail;
         }
 
-        public async Task<UserEntity?> FindByEmailAsync(string email)
+        private async Task<UserEntity?> FindEmailOwnerAsync(string? verifiedEmail)
         {
-            if (email.IsNullOrEmpty()) throw new BusinessException(ErrorCode.ContentIsEmpty, $"Find user with email is null");
-            var user = await UserManager.FindByEmailAsync(email);
-
-            return user;
+            if (verifiedEmail.IsNullOrEmpty()) return null;
+            var owner = await UserManager.FindByEmailAsync(verifiedEmail!);
+            return owner is not null && IsSameEmail(owner, verifiedEmail!) ? owner : null;
         }
 
-        public Task<bool> HasPasswordAsync(UserEntity user) => UserManager.HasPasswordAsync(user);
+        /// <summary>MySQL so chuỗi không phân biệt dấu (<c>á</c> = <c>a</c>) → so lại để không nhận nhầm email của người khác</summary>
+        private static bool IsSameEmail(UserEntity owner, string email) => string.Equals(owner.Email, email, StringComparison.OrdinalIgnoreCase);
 
-        public Task<bool> CheckPasswordAsync(UserEntity user, string password) => UserManager.CheckPasswordAsync(user, password);
-
-        public async Task<IReadOnlyList<string>> ResetPasswordAsync(UserEntity user, string newPassword)
+        private static void EnsureSucceeded(IdentityResult result)
         {
-            user.EmailConfirmed = true;
-            var token = await UserManager.GeneratePasswordResetTokenAsync(user);
-            var res = await UserManager.ResetPasswordAsync(user, token, newPassword);
-            return res.Succeeded ? [] : res.Errors.Select(e => e.Description).ToList();
-        }
-
-        public async Task<IReadOnlyList<string>> SetPasswordAsync(UserEntity user, string? currentPassword, string newPassword)
-        {
-            var res = currentPassword is null
-                ? await UserManager.AddPasswordAsync(user, newPassword)
-                : await UserManager.ChangePasswordAsync(user, currentPassword, newPassword);
-            return res.Succeeded ? [] : res.Errors.Select(e => e.Description).ToList();
+            if (!result.Succeeded)
+                throw new BusinessException(ErrorCode.RegistrationFailed, $"{ErrorMessage.RegistrationFailed} ({string.Join(", ", result.Errors.Select(e => e.Code))})");
         }
 
         public async Task UpdateProfileAsync(UserEntity user, string fullName, string? phoneNumber, CancellationToken cancellationToken = default)

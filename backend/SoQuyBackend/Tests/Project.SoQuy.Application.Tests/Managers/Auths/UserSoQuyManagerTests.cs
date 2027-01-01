@@ -4,7 +4,8 @@ using Moq;
 using Project.SoQuy.Domain.Entities;
 using Project.SoQuy.Domain.Managers.Auths;
 using Project.SoQuy.Domain.Models.Auths;
-using Project.SoQuy.Domain.Repositories.Base;
+using Project.SoQuy.Domain.Share.Constants.Auths;
+using Project.SoQuy.Domain.Share.Constants.Base;
 using Project.SoQuy.Domain.Share.Enums.Auths;
 using Project.SoQuy.Libs.Constants.ErrorCode;
 using Project.SoQuy.Libs.DependencyInjection;
@@ -13,11 +14,13 @@ using Project.SoQuy.Libs.Exceptions;
 namespace Project.SoQuy.Application.Tests.Managers.Auths
 {
     /// <summary>
-    /// UserSoQuyManager — tên người dùng khi đăng ký (Figma "Đăng ký - final") và đăng nhập bằng email/tên người dùng
+    /// Quy tắc tìm, nối và tạo tài khoản từ danh tính Google / Apple (bảng trong specs/002-dang-ky-dang-nhap/data-model.md)
     /// </summary>
     public class UserSoQuyManagerTests
     {
-        private readonly Mock<ILazyloadProvider> _lazyloadProvider = new();
+        private const string Email = "an@example.com";
+        private static readonly DateTime Now = new(2027, 1, 1, 8, 30, 0, DateTimeKind.Utc);
+
         private readonly Mock<UserManager<UserEntity>> _userManager;
         private readonly UserSoQuyManager _manager;
         private UserEntity? _created;
@@ -26,157 +29,190 @@ namespace Project.SoQuy.Application.Tests.Managers.Auths
         {
             _userManager = new Mock<UserManager<UserEntity>>(
                 Mock.Of<IUserStore<UserEntity>>(), null!, null!, null!, null!, null!, null!, null!, null!);
-            _userManager.Setup(x => x.CreateAsync(It.IsAny<UserEntity>(), It.IsAny<string>()))
-                .Callback<UserEntity, string>((u, _) => _created = u)
-                .ReturnsAsync(IdentityResult.Success);
             _userManager.Setup(x => x.CreateAsync(It.IsAny<UserEntity>()))
                 .Callback<UserEntity>(u => _created = u)
                 .ReturnsAsync(IdentityResult.Success);
             _userManager.Setup(x => x.AddLoginAsync(It.IsAny<UserEntity>(), It.IsAny<UserLoginInfo>())).ReturnsAsync(IdentityResult.Success);
             _userManager.Setup(x => x.AddToRoleAsync(It.IsAny<UserEntity>(), It.IsAny<string>())).ReturnsAsync(IdentityResult.Success);
+            _userManager.Setup(x => x.SetEmailAsync(It.IsAny<UserEntity>(), It.IsAny<string?>())).ReturnsAsync(IdentityResult.Success);
+            _userManager.Setup(x => x.GetLoginsAsync(It.IsAny<UserEntity>())).ReturnsAsync([]);
 
             var loggerFactory = new Mock<ILoggerFactory>();
             loggerFactory.Setup(x => x.CreateLogger(It.IsAny<string>())).Returns(Mock.Of<ILogger>());
-
-            _lazyloadProvider.Setup(x => x.LazyGetRequiredService<UserManager<UserEntity>>()).Returns(_userManager.Object);
-            _lazyloadProvider.Setup(x => x.LazyGetRequiredService<IUnitOfWork>()).Returns(Mock.Of<IUnitOfWork>());
-            _lazyloadProvider.Setup(x => x.LazyGetRequiredService<ILoggerFactory>()).Returns(loggerFactory.Object);
-
-            _manager = new UserSoQuyManager(_lazyloadProvider.Object);
+            var provider = new Mock<ILazyloadProvider>();
+            provider.Setup(x => x.LazyGetRequiredService<UserManager<UserEntity>>()).Returns(_userManager.Object);
+            provider.Setup(x => x.LazyGetRequiredService<ILoggerFactory>()).Returns(loggerFactory.Object);
+            _manager = new UserSoQuyManager(provider.Object) { Clock = () => Now };
         }
 
-        private static RegisterUser Register(string? userName) => new()
+        private static ExternalIdentity Google(string? email = Email) =>
+            new() { Provider = ProviderLogin.Google, Subject = "google-1", VerifiedEmail = email, Name = "An" };
+
+        private UserEntity ExistingUser(bool emailConfirmed, string email = Email)
         {
-            Email = "an@soquy.example",
-            Password = "Abc123",
-            FullName = "Nguyễn Văn An",
-            UserName = userName,
-        };
+            var user = new UserEntity { Id = Guid.NewGuid(), Email = email, EmailConfirmed = emailConfirmed };
+            _userManager.Setup(x => x.FindByEmailAsync(Email)).ReturnsAsync(user);
+            return user;
+        }
+
+        private void VerifyLinked(UserEntity user, Times times) =>
+            _userManager.Verify(x => x.AddLoginAsync(user, It.Is<UserLoginInfo>(l => l.LoginProvider == "Google" && l.ProviderKey == "google-1")), times);
+
+        // ---------- Tìm và nối ----------
 
         [Fact]
-        public async Task CreateDataUser_Google_TaoKhongMatKhauVaDaXacThucEmail()
+        public async Task KhopSub_VaoDungTaiKhoan_KhongXemEmail()
         {
-            await _manager.CreateDataUser(new RegisterUser
-            {
-                Email = "an@gmail.com",
-                FullName = "Nguyễn Văn An",
-                Provider = ProviderLogin.Google,
-                ProviderKey = "google-sub-1",
-            });
+            var user = new UserEntity { Id = Guid.NewGuid(), Email = "email-cu@example.com" };
+            _userManager.Setup(x => x.FindByLoginAsync("Google", "google-1")).ReturnsAsync(user);
 
-            // Hồi quy: trước đây gọi CreateAsync(user, "") → Identity trượt luật mật khẩu → lỗi 1010 khi đăng ký Google
-            _userManager.Verify(x => x.CreateAsync(It.IsAny<UserEntity>()), Times.Once);
-            _userManager.Verify(x => x.CreateAsync(It.IsAny<UserEntity>(), It.IsAny<string>()), Times.Never);
-            Assert.True(_created!.EmailConfirmed);
-            _userManager.Verify(x => x.AddLoginAsync(_created, It.Is<UserLoginInfo>(l => l.LoginProvider == "Google" && l.ProviderKey == "google-sub-1")), Times.Once);
-        }
-
-        [Fact]
-        public async Task CreateDataUser_Email_KiemTraMatKhauVaChuaXacThucEmail()
-        {
-            await _manager.CreateDataUser(Register(null));
-
-            _userManager.Verify(x => x.CreateAsync(It.IsAny<UserEntity>(), "Abc123"), Times.Once);
-            _userManager.Verify(x => x.CreateAsync(It.IsAny<UserEntity>()), Times.Never);
-            Assert.False(_created!.EmailConfirmed);
-        }
-
-        [Fact]
-        public async Task CreateDataUser_WithUserName_SavesUserName()
-        {
-            await _manager.CreateDataUser(Register("an.nguyen_01"));
-
-            Assert.Equal("an.nguyen_01", _created!.UserName);
-            Assert.Equal("an@soquy.example", _created.Email);
-        }
-
-        [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("   ")]
-        public async Task CreateDataUser_NoUserName_FallsBackToEmail(string? userName)
-        {
-            await _manager.CreateDataUser(Register(userName));
-
-            Assert.Equal("an@soquy.example", _created!.UserName);
-        }
-
-        [Theory]
-        [InlineData("ab")]
-        [InlineData("có dấu")]
-        [InlineData("an nguyen")]
-        [InlineData("an@nguyen")]
-        public async Task CreateDataUser_InvalidUserName_Throws1017(string userName)
-        {
-            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.CreateDataUser(Register(userName)));
-
-            Assert.Equal(ErrorCode.InvalidUserName, ex.ErrorCode);
-            _userManager.Verify(x => x.CreateAsync(It.IsAny<UserEntity>(), It.IsAny<string>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task CreateDataUser_DuplicateEmail_Throws1006_KhongPhaiLoiMatKhau()
-        {
-            _userManager.Setup(x => x.FindByEmailAsync("an@soquy.example")).ReturnsAsync(new UserEntity { Email = "an@soquy.example" });
-
-            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.CreateDataUser(Register(null)));
-
-            Assert.Equal(ErrorCode.AccountAlreadyExists, ex.ErrorCode);
-            _userManager.Verify(x => x.CreateAsync(It.IsAny<UserEntity>(), It.IsAny<string>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task CreateDataUser_IdentityDuplicateEmail_Throws1006()
-        {
-            // Hai yêu cầu cùng lúc: bước kiểm tra chưa thấy, Identity mới báo trùng
-            _userManager.Setup(x => x.CreateAsync(It.IsAny<UserEntity>(), It.IsAny<string>()))
-                .ReturnsAsync(IdentityResult.Failed(new IdentityError { Code = "DuplicateEmail", Description = "Email taken" }));
-
-            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.CreateDataUser(Register(null)));
-
-            Assert.Equal(ErrorCode.AccountAlreadyExists, ex.ErrorCode);
-        }
-
-        [Fact]
-        public async Task CreateDataUser_IdentityPasswordError_Throws1010()
-        {
-            _userManager.Setup(x => x.CreateAsync(It.IsAny<UserEntity>(), It.IsAny<string>()))
-                .ReturnsAsync(IdentityResult.Failed(new IdentityError { Code = "PasswordRequiresUpper", Description = "Upper" }));
-
-            var ex = await Assert.ThrowsAsync<AuthException>(() => _manager.CreateDataUser(Register(null)));
-
-            Assert.Equal(ErrorCode.InvalidPassword, ex.ErrorCode);
-        }
-
-        [Fact]
-        public async Task CreateDataUser_DuplicateUserName_Throws1016()
-        {
-            _userManager.Setup(x => x.FindByNameAsync("an.nguyen")).ReturnsAsync(new UserEntity { UserName = "an.nguyen" });
-
-            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.CreateDataUser(Register("an.nguyen")));
-
-            Assert.Equal(ErrorCode.UserNameAlreadyExists, ex.ErrorCode);
-            _userManager.Verify(x => x.CreateAsync(It.IsAny<UserEntity>(), It.IsAny<string>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task FindByEmailOrUserName_WithAt_SearchesByEmail()
-        {
-            var user = new UserEntity { Email = "an@soquy.example" };
-            _userManager.Setup(x => x.FindByEmailAsync("an@soquy.example")).ReturnsAsync(user);
-
-            Assert.Same(user, await _manager.FindByEmailOrUserNameAsync(" an@soquy.example "));
-            _userManager.Verify(x => x.FindByNameAsync(It.IsAny<string>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task FindByEmailOrUserName_WithoutAt_SearchesByUserName()
-        {
-            var user = new UserEntity { UserName = "an.nguyen" };
-            _userManager.Setup(x => x.FindByNameAsync("an.nguyen")).ReturnsAsync(user);
-
-            Assert.Same(user, await _manager.FindByEmailOrUserNameAsync("an.nguyen"));
+            Assert.Same(user, await _manager.FindOrLinkAsync(Google("email-moi@example.com")));
             _userManager.Verify(x => x.FindByEmailAsync(It.IsAny<string>()), Times.Never);
+            VerifyLinked(user, Times.Never());
+        }
+
+        [Fact]
+        public async Task EmailDaXacMinh_KhopTaiKhoanApple_NoiThemGoogle()
+        {
+            var user = ExistingUser(emailConfirmed: true);
+            _userManager.Setup(x => x.GetLoginsAsync(user)).ReturnsAsync([new UserLoginInfo("Apple", "apple-1", null)]);
+
+            Assert.Same(user, await _manager.FindOrLinkAsync(Google()));
+            VerifyLinked(user, Times.Once());
+        }
+
+        [Fact]
+        public async Task TaiKhoanChuaXacThucEmail_KhongNoi()
+        {
+            var user = ExistingUser(emailConfirmed: false);
+
+            Assert.Null(await _manager.FindOrLinkAsync(Google()));
+            VerifyLinked(user, Times.Never());
+        }
+
+        [Fact]
+        public async Task TaiKhoanDaCoGoogleKhac_KhongNoi()
+        {
+            var user = ExistingUser(emailConfirmed: true);
+            _userManager.Setup(x => x.GetLoginsAsync(user)).ReturnsAsync([new UserLoginInfo("Google", "google-khac", null)]);
+
+            Assert.Null(await _manager.FindOrLinkAsync(Google()));
+            VerifyLinked(user, Times.Never());
+        }
+
+        [Fact]
+        public async Task EmailChiKhacDau_MySqlCoiLaTrung_KhongNoi()
+        {
+            // utf8mb4_0900_ai_ci trả về tài khoản này khi tìm "an@example.com"
+            var user = ExistingUser(emailConfirmed: true, email: "án@example.com");
+
+            Assert.Null(await _manager.FindOrLinkAsync(Google()));
+            VerifyLinked(user, Times.Never());
+        }
+
+        [Fact]
+        public async Task KhongCoEmailDaXacMinh_LaNguoiMoi()
+        {
+            Assert.Null(await _manager.FindOrLinkAsync(Google(email: null)));
+            _userManager.Verify(x => x.FindByEmailAsync(It.IsAny<string>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task IdentityTuChoiNoi_Loi1007()
+        {
+            ExistingUser(emailConfirmed: true);
+            _userManager.Setup(x => x.AddLoginAsync(It.IsAny<UserEntity>(), It.IsAny<UserLoginInfo>()))
+                .ReturnsAsync(IdentityResult.Failed(new IdentityError { Code = "LoginAlreadyAssociated" }));
+
+            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.FindOrLinkAsync(Google()));
+
+            Assert.Equal(ErrorCode.RegistrationFailed, ex.ErrorCode);
+        }
+
+        // ---------- Tạo mới ----------
+
+        [Fact]
+        public async Task TaoMoi_LuuTenEmailDieuKhoan_CachDangNhap_VaiTro()
+        {
+            var user = await _manager.CreateFromExternalAsync(Google(), "  Nguyễn An ");
+
+            Assert.Same(_created, user);
+            Assert.Equal("Nguyễn An", user.FullName);
+            Assert.Equal(Email, user.Email);
+            Assert.True(user.EmailConfirmed);
+            Assert.Equal(user.Id.ToString("N"), user.UserName);
+            Assert.Equal(LegalConstants.CurrentVersion, user.LegalAcceptedVersion);
+            Assert.Equal(Now, user.LegalAcceptedAt);
+            Assert.Null(user.AvatarUrl);
+            VerifyLinked(user, Times.Once());
+            _userManager.Verify(x => x.AddToRoleAsync(user, RoleConstants.Customer), Times.Once);
+        }
+
+        [Fact]
+        public async Task TaoMoi_KhongCoEmail_DeTrong()
+        {
+            var user = await _manager.CreateFromExternalAsync(Google(email: null), "An");
+
+            Assert.Null(user.Email);
+            Assert.False(user.EmailConfirmed);
+        }
+
+        [Fact]
+        public async Task TaoMoi_EmailThuocTaiKhoanDaXacThuc_DeTrongEmail()
+        {
+            var owner = ExistingUser(emailConfirmed: true);
+
+            var user = await _manager.CreateFromExternalAsync(Google(), "An");
+
+            Assert.Null(user.Email);
+            _userManager.Verify(x => x.SetEmailAsync(owner, It.IsAny<string?>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task TaoMoi_EmailOTaiKhoanChuaXacThuc_GoKhoiTaiKhoanCu()
+        {
+            var squatter = ExistingUser(emailConfirmed: false);
+
+            var user = await _manager.CreateFromExternalAsync(Google(), "An");
+
+            _userManager.Verify(x => x.SetEmailAsync(squatter, null), Times.Once);
+            Assert.Equal(Email, user.Email);
+            Assert.True(user.EmailConfirmed);
+        }
+
+        [Fact]
+        public async Task TaoMoi_TenTrong_Loi101()
+        {
+            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.CreateFromExternalAsync(Google(), "   "));
+
+            Assert.Equal(ErrorCode.ContentIsEmpty, ex.ErrorCode);
+            _userManager.Verify(x => x.CreateAsync(It.IsAny<UserEntity>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task TaoMoi_IdentityTuChoi_Loi1007()
+        {
+            _userManager.Setup(x => x.CreateAsync(It.IsAny<UserEntity>()))
+                .ReturnsAsync(IdentityResult.Failed(new IdentityError { Code = "InvalidUserName" }));
+
+            var ex = await Assert.ThrowsAsync<BusinessException>(() => _manager.CreateFromExternalAsync(Google(), "An"));
+
+            Assert.Equal(ErrorCode.RegistrationFailed, ex.ErrorCode);
+        }
+
+        // ---------- Đồng ý điều khoản sau khi có tài khoản ----------
+
+        [Fact]
+        public async Task AcceptLegal_DatPhienBanThoiDiem_LuuQuaIdentity()
+        {
+            _userManager.Setup(x => x.UpdateAsync(It.IsAny<UserEntity>())).ReturnsAsync(IdentityResult.Success);
+            var user = new UserEntity { Id = Guid.NewGuid() };
+
+            await _manager.AcceptLegalAsync(user, LegalConstants.CurrentVersion);
+
+            Assert.Equal(LegalConstants.CurrentVersion, user.LegalAcceptedVersion);
+            Assert.Equal(Now, user.LegalAcceptedAt);
+            _userManager.Verify(x => x.UpdateAsync(user), Times.Once);
         }
     }
 }

@@ -77,8 +77,8 @@ builder.Services.GetGoogleConfig(builder.Configuration);
 builder.Services.AddGoogleFactory();
 builder.Services.GetAppleConfig(builder.Configuration);
 builder.Services.AddAppleFactory();
-// Gửi mã xác thực qua email. Hộp thư dự án: điền EmailConfig:SmtpPass (mật khẩu ứng dụng Gmail) trong
-// Config/Email.json; chưa điền ở Development → mã in ra log "[DEV EMAIL]".
+// Gửi email (chưa luồng nào dùng, giữ cho tính năng sau). Điền EmailConfig:SmtpPass trong Config/Email.json;
+// chưa điền ở Development → nội dung in ra log "[DEV EMAIL]".
 builder.Services.AddEmailFactory();
 
 // Đăng ký AutoMapper

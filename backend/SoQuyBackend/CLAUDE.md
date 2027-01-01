@@ -33,7 +33,7 @@ Lib/
   Project.SoQuy.Cache                 Cache
 Presentation/
   SoQuy.Controller.Base               SoQuyBaseController<T>
-  SoQuy.Controller.Auth               Đăng ký, đăng nhập, OTP, 2 lớp, token
+  SoQuy.Controller.Auth               Đăng ký, đăng nhập bằng Google / Apple, token
   SoQuy.Controller.Business           Hồ sơ người dùng, văn bản pháp lý — nghiệp vụ mới đặt ở đây
 Tests/Project.SoQuy.Application.Tests xUnit + Moq
 ```
@@ -59,10 +59,11 @@ Phụ thuộc: `Presentation → Application → Domain ← Infrastructure`.
 
 | File | Mục | Ghi chú |
 |---|---|---|
-| `auth.json` | `AuthConfig` | Khoá JWT, hạn token |
+| `auth.json` | `AuthConfig` | Khoá JWT, hạn token (`RefreshTokenTime` 10 năm: giữ đăng nhập tới khi tự đăng xuất) |
 | `connection.json` | `ConnectionString` | Mật khẩu phải khớp `MYSQL_PASSWORD` trong `backend/.env` |
-| `Email.json` | `EmailConfig` | SMTP; trống + Development → mã in log `[DEV EMAIL]` |
-| `Google.json`, `Apple.json` | `GoogleConfig`, `AppleConfig` | Chưa điền |
+| `Email.json` | `EmailConfig` | SMTP; trống + Development → thư in log `[DEV EMAIL]`. Hiện chưa tính năng nào gửi thư |
+| `Google.json` | `GoogleConfig` | `ClientIds` trống → từ chối MỌI token Google. Điền web client ID app đang dùng |
+| `Apple.json` | `AppleConfig` | `ClientIds` = bundle ID iOS + Services ID (Android). `AppReturnUrl`: link đưa kết quả về app Android |
 | `storage.json` | `StorageConfig` | Nơi lưu ảnh tải lên, giới hạn dung lượng |
 | `cache.json`, `elastic.json` | — | Cache, log tập trung (trống) |
 
@@ -73,16 +74,20 @@ production dùng `Config-prod/` (Dockerfile chép vào image, đã gitignore, **
 
 | Endpoint | Việc |
 |---|---|
-| `register` → `verify-email` / `resend-verification-email` | Đăng ký, xác thực email bằng OTP |
-| `login` | Email hoặc tên đăng nhập + mật khẩu. Bật 2 lớp → trả `requiresTwoFactor` + `email`, gửi mã |
-| `verify-2fa-login` | `{ email, code }` → token |
-| `enable-2fa`, `confirm-enable-2fa` | Bật 2 lớp (app chưa có màn bật) |
-| `login/google`, `login/apple` | Tìm theo email, chưa có thì tạo tài khoản |
-| `refresh-token` | Xoay vòng refresh token |
-| `forgot-password` → `forgot-password/verify` | Đặt lại mật khẩu bằng OTP |
-| `change-password`, `logout` | Cần đăng nhập |
+| `login/google`, `login/apple` | Có tài khoản → token. Chưa có → 200 `requiresRegistration` + `legalVersion`, KHÔNG lưu gì |
+| `register/google`, `register/apple` | Người dùng đã xác nhận tên + điều khoản → tạo tài khoản. Gọi lặp lại an toàn |
+| `login/apple/callback` | Apple gọi trong luồng Android → 302 về app. Không đăng nhập, không lưu |
+| `refresh-token` | Xoay vòng refresh token trong cùng phiên |
+| `logout` | Thu hồi phiên của máy đó, có hiệu lực ngay |
 
-Apple: kiểm chữ ký, `iss`, `aud` ∈ `AppleConfig:ClientIds`, hạn, nonce.
+- CHỈ Google và Apple; không có mật khẩu, OTP, 2 lớp. Chưa điền cấu hình thì không ai đăng nhập được, kể cả trên máy phát triển.
+- ID token: kiểm chữ ký, `iss`, `aud` ∈ `ClientIds`, hạn, nonce (Apple) bằng lớp chung ở `Project.SoQuy.Integration`.
+  Không lấy được khoá của nhà cung cấp → 503 / 1025.
+- Nhận ra người dùng theo `(provider, sub)`; email chỉ dùng để nối tài khoản khi đã xác minh.
+- Mỗi lần đăng nhập là một phiên (`RefreshTokenEntity.SessionId`, claim `sid`), kiểm ở mỗi yêu cầu có token.
+- `[AllowAnonymous]` đặt trên TỪNG action; thêm endpoint ẩn danh → cập nhật `AnonymousEndpointTests`.
+
+Chi tiết: `specs/002-dang-ky-dang-nhap/contracts/auth-api.md`.
 
 ## Business API
 

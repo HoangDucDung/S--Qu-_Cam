@@ -10,26 +10,11 @@ namespace Project.SoQuy.Domain.Share.Constants.Auths
         /// <summary>Email — cột <c>AspNetUsers.Email</c> varchar(256)</summary>
         public const int EmailMaxLength = 256;
 
-        /// <summary>Ô đăng nhập nhận email hoặc tên người dùng → theo email (dài hơn)</summary>
-        public const int LoginIdentifierMaxLength = EmailMaxLength;
-
-        /// <summary>Họ và tên (đăng ký + sửa hồ sơ)</summary>
+        /// <summary>Họ và tên (xác nhận tạo tài khoản + sửa hồ sơ)</summary>
         public const int FullNameMaxLength = 50;
 
         /// <summary>Số điện thoại hồ sơ, trước chuẩn hoá (còn khoảng trắng / dấu)</summary>
         public const int PhoneNumberMaxLength = 20;
-
-        /// <summary>Tên người dùng: 3–30 ký tự chữ không dấu, số, dấu chấm, gạch dưới</summary>
-        public const string UserNamePattern = @"^[A-Za-z0-9._]{3,30}$";
-
-        /// <summary>Mật khẩu tối thiểu (Identity còn đòi chữ thường, chữ hoa, số)</summary>
-        public const int PasswordMinLength = 6;
-
-        /// <summary>Mật khẩu tối đa — chỉ lưu bản băm, giới hạn để chặn chuỗi cực dài</summary>
-        public const int PasswordMaxLength = 128;
-
-        /// <summary>Mã xác thực / OTP gửi qua email (6 số; để dư cho khoảng trắng khi dán)</summary>
-        public const int VerificationCodeMaxLength = 10;
 
         /// <summary>ID token Google (JWT) gửi lên khi đăng nhập Google</summary>
         public const int GoogleIdTokenMaxLength = 4096;
@@ -42,6 +27,9 @@ namespace Project.SoQuy.Domain.Share.Constants.Auths
 
         /// <summary>Nonce gốc app tạo cho mỗi lần đăng nhập Apple (UUID / chuỗi ngẫu nhiên)</summary>
         public const int AppleNonceMaxLength = 128;
+
+        /// <summary>Chuỗi <c>state</c> app tạo khi mở trang đăng nhập Apple trên Android</summary>
+        public const int AppleStateMaxLength = 128;
 
         /// <summary>Refresh token — cột <c>RefreshTokens.RefreshToken</c> varchar(128)</summary>
         public const int RefreshTokenMaxLength = 128;

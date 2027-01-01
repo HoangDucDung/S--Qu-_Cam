@@ -25,11 +25,6 @@
         public string? PhoneNumber { get; set; }
 
         /// <summary>
-        /// Tài khoản đã có mật khẩu chưa (Google chưa đặt → false) — app dùng cho màn Đổi mật khẩu
-        /// </summary>
-        public bool HasPassword { get; set; }
-
-        /// <summary>
         /// Phiên bản văn bản pháp lý hiện hành — app so với <see cref="LegalAcceptedVersion"/> để biết có cần hỏi đồng ý
         /// </summary>
         public string LegalVersion { get; set; } = string.Empty;

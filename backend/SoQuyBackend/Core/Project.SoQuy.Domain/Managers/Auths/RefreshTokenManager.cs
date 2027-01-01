@@ -26,7 +26,7 @@ namespace Project.SoQuy.Domain.Managers.Auths
                 .Replace('/', '_');
         }
 
-        public async Task<RefreshTokenEntity> ValidateAndRevokeAsync(string refreshToken, string? accessToken, CancellationToken cancellationToken = default)
+        public async Task<RefreshTokenEntity> ConsumeAsync(string refreshToken, string? accessToken, CancellationToken cancellationToken = default)
         {
             var entity = await RefreshTokenRepository.GetByRefreshTokenAsync(refreshToken, cancellationToken)
                 ?? throw new AuthException(ErrorCode.RefreshTokenRevoked, ErrorMessage.RefreshTokenRevoked);
@@ -34,47 +34,68 @@ namespace Project.SoQuy.Domain.Managers.Auths
             if (entity.ExpiresAt < GenerateExtentions.Now)
                 throw new AuthException(ErrorCode.RefreshTokenExpired, ErrorMessage.RefreshTokenExpired);
 
-            if (entity.IsRevoked)
-            {
-                // Reuse attack: thu hồi toàn bộ token của user rồi throw
-                await RefreshTokenRepository.RevokeAllByUserIdAsync(entity.UserId, cancellationToken);
-                throw new AuthException(ErrorCode.RefreshTokenReuseDetected, ErrorMessage.RefreshTokenReuseDetected);
-            }
-
             if (accessToken.IsNullOrEmpty() || accessToken != entity.AccessToken)
                 throw new AuthException(ErrorCode.RefreshTokenAccessTokenMismatch, ErrorMessage.RefreshTokenAccessTokenMismatch);
+
+            if (entity.IsRevoked)
+            {
+                await AllowRetryOrRevokeSessionAsync(entity, cancellationToken);
+                return entity;
+            }
 
             entity.IsRevoked = true;
             return entity;
         }
 
-        public async Task CreateAsync(Guid userId, string refreshToken, string accessToken, string? deviceName, CancellationToken cancellationToken = default)
+        /// <summary>
+        /// Token cũ được gửi lại. Chỉ cho qua khi token thay thế còn nguyên (app chưa nhận được nó); mọi trường hợp khác là
+        /// có hai bên cùng giữ token của phiên này → thu hồi phiên.
+        /// </summary>
+        private async Task AllowRetryOrRevokeSessionAsync(RefreshTokenEntity entity, CancellationToken cancellationToken)
         {
+            if (entity.ReplacedByTokenId is Guid successorId)
+            {
+                var successor = await RefreshTokenRepository.GetByIdAsync(successorId, cancellationToken);
+                if (successor is { IsRevoked: false })
+                {
+                    successor.IsRevoked = true;
+                    return;
+                }
+            }
+
+            await RefreshTokenRepository.RevokeBySessionIdAsync(entity.SessionId, cancellationToken);
+            throw entity.ReplacedByTokenId is null
+                ? new AuthException(ErrorCode.RefreshTokenRevoked, ErrorMessage.RefreshTokenRevoked)
+                : new AuthException(ErrorCode.RefreshTokenReuseDetected, ErrorMessage.RefreshTokenReuseDetected);
+        }
+
+        public async Task CreateAsync(Guid userId, Guid sessionId, string refreshToken, string accessToken, string? deviceName,
+            RefreshTokenEntity? replaced = null, CancellationToken cancellationToken = default)
+        {
+            var now = GenerateExtentions.Now;
             var entity = new RefreshTokenEntity
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
+                SessionId = sessionId,
                 RefreshToken = refreshToken,
                 AccessToken = accessToken,
-                ExpiresAt = GenerateExtentions.Now.AddSeconds(AuthConfig.RefreshTokenTime),
-                CreatedAt = GenerateExtentions.Now,
+                ExpiresAt = now.AddSeconds(AuthConfig.RefreshTokenTime),
+                CreatedAt = now,
                 IsRevoked = false,
                 DeviceName = deviceName
             };
 
             await RefreshTokenRepository.AddAsync(entity, cancellationToken);
+            if (replaced is not null) replaced.ReplacedByTokenId = entity.Id;
         }
 
-        public async Task RevokeAsync(string refreshToken, CancellationToken cancellationToken = default)
+        public async Task RevokeSessionAsync(string refreshToken, CancellationToken cancellationToken = default)
         {
             var entity = await RefreshTokenRepository.GetByRefreshTokenAsync(refreshToken, cancellationToken);
             if (entity == null) return; // idempotent
 
-            entity.IsRevoked = true;
+            await RefreshTokenRepository.RevokeBySessionIdAsync(entity.SessionId, cancellationToken);
         }
-
-        public Task RevokeAllAsync(Guid userId, CancellationToken cancellationToken = default)
-            => RefreshTokenRepository.RevokeAllByUserIdAsync(userId, cancellationToken);
-
     }
 }

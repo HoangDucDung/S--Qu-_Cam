@@ -8,6 +8,7 @@
     "ClientSecretLifetime": "00:05:00",
     "ClockSkew": "00:02:00",
     "ClientIds": [ "vn.com.soquy" ],
+    "AppReturnUrl": "soquy://auth/apple",
     "TeamId": "",
     "KeyId": "",
     "PrivateKey": ""

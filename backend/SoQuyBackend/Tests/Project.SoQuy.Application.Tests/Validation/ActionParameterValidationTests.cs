@@ -3,7 +3,6 @@ using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
 using SoQuy.Controller.Auth.Controllers;
 using SoQuy.Controller.Business.Controllers;
-using Project.SoQuy.Domain.Share.Constants.Auths;
 using Project.SoQuy.Libs.Constants.ErrorCode;
 using Project.SoQuy.Libs.Validation;
 
@@ -44,33 +43,6 @@ namespace Project.SoQuy.Application.Tests.Validation
                 .ToList();
 
             Assert.True(missing.Count == 0, "Thiếu [Display] + [MaxLength] có mã 108: " + string.Join(", ", missing));
-        }
-
-        [Fact]
-        public void GuiLaiMaXacThuc_EmailQuaDai_Bao108()
-            => AssertLimit(typeof(AuthController), nameof(AuthController.ResendVerificationEmail), "email", UserFieldConstants.EmailMaxLength);
-
-        private static void AssertLimit(Type controller, string action, string parameterName, int max)
-        {
-            var parameter = controller.GetMethod(action)!.GetParameters().Single(p => p.Name == parameterName);
-            var display = parameter.GetCustomAttribute<DisplayAttribute>()!.Name!;
-            var attributes = parameter.GetCustomAttributes<ValidationAttribute>().ToList();
-
-            Assert.Equal(max, parameter.GetCustomAttribute<MaxLengthAttribute>()!.Length);
-            Assert.Null(Validate(new string('a', max), display, attributes));
-
-            var error = Validate(new string('a', max + 1), display, attributes);
-            Assert.NotNull(error);
-            var (code, message) = ValidationErrorParser.Parse(error);
-            Assert.Equal(ErrorCode.FieldTooLong, code);
-            Assert.Equal($"{display} tối đa {max} ký tự.", message);
-        }
-
-        private static string? Validate(string value, string display, IEnumerable<ValidationAttribute> attributes)
-        {
-            var results = new List<ValidationResult>();
-            var context = new ValidationContext(new object()) { DisplayName = display };
-            return Validator.TryValidateValue(value, context, results, attributes) ? null : results[0].ErrorMessage;
         }
     }
 }

@@ -2,7 +2,7 @@ namespace Project.SoQuy.Libs.Http.Responses
 {
     /// <summary>
     /// Wrapper chuẩn hóa response không cần trả kèm dữ liệu.
-    /// Dùng cho các endpoint như: xác thực email, bật 2FA, xóa,...
+    /// Dùng cho các endpoint chỉ báo thành công hay không, như xóa.
     /// </summary>
     public class ApiResponse
     {

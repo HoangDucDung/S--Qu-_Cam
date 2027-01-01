@@ -18,7 +18,8 @@
         public int ExpiresTime { get; }
 
         /// <summary>
-        /// Thời hạn refresh token (<c>RefreshTokenManager.CreateAsync</c>), tính bằng GIÂY — VD 2592000 = 30 ngày
+        /// Thời hạn refresh token (<c>RefreshTokenManager.CreateAsync</c>), tính bằng GIÂY — 315360000 = 10 năm:
+        /// người dùng ở lại trong app tới khi tự đăng xuất
         /// </summary>
         public int RefreshTokenTime { get; }
     }

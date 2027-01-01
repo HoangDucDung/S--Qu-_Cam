@@ -14,7 +14,6 @@ namespace SoQuy.Controller.Business.Controllers
     /// Văn bản pháp lý công khai: Điều khoản dịch vụ, Chính sách quyền riêng tư — trang HTML mở thẳng trên trình
     /// duyệt, dùng làm đường dẫn điền vào Google Play, App Store, màn hình đồng ý OAuth
     /// </summary>
-    [AllowAnonymous]
     public class LegalController(ILazyloadProvider lazyloadProvider) : SoQuyBaseController<LegalController>(lazyloadProvider)
     {
         private const string HtmlContentType = "text/html; charset=utf-8";
@@ -36,6 +35,7 @@ namespace SoQuy.Controller.Business.Controllers
         /// | 108 | ValidationTooLong | `key` / `lang` quá dài (HTTP 400) |
         /// </remarks>
         [HttpGet("{key}")]
+        [AllowAnonymous]
         // Không dùng [Produces("text/html")]: nó ép cả phản hồi lỗi JSON (400 / 404) sang HTML → 406
         [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
         [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]

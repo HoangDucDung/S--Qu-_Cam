@@ -197,6 +197,12 @@ namespace Project.SoQuy.Infrastructure.MySql.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("varchar(128)");
 
+                    b.Property<Guid?>("ReplacedByTokenId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("char(36)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("char(36)");
 
@@ -204,6 +210,8 @@ namespace Project.SoQuy.Infrastructure.MySql.Migrations
 
                     b.HasIndex("RefreshToken")
                         .IsUnique();
+
+                    b.HasIndex("SessionId");
 
                     b.HasIndex("UserId");
 
@@ -291,6 +299,7 @@ namespace Project.SoQuy.Infrastructure.MySql.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedEmail")
+                        .IsUnique()
                         .HasDatabaseName("EmailIndex");
 
                     b.HasIndex("NormalizedUserName")

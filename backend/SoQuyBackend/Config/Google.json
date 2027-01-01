@@ -1,5 +1,9 @@
 {
   "GoogleConfig": {
-    "Url": "https://www.googleapis.com"
+    "KeysUrl": "https://www.googleapis.com/oauth2/v3/certs",
+    "Issuers": [ "https://accounts.google.com", "accounts.google.com" ],
+    "ClientIds": [],
+    "KeysLifetime": "12:00:00",
+    "ClockSkew": "00:02:00"
   }
 }

@@ -26,9 +26,6 @@ namespace Project.SoQuy.Libs.Constants.ErrorMessage
         /// <summary>Định dạng chung (<c>[EmailAddress]</c>, <c>[Url]</c>, <c>[EnumDataType]</c>…)</summary>
         public const string ValidationInvalidFormat = "110|{0} không hợp lệ.";
 
-        /// <summary><c>[RegularExpression]</c> của tên người dùng</summary>
-        public const string ValidationUserNameFormat = "110|Tên người dùng chỉ gồm 3–30 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới.";
-
         /// <summary><c>[Range]</c>: {1} = cận dưới, {2} = cận trên</summary>
         public const string ValidationOutOfRange = "111|{0} phải từ {1} đến {2}.";
 
