@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -6,6 +7,8 @@ using Moq;
 using Project.SoQuy.Application.Tests.TestSupport;
 using Project.SoQuy.Domain.Share.Config;
 using Project.SoQuy.Integration.Apple.Services;
+using Project.SoQuy.Libs.Constants.ErrorCode;
+using Project.SoQuy.Libs.Exceptions;
 
 namespace Project.SoQuy.Application.Tests.Integrations
 {
@@ -21,6 +24,7 @@ namespace Project.SoQuy.Application.Tests.Integrations
         private const string RevokeUrl = Issuer + "/test/revoke";
         private static readonly TimeSpan SecretLifetime = TimeSpan.FromMinutes(7);
         private const string BundleId = "vn.com.soquy";
+        private const string ServicesId = "vn.com.soquy.web";
         private const string RawNonce = "raw-nonce-123";
 
         private readonly IdentityTokenIssuer _issuer = new(KeysUrl);
@@ -132,6 +136,128 @@ namespace Project.SoQuy.Application.Tests.Integrations
 
             Assert.False(await _service.RevokeAsync(code, subject, CancellationToken.None));
             _clients.Verify(x => x.CreateClient(It.IsAny<string>()), Times.Never);
+        }
+
+        // ---------- Đổi mã ủy quyền, ngắt quyền ----------
+
+        private readonly FakeHttpHandler _http = new();
+
+        private void UseSigningKey()
+        {
+            using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            _config.SetupGet(x => x.TeamId).Returns("TEAM");
+            _config.SetupGet(x => x.KeyId).Returns("KEY");
+            _config.SetupGet(x => x.PrivateKey).Returns(key.ExportPkcs8PrivateKeyPem());
+            _config.SetupGet(x => x.ClientIds).Returns([BundleId, ServicesId]);
+            _clients.Setup(x => x.CreateClient("AppleRevocation")).Returns(() => new HttpClient(_http, disposeHandler: false));
+        }
+
+        private static async Task AssertUnavailableAsync(Func<Task> action)
+        {
+            var ex = await Assert.ThrowsAsync<BusinessException>(action);
+            Assert.Equal(ErrorCode.ExternalProviderUnavailable, ex.ErrorCode);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, ex.StatusCode);
+        }
+
+        [Theory]
+        [InlineData(BundleId, null)]                               // iOS
+        [InlineData(ServicesId, "https://soquy.test/callback")]    // Android, web
+        public async Task DoiMa_Dung_DungClientIdVaRedirectUriDuocTruyen(string clientId, string? redirectUri)
+        {
+            UseSigningKey();
+            _http.Reply(HttpStatusCode.OK, new { id_token = CreateToken(audience: clientId, nonce: Sha256Hex(RawNonce)), refresh_token = "refresh" });
+
+            var grant = await _service.ExchangeCodeAsync("ma-dung", clientId, redirectUri, RawNonce);
+
+            Assert.Equal(("apple-sub-1", clientId, "refresh"), (grant!.Subject, grant.ClientId, grant.RefreshToken));
+            var (url, form) = Assert.Single(_http.Calls);
+            Assert.Equal(TokenUrl, url);
+            Assert.Equal(clientId, form["client_id"]);
+            Assert.Equal("ma-dung", form["code"]);
+            Assert.Equal(redirectUri, form["redirect_uri"]);
+            var secret = new JwtSecurityTokenHandler().ReadJwtToken(form["client_secret"]);
+            Assert.Equal(clientId, secret.Subject);
+            Assert.Equal("TEAM", secret.Issuer);
+            Assert.Equal(Issuer, Assert.Single(secret.Audiences));
+            Assert.Equal(SecretLifetime, secret.ValidTo - secret.IssuedAt);
+        }
+
+        [Fact]
+        public async Task DoiMa_SaiNonce_SaiAud_ThieuIdToken_TraNull()
+        {
+            UseSigningKey();
+            _http.Reply(HttpStatusCode.OK, new { id_token = CreateToken(nonce: Sha256Hex("khac")), refresh_token = "refresh" })
+                // aud thuộc ClientIds nhưng khác client_id vừa dùng
+                .Reply(HttpStatusCode.OK, new { id_token = CreateToken(audience: ServicesId, nonce: Sha256Hex(RawNonce)), refresh_token = "refresh" })
+                .Reply(HttpStatusCode.OK, new { refresh_token = "refresh" });
+
+            for (var i = 0; i < 3; i++)
+                Assert.Null(await _service.ExchangeCodeAsync("ma", BundleId, null, RawNonce));
+        }
+
+        [Fact]
+        public async Task DoiMa_AppleTuChoiMa_TraNull()
+        {
+            UseSigningKey();
+            _http.Reply(HttpStatusCode.BadRequest, new { error = "invalid_grant" });
+
+            Assert.Null(await _service.ExchangeCodeAsync("ma-sai", BundleId, null, RawNonce));
+        }
+
+        [Fact]
+        public async Task DoiMa_ThieuHoacSaiKhoaRieng_503_KhongGoiApple()
+        {
+            UseSigningKey();
+            _config.SetupGet(x => x.PrivateKey).Returns("khong phai PEM");
+            await AssertUnavailableAsync(() => _service.ExchangeCodeAsync("ma", BundleId, null, null));
+            _config.SetupGet(x => x.PrivateKey).Returns("");
+            await AssertUnavailableAsync(() => _service.ExchangeCodeAsync("ma", BundleId, null, null));
+            await AssertUnavailableAsync(() => _service.RevokeTokenAsync("refresh", BundleId));
+
+            Assert.Empty(_http.Calls);
+        }
+
+        [Fact]
+        public async Task DoiMa_LoiMang_QuaGio_AppleLoi_SaiKhoa_PhanHoiHong_503()
+        {
+            UseSigningKey();
+            _http.Throw(new HttpRequestException())
+                .Throw(new TaskCanceledException())
+                .Reply(HttpStatusCode.BadGateway)
+                .Reply(HttpStatusCode.BadRequest, new { error = "invalid_client" })
+                .Reply(HttpStatusCode.OK, "null");
+
+            for (var i = 0; i < 5; i++)
+                await AssertUnavailableAsync(() => _service.ExchangeCodeAsync("ma", BundleId, null, null));
+            Assert.Equal(5, _http.Calls.Count);
+        }
+
+        [Fact]
+        public async Task ThuHoi_DungClientIdDaLuu_LapLaiVanDat()
+        {
+            UseSigningKey();
+            _http.Reply(HttpStatusCode.OK).Reply(HttpStatusCode.OK);
+
+            await _service.RevokeTokenAsync("refresh", ServicesId);
+            await _service.RevokeTokenAsync("refresh", ServicesId);
+
+            Assert.All(_http.Calls, call =>
+            {
+                Assert.Equal(RevokeUrl, call.Url);
+                Assert.Equal(ServicesId, call.Form["client_id"]);
+                Assert.Equal("refresh", call.Form["token"]);
+                Assert.Equal("refresh_token", call.Form["token_type_hint"]);
+            });
+        }
+
+        [Fact]
+        public async Task ThuHoi_KhongDuoc_503()
+        {
+            UseSigningKey();
+            _http.Reply(HttpStatusCode.BadRequest, new { error = "invalid_client" }).Throw(new HttpRequestException());
+
+            await AssertUnavailableAsync(() => _service.RevokeTokenAsync("refresh", BundleId));
+            await AssertUnavailableAsync(() => _service.RevokeTokenAsync("refresh", BundleId));
         }
 
         private static string Sha256Hex(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));

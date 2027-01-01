@@ -6,6 +6,7 @@ using Project.SoQuy.Domain.Share.Config;
 using Project.SoQuy.Host.Base.Configs;
 using Project.SoQuy.Libs.Constants.ErrorCode;
 using Project.SoQuy.Libs.Exceptions;
+using Project.SoQuy.Libs.Helpers;
 
 namespace Project.SoQuy.Host.Base.Base.Configs
 {
@@ -56,6 +57,23 @@ namespace Project.SoQuy.Host.Base.Base.Configs
                 config.RootPath = Path.GetFullPath(config.RootPath, contentRootPath);
             });
             services.AddSingleton<IStorageConfig>(sp => sp.GetRequiredService<IOptions<StorageConfig>>().Value);
+        }
+
+        /// <summary>
+        /// Đăng ký cấu hình xóa tài khoản. Khóa mã hóa thiếu, sai base64 hoặc không đủ 32 byte → ném lỗi ngay, API không khởi động: phát hiện
+        /// sau 14 ngày thì đã không cứu được yêu cầu nào.
+        /// </summary>
+        public static void GetAccountDeletionConfig(this IServiceCollection services, IConfiguration configuration)
+        {
+            GetSectionConfigure<AccountDeletionConfig>(services, configuration, ConfigKeyConstant.AccountDeletionConfig);
+
+            var key = configuration.GetSection(ConfigKeyConstant.AccountDeletionConfig)[nameof(AccountDeletionConfig.EncryptionKey)] ?? string.Empty;
+            var bytes = new byte[key.Length];
+            if (!Convert.TryFromBase64String(key, bytes, out var length) || length != AesGcmText.KeySizeInBytes)
+                throw new InvalidOperationException(
+                    $"{ConfigKeyConstant.AccountDeletionConfig}:{nameof(AccountDeletionConfig.EncryptionKey)} phải là {AesGcmText.KeySizeInBytes} byte dạng base64.");
+
+            services.AddSingleton<IAccountDeletionConfig>(sp => sp.GetRequiredService<IOptions<AccountDeletionConfig>>().Value);
         }
 
         #region Integration

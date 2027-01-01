@@ -34,7 +34,7 @@ Lib/
 Presentation/
   SoQuy.Controller.Base               SoQuyBaseController<T>
   SoQuy.Controller.Auth               Đăng ký, đăng nhập bằng Google / Apple, token
-  SoQuy.Controller.Business           Hồ sơ người dùng, văn bản pháp lý — nghiệp vụ mới đặt ở đây
+  SoQuy.Controller.Business           Hồ sơ người dùng, quỹ, văn bản pháp lý — nghiệp vụ mới đặt ở đây
 Tests/Project.SoQuy.Application.Tests xUnit + Moq
 ```
 
@@ -64,7 +64,7 @@ Phụ thuộc: `Presentation → Application → Domain ← Infrastructure`.
 | `Email.json` | `EmailConfig` | SMTP; trống + Development → thư in log `[DEV EMAIL]`. Hiện chưa tính năng nào gửi thư |
 | `Google.json` | `GoogleConfig` | `ClientIds` trống → từ chối MỌI token Google. Điền web client ID app đang dùng |
 | `Apple.json` | `AppleConfig` | `ClientIds` = bundle ID iOS + Services ID (Android). `AppReturnUrl`: link đưa kết quả về app Android |
-| `storage.json` | `StorageConfig` | Nơi lưu ảnh tải lên, giới hạn dung lượng |
+| `storage.json` | `StorageConfig` | Nơi lưu ảnh tải lên, giới hạn dung lượng. `MaxFundImageSizeBytes`: ảnh quỹ (10 MB); thiếu ở `Config-prod/` → mọi ảnh quỹ bị từ chối |
 | `cache.json`, `elastic.json` | — | Cache, log tập trung (trống) |
 
 User-secrets / biến môi trường `Section__Key` ghi đè file. Các file này được git theo dõi → **không** đưa bí mật production vào;
@@ -92,9 +92,13 @@ Chi tiết: `specs/002-dang-ky-dang-nhap/contracts/auth-api.md`.
 ## Business API
 
 - `User`: hồ sơ, ảnh đại diện, đồng ý điều khoản, xoá tài khoản. Xoá tài khoản phải xoá luôn dữ liệu của mọi tính năng mới.
+- `Funds`: tạo, xem, sửa, ảnh, xóa quỹ tạo nhầm. Người ngoài quỹ nhận 404 / 3132. Thao tác ghi nào chạm quỹ, thành viên, thu chi: mở
+  transaction → `IFundRepository.GetForUpdateAsync` là câu đọc ĐẦU TIÊN → kiểm bằng `IFundManager` → ghi kèm nhật ký → commit một lần.
+  Lịch sử trỏ tới `FundMembers.Id`, không trỏ tới tài khoản. Quy tắc cho tính năng sau: `specs/001-tao-sua-quy/contracts/fund-domain.md`.
 - `Legal/{terms|privacy}?lang=vi|en`: HTML công khai. Đổi nội dung cần hỏi lại người dùng → đổi `LegalConstants.CurrentVersion`
   CÙNG `LEGAL_VERSION` ở app.
-- Ảnh: `IFileStorage.SaveAsync(StorageArea, ownerId, …)`, phục vụ ở `/media/<khoá>`. `ownerId` lấy từ token, không từ client.
+- Ảnh: `IFileStorage.SaveAsync(StorageArea, ownerId, …)`, phục vụ ở `/media/<khoá>`. `ownerId` lấy từ token, không từ client;
+  riêng ảnh quỹ là `fundId`, chỉ dùng sau khi xác nhận người gọi là chủ quỹ.
 
 Tài liệu API: ReDoc ở `/docs`.
 

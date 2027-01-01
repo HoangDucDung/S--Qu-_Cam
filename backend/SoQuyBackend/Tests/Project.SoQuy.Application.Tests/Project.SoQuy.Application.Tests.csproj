@@ -19,6 +19,7 @@
     <Using Include="Xunit" />
     <None Include="..\..\Config\Google.json" Link="Config\Google.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\Config\Apple.json" Link="Config\Apple.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Config\AccountDeletion.json" Link="Config\AccountDeletion.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -28,6 +28,11 @@ namespace Project.SoQuy.Host.Base.Base.Configs
         /// </summary>
         public const string StorageConfig = "StorageConfig";
 
+        /// <summary>
+        /// Cấu hình xóa tài khoản
+        /// </summary>
+        public const string AccountDeletionConfig = "AccountDeletionConfig";
+
         #region Integration
 
         public const string GoogleConfig = "GoogleConfig";

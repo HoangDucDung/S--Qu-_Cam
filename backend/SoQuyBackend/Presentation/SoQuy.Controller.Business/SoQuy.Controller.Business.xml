@@ -4,6 +4,126 @@
         <name>SoQuy.Controller.Business</name>
     </assembly>
     <members>
+        <member name="T:SoQuy.Controller.Business.Controllers.FundsController">
+            <summary>
+            Quỹ của người đang đăng nhập
+            </summary>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.FundsController.#ctor(Project.SoQuy.Libs.DependencyInjection.ILazyloadProvider)">
+            <summary>
+            Quỹ của người đang đăng nhập
+            </summary>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.FundsController.CreateFund(Project.SoQuy.Application.Contract.DTOs.Funds.CreateFundDto,System.Threading.CancellationToken)">
+            <summary>
+            Tạo quỹ. Người gọi thành chủ quỹ, đồng thời là người giữ tiền; số dư ban đầu 0 đồng. Gửi lại cùng <c>requestId</c> chỉ ra một
+            quỹ: lần sau trả 200 kèm quỹ như đã lưu, không ghi đè. Ảnh gửi sau bằng <c>PUT /Funds/{fundId}/image</c>.
+            </summary>
+            <param name="input">Thông tin quỹ</param>
+            <param name="cancellationToken"></param>
+            <returns>201 khi vừa tạo, 200 khi lần gửi trước đã tạo xong</returns>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 106–110 | Validation | Thiếu, quá dài hoặc sai dạng trường (HTTP 400) |
+            | 1003 | AccountNotFound | Tài khoản không còn (đã bị xoá) |
+            | 3137 | FundCreateConflict | `requestId` đã dùng cho quỹ không còn hoặc không phải của người gọi — sinh mã mới (HTTP 409) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.FundsController.GetMyFunds(System.Threading.CancellationToken)">
+            <summary>
+            Các quỹ tôi đang tham gia, mới tham gia trước. Chưa có quỹ nào → mảng rỗng
+            </summary>
+            <param name="cancellationToken"></param>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.FundsController.GetFund(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Chi tiết một quỹ. Mọi thành viên xem được
+            </summary>
+            <param name="fundId">Mã quỹ</param>
+            <param name="cancellationToken"></param>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 106 | InvalidRequest | Mã quỹ sai dạng (HTTP 400) |
+            | 3132 | FundNotFound | Sai mã, đã xóa hoặc không phải thành viên (HTTP 404) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.FundsController.UpdateFund(System.Guid,Project.SoQuy.Application.Contract.DTOs.Funds.UpdateFundDto,System.Threading.CancellationToken)">
+            <summary>
+            Chủ quỹ sửa tên, loại, mô tả và quy tắc duyệt. Gửi đủ các trường; không đổi gì vẫn trả 200. Loại đã khóa thì gửi lại đúng
+            <c>type</c> và <c>customTypeName</c> đang có để lưu các trường khác.
+            </summary>
+            <param name="fundId">Mã quỹ</param>
+            <param name="input">Toàn bộ thông tin mới</param>
+            <param name="cancellationToken"></param>
+            <returns>Chi tiết quỹ sau khi lưu</returns>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 106–110 | Validation | Thiếu, quá dài hoặc sai dạng trường (HTTP 400) |
+            | 3132 | FundNotFound | Sai mã, đã xóa hoặc không phải thành viên (HTTP 404) |
+            | 3133 | FundOwnerRequired | Thành viên nhưng không phải chủ quỹ (HTTP 403) |
+            | 3134 | FundTypeLocked | Đổi loại hoặc tên loại khi đã từng có giao dịch; không lưu gì (HTTP 409) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.FundsController.SetFundImage(System.Guid,Project.SoQuy.Application.Contract.DTOs.Funds.UpdateFundImageDto,System.Threading.CancellationToken)">
+            <summary>
+            Chủ quỹ đặt hoặc thay ảnh quỹ. Ảnh cũ bị xóa sau khi lưu xong; có lỗi → ảnh đang dùng giữ nguyên
+            </summary>
+            <param name="fundId">Mã quỹ</param>
+            <param name="form">Multipart, field <c>image</c>: JPEG / PNG / WebP theo nội dung thật, tối đa 10 MB</param>
+            <param name="cancellationToken"></param>
+            <returns>Chi tiết quỹ sau khi lưu — <c>imageUrl</c> dạng tương đối <c>/media/funds/…</c></returns>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 106 | InvalidRequest | Mã quỹ sai dạng, hoặc cả request vượt 11 MB (HTTP 400) |
+            | 3132 | FundNotFound | Sai mã, đã xóa hoặc không phải thành viên (HTTP 404) |
+            | 3133 | FundOwnerRequired | Thành viên nhưng không phải chủ quỹ (HTTP 403) |
+            | 3006 | ImageInvalidFormat | Tệp không phải JPEG / PNG / WebP (HTTP 422) |
+            | 3007 | ImageTooLarge | Tệp vượt quá 10 MB (HTTP 422) |
+            | 3011 | ImageEmpty | Không gửi tệp (HTTP 422) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.FundsController.RemoveFundImage(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Chủ quỹ gỡ ảnh quỹ, app dùng lại biểu tượng của loại. Quỹ vốn không có ảnh vẫn trả 200
+            </summary>
+            <param name="fundId">Mã quỹ</param>
+            <param name="cancellationToken"></param>
+            <returns>Chi tiết quỹ với <c>imageUrl</c> là null</returns>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 106 | InvalidRequest | Mã quỹ sai dạng (HTTP 400) |
+            | 3132 | FundNotFound | Sai mã, đã xóa hoặc không phải thành viên (HTTP 404) |
+            | 3133 | FundOwnerRequired | Thành viên nhưng không phải chủ quỹ (HTTP 403) |
+            </remarks>
+        </member>
+        <member name="M:SoQuy.Controller.Business.Controllers.FundsController.DeleteFund(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Chủ quỹ xóa quỹ tạo nhầm: chưa từng có giao dịch và không còn người khác đang có tài khoản. App hỏi xác nhận trước. Gọi lần hai
+            trả 404, app coi như đã xóa.
+            </summary>
+            <param name="fundId">Mã quỹ</param>
+            <param name="cancellationToken"></param>
+            <remarks>
+            **Error codes:**
+            | Code | Tên | Mô tả |
+            |------|-----|-------|
+            | 106 | InvalidRequest | Mã quỹ sai dạng (HTTP 400) |
+            | 3132 | FundNotFound | Sai mã, đã xóa hoặc không phải thành viên (HTTP 404) |
+            | 3133 | FundOwnerRequired | Thành viên nhưng không phải chủ quỹ (HTTP 403) |
+            | 3135 | FundHasTransactions | Quỹ đã từng có giao dịch (HTTP 409) |
+            | 3136 | FundHasOtherMembers | Còn người khác đang có tài khoản trong quỹ (HTTP 409) |
+            </remarks>
+        </member>
         <member name="T:SoQuy.Controller.Business.Controllers.LegalController">
             <summary>
             Văn bản pháp lý công khai: Điều khoản dịch vụ, Chính sách quyền riêng tư — trang HTML mở thẳng trên trình
@@ -90,7 +210,7 @@
         <member name="M:SoQuy.Controller.Business.Controllers.UserController.DeleteAccount(System.Threading.CancellationToken,System.String)">
             <summary>
             Xoá HẲN tài khoản đang đăng nhập và toàn bộ lịch sử: ảnh đại diện, dữ liệu nghiệp vụ, phiên đăng nhập. Không khôi phục được —
-            app hỏi xác nhận trước, xong thì xoá phiên trên máy.
+            app hỏi xác nhận trước, xong thì xoá phiên trên máy. Quỹ chỉ có mình bị xóa theo; ở quỹ của người khác thì tên được giữ lại.
             </summary>
             <param name="cancellationToken"></param>
             <param name="appleAuthorizationCode">Mã ủy quyền để thu hồi quyền đăng nhập Apple nếu có liên kết.</param>
@@ -100,6 +220,7 @@
             |------|-----|-------|
             | 108 | ValidationTooLong | Mã ủy quyền Apple vượt độ dài cho phép (HTTP 400) |
             | 1003 | AccountNotFound | Tài khoản không còn (đã bị xoá) |
+            | 3138 | FundOwnershipTransferRequired | Còn là chủ quỹ có người khác đang có tài khoản; không xóa gì (HTTP 409) |
             </remarks>
         </member>
         <member name="T:Program">

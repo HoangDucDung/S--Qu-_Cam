@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using MySql.Data.MySqlClient;
 using Project.SoQuy.Domain.Entities;
+using Project.SoQuy.Domain.Entities.AccountDeletions;
 using Project.SoQuy.Domain.Entities.Auths;
+using Project.SoQuy.Domain.Entities.Funds;
 using Project.SoQuy.Domain.Share.Constants.Auths;
 using Project.SoQuy.Libs.Exceptions;
 
@@ -15,6 +17,18 @@ namespace Project.SoQuy.Infrastructure.MySql.Context
     public class SoQuyDbContext(DbContextOptions<SoQuyDbContext> options) : IdentityDbContext<UserEntity, IdentityRole<Guid>, Guid>(options)
     {
         public DbSet<RefreshTokenEntity> RefreshTokens { get; set; }
+
+        public DbSet<FundEntity> Funds { get; set; }
+
+        public DbSet<FundMemberEntity> FundMembers { get; set; }
+
+        public DbSet<FundAuditLogEntity> FundAuditLogs { get; set; }
+
+        public DbSet<FundOwnerTransferEntity> FundOwnerTransfers { get; set; }
+
+        public DbSet<AccountDeletionRequestEntity> AccountDeletionRequests { get; set; }
+
+        public DbSet<AccountDeletionVerificationEntity> AccountDeletionVerifications { get; set; }
 
         /// <summary>
         /// Trùng khoá duy nhất → <see cref="DuplicateKeyException"/>. Đặt ở đây vì Identity tự gọi SaveChanges. Xoá change tracker để

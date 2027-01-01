@@ -1,7 +1,10 @@
 using Project.SoQuy.Application.Contract.DTOs.Business;
+using Project.SoQuy.Application.Contract.DTOs.Funds;
 using Project.SoQuy.Application.Tests.TestSupport;
 using Project.SoQuy.Domain.Entities;
+using Project.SoQuy.Domain.Entities.Funds;
 using Project.SoQuy.Domain.Models.Business;
+using Project.SoQuy.Domain.Models.Funds;
 
 namespace Project.SoQuy.Application.Tests.Mappings
 {
@@ -52,6 +55,19 @@ namespace Project.SoQuy.Application.Tests.Mappings
             Assert.Same(stream, file.Content);
             Assert.Equal("avatar.jpg", file.FileName);
             Assert.Equal(3, file.SizeBytes);
+        }
+
+        [Fact]
+        public void Fund_ToDetail_NgayTaoLaUtc()
+        {
+            // DB trả về Kind = Unspecified
+            var fund = new FundEntity { Name = "Đà Lạt", CreatedAt = new DateTime(2027, 1, 1, 8, 30, 0, DateTimeKind.Unspecified) };
+
+            var dto = Mapper.Map<FundDetailDto>(new FundOverview { Fund = fund, OwnerName = "An" });
+
+            Assert.Equal(fund.Id, dto.Id);
+            Assert.Equal("An", dto.OwnerName);
+            Assert.Contains("\"2027-01-01T08:30:00Z\"", System.Text.Json.JsonSerializer.Serialize(dto));
         }
     }
 }

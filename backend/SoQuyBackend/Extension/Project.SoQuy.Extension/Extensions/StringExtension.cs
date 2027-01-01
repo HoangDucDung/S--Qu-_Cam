@@ -60,5 +60,15 @@
             return str.Substring(str.Length - len, len);
         }
 
+        /// <summary>
+        /// Cắt chuỗi còn tối đa <paramref name="maxLength"/> ký tự, không cắt đôi một biểu tượng cảm xúc (cặp surrogate)
+        /// </summary>
+        public static string Truncate(this string str, int maxLength)
+        {
+            if (str.Length <= maxLength) return str;
+
+            return char.IsHighSurrogate(str[maxLength - 1]) ? str[..(maxLength - 1)] : str[..maxLength];
+        }
+
     }
 }

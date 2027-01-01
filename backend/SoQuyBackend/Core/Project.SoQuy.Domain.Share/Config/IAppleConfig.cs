@@ -41,5 +41,13 @@ namespace Project.SoQuy.Domain.Share.Config
         public string KeyId { get; set; }
         /// <summary>Khoá riêng dạng PEM, nạp từ User Secrets hoặc biến môi trường.</summary>
         public string PrivateKey { get; set; }
+
+        /// <summary>
+        /// Địa chỉ của <c>reauth/apple/callback</c>, dùng khi xác nhận lại danh tính trên Android. Phải trùng từng ký tự với khai báo ở Services ID.
+        /// </summary>
+        public string AndroidReauthRedirectUri { get; set; }
+
+        /// <summary>Địa chỉ trang web xóa tài khoản. Phải trùng từng ký tự với khai báo ở Services ID.</summary>
+        public string WebRedirectUri { get; set; }
     }
 }

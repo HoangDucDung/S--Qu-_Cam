@@ -9,5 +9,9 @@ namespace Project.SoQuy.Host.Base.Configs
         public string[] ClientIds { get; set; } = [];
         public TimeSpan KeysLifetime { get; set; }
         public TimeSpan ClockSkew { get; set; }
+        public string TokenUrl { get; set; } = string.Empty;
+        public string RevokeUrl { get; set; } = string.Empty;
+        public string ClientSecret { get; set; } = string.Empty;
+        public string WebOrigin { get; set; } = string.Empty;
     }
 }

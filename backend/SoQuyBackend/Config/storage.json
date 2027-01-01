@@ -3,6 +3,7 @@
     "RootPath": "../../Storage",
     "PublicBaseUrl": "/media",
     "MaxFileSizeBytes": 5242880,
+    "MaxFundImageSizeBytes": 10485760,
     "AllowedContentTypes": [ "image/jpeg", "image/png", "image/webp" ]
   }
 }

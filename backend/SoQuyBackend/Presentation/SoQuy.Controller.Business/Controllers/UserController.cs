@@ -114,7 +114,7 @@ namespace SoQuy.Controller.Business.Controllers
 
         /// <summary>
         /// Xoá HẲN tài khoản đang đăng nhập và toàn bộ lịch sử: ảnh đại diện, dữ liệu nghiệp vụ, phiên đăng nhập. Không khôi phục được —
-        /// app hỏi xác nhận trước, xong thì xoá phiên trên máy.
+        /// app hỏi xác nhận trước, xong thì xoá phiên trên máy. Quỹ chỉ có mình bị xóa theo; ở quỹ của người khác thì tên được giữ lại.
         /// </summary>
         /// <param name="cancellationToken"></param>
         /// <param name="appleAuthorizationCode">Mã ủy quyền để thu hồi quyền đăng nhập Apple nếu có liên kết.</param>
@@ -124,8 +124,10 @@ namespace SoQuy.Controller.Business.Controllers
         /// |------|-----|-------|
         /// | 108 | ValidationTooLong | Mã ủy quyền Apple vượt độ dài cho phép (HTTP 400) |
         /// | 1003 | AccountNotFound | Tài khoản không còn (đã bị xoá) |
+        /// | 3138 | FundOwnershipTransferRequired | Còn là chủ quỹ có người khác đang có tài khoản; không xóa gì (HTTP 409) |
         /// </remarks>
         [HttpDelete]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> DeleteAccount(CancellationToken cancellationToken = default,
