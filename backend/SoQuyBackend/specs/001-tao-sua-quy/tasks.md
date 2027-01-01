@@ -143,6 +143,15 @@ T047 – T049 chạm DB và tài khoản thật: **hỏi người dùng và ch�
 - [X] T050 [P] Cập nhật `CLAUDE.md` của backend: mục Business API (nhóm `Funds`, khóa dòng quỹ trước khi kiểm, `ownerId` của ảnh quỹ là `fundId`), dòng `storage.json` (`MaxFundImageSizeBytes`; thiếu giá trị này ở `Config-prod/` thì mọi ảnh quỹ bị từ chối)
 - [X] T051 Chạy `dotnet build` và `dotnet test` trên `SoQuyBackend.slnx` lần cuối
 
+## Phase 8: Trang chi tiết quỹ (spec cập nhật 2027-01-01, lần 6)
+
+**Independent Test**: `GET /{fundId}` của quỹ mới trả `memberCount = 1`, `totalIncome = 0`, `totalExpense = 0`.
+
+- [X] T052 Thêm `MemberCount`, `TotalIncome`, `TotalExpense` vào `FundOverview` và `FundDetailDto`; đếm người ở `FundRepository.GetOverviewAsync` trong cùng truy vấn, bỏ người có `FundMemberEntity.AccountDeletedAt`; tạo lại bằng cùng `requestId` thì đọc lại số người ở `FundService.CreateAsync` (FR-034)
+- [X] T053 Test service, map và câu SQL ở `Tests/Project.SoQuy.Application.Tests/`
+- [X] T054 Cập nhật `contracts/`, `research.md`, `plan.md`, `quickstart.md`, `checklists/requirements.md`; chạy `dotnet build`, `dotnet test`
+- [ ] T055 BỊ CHẶN bởi CHI-01, THU, SO-01: tổng thu, tổng chi thật và tối đa 3 giao dịch gần nhất (FR-034)
+
 ## Dependencies
 
 ```text

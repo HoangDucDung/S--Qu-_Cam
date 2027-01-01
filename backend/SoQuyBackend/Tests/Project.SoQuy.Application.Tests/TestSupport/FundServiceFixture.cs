@@ -81,7 +81,7 @@ namespace Project.SoQuy.Application.Tests.TestSupport
                 var member = new FundMemberEntity { FundId = Fund.Id, UserId = userId };
                 Members.Setup(x => x.GetByUserAsync(Fund.Id, userId, It.IsAny<CancellationToken>())).Callback(() => Calls.Add("member")).ReturnsAsync(member);
                 Funds.Setup(x => x.GetOverviewAsync(Fund.Id, userId, It.IsAny<CancellationToken>()))
-                    .ReturnsAsync(() => new FundOverview { Fund = Fund, OwnerName = Owner.FullName });
+                    .ReturnsAsync(() => new FundOverview { Fund = Fund, OwnerName = Owner.FullName, MemberCount = 2 });
             }
 
             Service = new FundService(Provider.Object) { Clock = () => Now };

@@ -46,6 +46,7 @@ namespace Project.SoQuy.Application.Tests.Services.Funds
             Assert.False(member.IsOwner);
             Assert.Equal("Nguyễn An", member.OwnerName);
             Assert.Null(member.ImageUrl);
+            Assert.Equal([2, 2], new[] { owner.MemberCount, member.MemberCount });
         }
 
         [Fact]

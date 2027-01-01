@@ -88,5 +88,6 @@ SELECT `Id` FROM `Funds` WHERE `IsDeleted` = 1 AND `FirstTransactionAt` IS NOT N
 ## Chưa kiểm được
 
 - US2.4, US2.5, US2.8 và FR-021 – FR-024, FR-030, FR-031: chờ CHI-01, THU, MB-04, CHI-04.
+- FR-034: tổng thu, tổng chi khác 0 và giao dịch gần nhất chờ CHI-01, THU, SO-01.
 - Link mời cũ không dùng được sau khi xóa (US4.1): chờ TV-01.
 - Điều hướng, màu nền, biểu tượng, lựa chọn sẵn: kiểm ở app.

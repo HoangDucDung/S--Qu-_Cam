@@ -32,6 +32,9 @@ namespace Project.SoQuy.Application.Tests.Services.Funds
             Assert.True(result.Created);
             Assert.Equal("Đà Lạt tháng 3", result.Fund.Name);
             Assert.Equal(0m, result.Fund.Balance);
+            Assert.Equal(0m, result.Fund.TotalIncome);
+            Assert.Equal(0m, result.Fund.TotalExpense);
+            Assert.Equal(1, result.Fund.MemberCount);
             Assert.True(result.Fund.IsOwner);
             Assert.Equal("Nguyễn An", result.Fund.OwnerName);
             Assert.Null(result.Fund.ImageUrl);
@@ -76,6 +79,8 @@ namespace Project.SoQuy.Application.Tests.Services.Funds
             Assert.False(result.Created);
             Assert.Equal(_f.Fund.Id, result.Fund.Id);
             Assert.Equal("Đà Lạt", result.Fund.Name);
+            // Giữa hai lần gửi có thể đã có người vào quỹ: đọc lại số người, không coi là quỹ mới
+            Assert.Equal(2, result.Fund.MemberCount);
             _f.UnitOfWork.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 

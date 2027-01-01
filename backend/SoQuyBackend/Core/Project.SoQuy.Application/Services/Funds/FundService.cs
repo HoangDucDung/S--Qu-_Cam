@@ -48,6 +48,8 @@ namespace Project.SoQuy.Application.Services.Funds
             await MemberRepository.AddAsync(owner, cancellationToken);
             await AuditLogRepository.AddAsync(FundManager.LogCreated(fund, owner, now), cancellationToken);
 
+            // Quỹ mới chỉ có chủ quỹ
+            var overview = new FundOverview { Fund = fund, OwnerName = user.FullName, MemberCount = 1 };
             var created = true;
             try
             {
@@ -56,12 +58,13 @@ namespace Project.SoQuy.Application.Services.Funds
             catch (DuplicateKeyException)
             {
                 // Lần gửi trước (hoặc yêu cầu chạy song song) đã tạo xong: trả quỹ như đã lưu, không ghi đè
-                fund = await FundRepository.GetByCreateRequestAsync(requestId, userId, cancellationToken)
+                var saved = await FundRepository.GetByCreateRequestAsync(requestId, userId, cancellationToken);
+                overview = (saved is null ? null : await FundRepository.GetOverviewAsync(saved.Id, userId, cancellationToken))
                     ?? throw new BusinessException(ErrorCode.FundCreateConflict, ErrorMessage.FundCreateConflict, HttpStatusCode.Conflict);
                 created = false;
             }
 
-            var detail = await ToDetailAsync(new FundOverview { Fund = fund, OwnerName = user.FullName }, userId, cancellationToken);
+            var detail = await ToDetailAsync(overview, userId, cancellationToken);
             return new CreateFundResultDto { Fund = detail, Created = created };
         }
 
