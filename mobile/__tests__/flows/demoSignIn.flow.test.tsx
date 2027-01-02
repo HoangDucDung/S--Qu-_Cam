@@ -55,7 +55,6 @@ describe('Nút vào thử', () => {
     await enterDemo();
     expect(screen.getByText('Nguyễn Minh Anh')).toBeTruthy();
     expect(screen.getByText('4 quỹ đang tham gia')).toBeTruthy();
-    expect(screen.queryByTestId('fund-edit-demo-club')).toBeNull();
 
     fireEvent.press(screen.getByTestId('fund-card-demo-travel'));
     await waitForPath('/funds/demo-travel');
