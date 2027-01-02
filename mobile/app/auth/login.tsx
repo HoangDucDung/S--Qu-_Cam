@@ -3,7 +3,6 @@ import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DemoSignInButton } from '@/components/auths/DemoSignInButton';
 import { LegalAgreementText } from '@/components/auths/LegalAgreementText';
 import { ProviderButton } from '@/components/auths/ProviderButton';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
@@ -92,7 +91,6 @@ export default function LoginScreen() {
               disabled={pendingProvider !== null}
             />
           ))}
-          {__DEV__ ? <DemoSignInButton disabled={pendingProvider !== null} /> : null}
         </View>
         {pendingProvider ? (
           <Text style={styles.caption} accessibilityLiveRegion="polite">

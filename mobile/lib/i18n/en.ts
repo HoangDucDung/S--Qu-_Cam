@@ -27,7 +27,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Lưu': 'Save',
   'Tiếp tục với Google': 'Continue with Google',
   'Tiếp tục với Apple': 'Continue with Apple',
-  'Vào thử (dữ liệu giả)': 'Try it out (fake data)',
   'Đang lưu…': 'Saving…',
   'Huỷ': 'Cancel',
   'Họ và tên': 'Full name',
