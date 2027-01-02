@@ -47,8 +47,6 @@ describe('Màn đăng nhập', () => {
     expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
       'Tiếp tục với Google',
       'Tiếp tục với Apple',
-      // Chỉ có ở bản phát triển (`__DEV__`), xem demoSignIn.flow.test.tsx
-      'Vào thử (dữ liệu giả)',
     ]);
     expect(screen.queryByText(/mật khẩu\?/i)).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();

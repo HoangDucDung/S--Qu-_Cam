@@ -77,5 +77,4 @@ CHỈ Google và Apple, không có mật khẩu. Đặc tả: `specs/002-dang-ky
 - Câu lỗi: `resolveSignInError` (nêu tên nhà cung cấp). KHÔNG ghi log token, nonce, body.
 - Mở lại app: `app/index.tsx` khôi phục phiên qua `useHasSession`. Hết phiên: `useForceLogout` gắn ở `app/_layout.tsx`.
 - Làm mới phiên (`lib/apiClient.ts`): chỉ 4xx (trừ 408, 429) mới xoá phiên; mất mạng / 5xx giữ phiên.
-- Nút "Vào thử (dữ liệu giả)" ở màn đăng nhập chỉ có khi `__DEV__`: dữ liệu trong bộ nhớ, không gọi mạng (`lib/dev/demoSession.ts`, đầu tệp ghi cách gỡ).
 - KHÔNG hiện `username` (mã máy chủ sinh). Email hiện qua `accountEmailLabel` (Apple có thể ẩn email).
