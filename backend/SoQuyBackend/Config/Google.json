@@ -2,7 +2,7 @@
   "GoogleConfig": {
     "KeysUrl": "https://www.googleapis.com/oauth2/v3/certs",
     "Issuers": [ "https://accounts.google.com", "accounts.google.com" ],
-    "ClientIds": [],
+    "ClientIds": [ "538224409347-uc2ibq2f1qlk51bva1checjniugvgvrs.apps.googleusercontent.com" ],
     "KeysLifetime": "12:00:00",
     "ClockSkew": "00:02:00",
     "TokenUrl": "https://oauth2.googleapis.com/token",
