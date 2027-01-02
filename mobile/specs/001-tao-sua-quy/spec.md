@@ -16,6 +16,8 @@
 
 **Cập nhật 2027-01-01 (lần 6)**: Theo yêu cầu của Vân, bấm vào một quỹ thì mở trang chi tiết của quỹ đó. Các chức năng trong trang chỉ có khung, bấm vào thì báo đang phát triển (FR-032, FR-034). Áp dụng lại thanh điều hướng của quỹ ở FR-027.
 
+**Cập nhật 2027-01-02**: Bỏ nút sửa trên thẻ quỹ ở danh sách, chỉ còn nút sửa ở trang chi tiết quỹ. Tên và số dư trên thẻ dài quá thì cắt còn một dòng (FR-033).
+
 ## Clarifications
 
 ### Session 2027-01-01
@@ -143,7 +145,7 @@ Chủ quỹ xóa một quỹ vừa tạo nhầm khi chưa ai khác tham gia và 
 **Khung các chức năng khác**
 
 - **FR-032**: Khi bấm vào mục Thông báo, một chức năng chưa làm trong trang chi tiết quỹ, các cách mời thành viên hoặc mục chưa làm trong Cá nhân, hệ thống MUST hiện "Tính năng đang phát triển" kèm tên tính năng, và MUST NOT mở màn hình riêng của chức năng đó.
-- **FR-033**: Mỗi quỹ mà người dùng là chủ quỹ MUST có nút sửa ngay trên thẻ quỹ ở danh sách. Thành viên không thấy nút này. Trang chi tiết quỹ cũng MUST có nút sửa với cùng điều kiện. Sau khi lưu hoặc thoát, hệ thống đưa người dùng về đúng nơi đã bấm sửa.
+- **FR-033**: Trang chi tiết quỹ MUST có nút sửa nếu người dùng là chủ quỹ. Thành viên không thấy nút này. Thẻ quỹ ở danh sách MUST NOT có nút sửa. Tên quỹ và số dư trên thẻ MUST hiện tối đa một dòng, phần dài quá thay bằng dấu ba chấm. Sau khi lưu hoặc thoát màn sửa, hệ thống đưa người dùng về trang chi tiết quỹ.
 - **FR-034**: Khi bấm vào một quỹ, hệ thống MUST mở trang chi tiết của quỹ đó, gồm tên, loại, ảnh hoặc biểu tượng, mô tả, số người, số dư, tổng thu, tổng chi và tối đa 3 giao dịch gần nhất. Quỹ chưa có giao dịch thì nói rõ là chưa có. Trang có khung cho Ghi thu, Ghi chi, Chờ duyệt, Mời (chỉ chủ quỹ thấy), danh sách thành viên, đợt thu, mã QR, lời nhắc, nhật ký, link xem và quyết toán.
 
 **Điều hướng: việc của quỹ nào nằm trong quỹ đó**

@@ -43,13 +43,15 @@ async function openCreate() {
 
 async function openEdit(id: string) {
   await openHome();
-  await press(`fund-edit-${id}`);
+  await press(`fund-card-${id}`);
+  await waitForPath(`/funds/${id}`);
+  await press('fund-detail-edit');
   await waitForPath(`/funds/${id}/edit`);
   await screen.findByTestId('fund-name');
 }
 
 describe('Danh sách quỹ', () => {
-  it('hiện tổng số dư, thẻ từng quỹ; chỉ quỹ mình làm chủ có nút sửa', async () => {
+  it('hiện tổng số dư, thẻ từng quỹ; thẻ không có nút sửa', async () => {
     const other = backend.addUser({ email: 'b@x.vn', fullName: 'Bình' });
     const me = [...backend.users.values()][0];
     backend.addFund({ id: 'mine', name: 'Đà Lạt', totalIncome: 500000 });
@@ -60,8 +62,17 @@ describe('Danh sách quỹ', () => {
     expect(screen.getByLabelText('Đội bóng, Câu lạc bộ, - 300.000 đ, Thành viên')).toBeTruthy();
     expect(screen.getByText('200.000 đ')).toBeTruthy();
     expect(screen.getByText('2 quỹ đang tham gia')).toBeTruthy();
-    expect(screen.getByTestId('fund-edit-mine')).toBeTruthy();
-    expect(screen.queryByTestId('fund-edit-theirs')).toBeNull();
+    expect(screen.queryByLabelText(/^Sửa quỹ/)).toBeNull();
+  });
+
+  it('tên và số tiền dài → một dòng, cắt bằng dấu ba chấm', async () => {
+    const name = 'Quỹ du lịch Đà Lạt tháng 3 của cả phòng kinh doanh miền Nam';
+    backend.addFund({ id: 'f', name, totalIncome: 123456789012 });
+    await openHome();
+    const card = within(await screen.findByTestId('fund-card-f'));
+    for (const text of [name, '123.456.789.012 đ']) {
+      expect(card.getByText(text).props).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail' });
+    }
   });
 });
 
@@ -195,21 +206,17 @@ describe('Trang chi tiết', () => {
 });
 
 describe('Sửa quỹ', () => {
-  it('sửa từ thẻ → lưu xong về danh sách với tên mới; sửa từ chi tiết → về chi tiết', async () => {
+  it('sửa từ chi tiết → lưu xong về chi tiết, danh sách có tên mới', async () => {
     backend.addFund({ id: 'f', name: 'Đà Lạt' });
     await openEdit('f');
     fireEvent.changeText(screen.getByTestId('fund-name'), 'Đà Nẵng');
     await press('fund-submit');
+    await waitForPath('/funds/f');
+    expect(backend.funds[0].name).toBe('Đà Nẵng');
+
+    fireEvent.press(screen.getByLabelText('Về danh sách quỹ'));
     await waitForPath('/');
     expect(await screen.findByLabelText(/^Đà Nẵng, /)).toBeTruthy();
-
-    await press('fund-card-f');
-    await press('fund-detail-edit');
-    fireEvent.changeText(await screen.findByTestId('fund-name'), 'Huế');
-    await flushTimers(600);
-    await press('fund-submit');
-    await waitForPath('/funds/f');
-    await waitFor(() => expect(backend.funds[0].name).toBe('Huế'));
   });
 
   it('đã có giao dịch → khóa loại, không xóa được, nêu lý do; vẫn sửa được tên', async () => {
@@ -222,7 +229,7 @@ describe('Sửa quỹ', () => {
 
     fireEvent.changeText(screen.getByTestId('fund-name'), 'Áo ấm 2');
     await press('fund-submit');
-    await waitForPath('/');
+    await waitForPath('/funds/f');
     expect(backend.funds[0]).toMatchObject({ name: 'Áo ấm 2', type: 5, customTypeName: 'Từ thiện' });
   });
 
@@ -244,7 +251,7 @@ describe('Sửa quỹ', () => {
     backend.addFund({ id: 'f', name: 'Đà Lạt' });
     await openEdit('f');
     await press('fund-submit');
-    await waitForPath('/');
+    await waitForPath('/funds/f');
     expect(fundRequests('PUT')).toHaveLength(0);
   });
 

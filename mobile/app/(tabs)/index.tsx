@@ -88,7 +88,6 @@ export default function HomeScreen() {
                     <FundCard
                       fund={fund}
                       onPress={() => router.push({ pathname: '/funds/[id]', params: { id: fund.id } })}
-                      onEdit={() => router.push({ pathname: '/funds/[id]/edit', params: { id: fund.id } })}
                     />
                   </View>
                 ))}

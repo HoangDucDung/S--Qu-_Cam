@@ -169,7 +169,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Thành viên': 'Member',
   'Quỹ của bạn': 'Your funds',
   '{count} quỹ đang tham gia': 'Funds joined: {count}',
-  'Sửa quỹ {name}': 'Edit fund {name}',
   'Sửa quỹ': 'Edit fund',
   'Tạo quỹ mới': 'New fund',
   'Đổi ảnh': 'Change photo',
